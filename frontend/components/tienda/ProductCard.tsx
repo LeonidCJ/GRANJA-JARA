@@ -31,7 +31,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   );
 
   return (
-    <article className="group bg-white rounded-2xl overflow-hidden border border-stone-200/90 hover:border-forest-300 hover:shadow-soft transition-all duration-300 flex flex-col h-full">
+    <article className="group bg-white rounded-2xl overflow-hidden border border-stone-200/90 hover:border-forest-300 hover:shadow-soft transition-all duration-300 flex flex-col h-full text-center">
       {/* Cabecera visual limpia */}
       <div className="h-44 sm:h-48 bg-cream-100 flex items-center justify-center relative overflow-hidden shrink-0">
         <span
@@ -54,8 +54,8 @@ export default function ProductCard({ product }: ProductCardProps) {
         )}
       </div>
 
-      {/* Contenido estructurado y alineado */}
-      <div className="p-5 sm:p-6 flex flex-col flex-1 gap-4">
+      {/* Contenido centrado y nivelado */}
+      <div className="p-5 sm:p-6 flex flex-col items-center flex-1 gap-4">
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-stone-500">
             {product.categoriaEtiqueta} · Raza {product.raza}
@@ -63,19 +63,21 @@ export default function ProductCard({ product }: ProductCardProps) {
           <h3 className="text-xl font-serif text-forest-900 leading-snug">
             {product.nombre}
           </h3>
-          <p className="text-sm text-stone-600 leading-relaxed line-clamp-2">
+          <p className="text-sm text-stone-600 leading-relaxed line-clamp-2 max-w-xs mx-auto">
             {product.resumen}
           </p>
         </div>
 
-        <p className="text-xs font-medium text-forest-800 bg-forest-50 border border-forest-100 rounded-lg px-3 py-2 w-fit">
+        <p className="text-xs font-medium text-forest-800 bg-forest-50 border border-forest-100 rounded-lg px-3 py-1.5">
           {product.datoClave}
         </p>
 
-        {/* Footer de tarjeta siempre alineado al mismo nivel */}
-        <div className="mt-auto pt-4 border-t border-stone-100 space-y-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="text-xs text-stone-500">Precio referencial</span>
+        {/* Precio y botón siempre alineados al mismo nivel */}
+        <div className="mt-auto w-full pt-4 border-t border-stone-100 space-y-3">
+          <div className="space-y-0.5">
+            <span className="block text-[11px] uppercase tracking-wider text-stone-500">
+              Precio referencial
+            </span>
             <p className="text-2xl font-serif text-forest-900 font-bold">
               S/ {product.precioReferencial.toFixed(2)}
               <span className="text-xs font-sans text-stone-500 font-normal ml-1">

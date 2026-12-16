@@ -32,7 +32,7 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
 
   return (
     <div className="bg-white p-6 sm:p-8 rounded-2xl border border-stone-200/90 h-full">
-      <div className="space-y-1 mb-6">
+      <div className="space-y-1 mb-6 text-center">
         <h2 className="text-2xl font-serif text-forest-900">
           Prepara tu consulta
         </h2>
