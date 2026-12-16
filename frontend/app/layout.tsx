@@ -1,20 +1,22 @@
 import type { Metadata } from "next";
-import { Patua_One, Jost } from "next/font/google";
+import { Lora, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import WhatsAppFloat from "@/components/layout/WhatsAppFloat";
 import { SITE_CONFIG } from "@/data/site";
 
-const patuaOne = Patua_One({
-  weight: "400",
-  variable: "--font-patua-one",
+const lora = Lora({
+  weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-lora",
   subsets: ["latin"],
   display: "swap",
 });
 
-const jost = Jost({
-  variable: "--font-jost",
+const plusJakarta = Plus_Jakarta_Sans({
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plus-jakarta",
   subsets: ["latin"],
   display: "swap",
 });
@@ -33,10 +35,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" suppressHydrationWarning>
-      <body className={`${patuaOne.variable} ${jost.variable} font-sans bg-cream-100 text-earth-900 min-h-screen flex flex-col`}>
+    <html
+      lang="es"
+      suppressHydrationWarning
+      className={`${lora.variable} ${plusJakarta.variable}`}
+    >
+      <body className="font-sans bg-cream-100 text-earth-900 min-h-screen flex flex-col antialiased">
         <Navbar />
-        <div className="flex-1 overflow-x-hidden">
+        <div className="flex-1 overflow-x-clip">
           {children}
         </div>
         <Footer />

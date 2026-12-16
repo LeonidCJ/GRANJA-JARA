@@ -10,15 +10,15 @@ interface ProductCardProps {
 const DISPONIBILIDAD_UI = {
   DISPONIBLE: {
     texto: 'Disponible',
-    clase: 'text-sage-600 bg-sage-50 border-sage-200',
+    clase: 'text-forest-800 bg-forest-50 border-forest-200',
   },
   BAJO_PEDIDO: {
     texto: 'Bajo pedido',
-    clase: 'text-yolk-600 bg-yolk-500/10 border-yolk-500/30',
+    clase: 'text-amber-800 bg-yolk-500/15 border-yolk-500/35',
   },
   AGOTADO: {
     texto: 'Próximamente',
-    clase: 'text-red-500 bg-red-50 border-red-100',
+    clase: 'text-red-700 bg-red-50 border-red-200',
   },
 } as const;
 
@@ -31,89 +31,86 @@ export default function ProductCard({ product }: ProductCardProps) {
   );
 
   return (
-    <article className="group bg-white rounded-farm overflow-hidden shadow-soft border border-stone-100 hover:shadow-2xl transition-all duration-500 flex flex-col h-full relative">
+    <article className="group bg-white rounded-farm overflow-hidden shadow-soft border border-stone-200/80 hover:shadow-xl transition-all duration-300 flex flex-col h-full relative">
       {/* Badge de Categoría */}
-      <div className="absolute top-6 left-6 z-10">
-        <span className="bg-yolk-500 text-forest-900 px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-md italic">
+      <div className="absolute top-4 left-4 z-10">
+        <span className="bg-yolk-500 text-forest-900 px-3 py-1 rounded-full text-[11px] font-bold tracking-wide shadow-sm">
           {product.categoriaEtiqueta}
         </span>
       </div>
 
       {/* Imagen o Ilustración */}
-      <div className="h-64 bg-cream-100 flex items-center justify-center relative overflow-hidden shrink-0">
-        <div className="absolute inset-0 bg-forest-900/0 group-hover:bg-forest-900/5 transition-all duration-500"></div>
+      <div className="h-48 sm:h-56 bg-cream-100 flex items-center justify-center relative overflow-hidden shrink-0">
         {product.imagen ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={product.imagen}
             alt={product.nombre}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
         ) : (
-          <div className="transform group-hover:scale-105 transition-transform duration-500">
+          <div className="transform group-hover:scale-105 transition-transform duration-300">
             <ProductIllustration type={product.icono} />
           </div>
         )}
 
         {isOutOfStock && (
-          <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] flex items-center justify-center">
-            <span className="bg-forest-900 text-white px-6 py-2 rounded-full text-xs font-bold uppercase tracking-[0.2em] shadow-lg">
+          <div className="absolute inset-0 bg-white/70 backdrop-blur-[2px] flex items-center justify-center">
+            <span className="bg-forest-900 text-white px-5 py-1.5 rounded-full text-xs font-semibold tracking-wider uppercase shadow">
               Próximamente
             </span>
           </div>
         )}
       </div>
 
-      <div className="p-9 space-y-6 flex-1 flex flex-col">
-        <div className="space-y-2">
-          <p className="text-[11px] font-bold text-yolk-600 uppercase tracking-[0.3em] italic">
+      <div className="p-5 sm:p-7 space-y-4 sm:space-y-5 flex-1 flex flex-col">
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-yolk-600 uppercase tracking-wider">
             Raza {product.raza}
           </p>
-          <h3 className="text-3xl font-serif text-forest-900 leading-tight">
+          <h3 className="text-xl sm:text-2xl font-serif text-forest-900 leading-snug">
             {product.nombre}
           </h3>
-          <p className="text-sm text-stone-500 font-light leading-relaxed">
+          <p className="text-sm text-stone-600 leading-relaxed">
             {product.descripcion}
           </p>
         </div>
 
         {/* Ficha Técnica */}
-        <div className="grid grid-cols-2 gap-4 py-5 border-y border-stone-100">
+        <div className="space-y-2.5 py-3.5 border-y border-stone-100">
           {product.edad && (
-            <div className="flex flex-col col-span-2">
-              <span className="text-[10px] uppercase text-stone-400 font-bold tracking-widest mb-1">
+            <div className="flex items-baseline justify-between gap-2 text-sm">
+              <span className="text-xs font-semibold text-stone-500 uppercase tracking-wider">
                 Edad
               </span>
-              <span className="text-sm font-bold text-forest-800 italic">
-                {product.edad}
-              </span>
+              <span className="font-semibold text-forest-800">{product.edad}</span>
             </div>
           )}
-          <div className="flex flex-col col-span-2">
-            <span className="text-[10px] uppercase text-stone-400 font-bold tracking-widest mb-1">
-              Detalles Técnicos
+          <div>
+            <span className="block text-[11px] uppercase text-stone-500 font-semibold tracking-wider mb-0.5">
+              Detalles
             </span>
-            <span className="text-xs font-medium text-stone-600 italic leading-relaxed">
+            <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
               {product.detallesTecnicos}
-            </span>
+            </p>
           </div>
         </div>
 
         {/* Precio Referencial y Disponibilidad */}
-        <div className="flex items-center justify-between mt-auto pt-2 gap-4">
-          <div className="flex flex-col">
-            <span className="text-[10px] text-stone-400 uppercase font-bold tracking-widest">
+        <div className="flex items-end justify-between mt-auto pt-1 gap-3">
+          <div>
+            <span className="block text-[11px] text-stone-500 uppercase font-semibold tracking-wider">
               Precio ref.
             </span>
-            <p className="text-3xl font-serif text-forest-900 font-bold italic">
+            <p className="text-2xl sm:text-3xl font-serif text-forest-900 font-bold">
               S/ {product.precioReferencial.toFixed(2)}
-              <span className="text-xs font-sans text-stone-400 font-light ml-1 lowercase italic">
+              <span className="text-xs font-sans text-stone-500 font-normal ml-1">
                 /{product.unidadMedida}
               </span>
             </p>
           </div>
           <span
-            className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${badge.clase}`}
+            className={`px-3 py-1 rounded-full text-[11px] font-semibold border shrink-0 ${badge.clase}`}
           >
             {badge.texto}
           </span>
@@ -124,10 +121,10 @@ export default function ProductCard({ product }: ProductCardProps) {
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className={`w-full py-4 px-6 rounded-2xl font-bold uppercase tracking-widest text-xs transition-all duration-300 transform active:scale-95 flex items-center justify-center gap-3 ${
+          className={`w-full min-h-[48px] py-3 px-4 rounded-xl font-bold text-xs sm:text-sm tracking-wide transition-all active:scale-98 flex items-center justify-center gap-2 ${
             isOutOfStock
-              ? 'bg-stone-100 text-stone-600 hover:bg-forest-900 hover:text-white'
-              : 'bg-yolk-500 text-forest-900 hover:bg-forest-900 hover:text-white shadow-vibrant hover:shadow-forest-900/20'
+              ? 'bg-stone-100 text-stone-700 hover:bg-forest-900 hover:text-white'
+              : 'bg-yolk-500 text-forest-900 hover:bg-forest-900 hover:text-white shadow-sm'
           }`}
         >
           <MessageCircle size={18} />

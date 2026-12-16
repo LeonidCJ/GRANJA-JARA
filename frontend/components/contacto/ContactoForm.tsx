@@ -31,22 +31,22 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
   };
 
   return (
-    <div className="bg-white p-10 sm:p-12 rounded-[2.5rem] shadow-soft border border-stone-100">
-      <div className="space-y-2 mb-8">
-        <span className="text-yolk-600 text-[10px] font-black uppercase tracking-[0.3em]">
+    <div className="bg-white p-6 sm:p-8 lg:p-10 rounded-farm shadow-soft border border-stone-200/80">
+      <div className="space-y-1.5 mb-6 sm:mb-8">
+        <span className="text-yolk-600 text-xs font-bold uppercase tracking-widest">
           Consulta Rápida
         </span>
-        <h2 className="text-3xl font-serif text-forest-900 italic">
+        <h2 className="text-2xl sm:text-3xl font-serif text-forest-900">
           Prepare su mensaje
         </h2>
-        <p className="text-stone-500 text-sm font-light">
+        <p className="text-stone-600 text-sm sm:text-base">
           Complete estos datos y le abriremos WhatsApp con su consulta lista para enviar.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="space-y-2">
-          <label className="text-[11px] font-bold text-forest-900 uppercase tracking-widest ml-1">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold text-forest-900 uppercase tracking-wider">
             Su Nombre
           </label>
           <input
@@ -55,19 +55,19 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
             placeholder="Ej: María Pérez"
             value={form.nombre}
             onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-            className="w-full bg-cream-100 border-2 border-stone-100 p-4 rounded-2xl focus:border-yolk-500 outline-none transition-colors text-stone-800"
+            className="w-full min-h-[48px] bg-cream-100 border border-stone-200 px-4 py-3 rounded-xl focus:border-yolk-500 focus:ring-2 focus:ring-yolk-500/20 outline-none transition-all text-stone-800 text-base"
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div className="space-y-2">
-            <label className="text-[11px] font-bold text-forest-900 uppercase tracking-widest ml-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-forest-900 uppercase tracking-wider">
               Producto de Interés
             </label>
             <select
               value={form.producto}
               onChange={(e) => setForm({ ...form, producto: e.target.value })}
-              className="w-full bg-cream-100 border-2 border-stone-100 p-4 rounded-2xl focus:border-yolk-500 outline-none transition-colors text-stone-800"
+              className="w-full min-h-[48px] bg-cream-100 border border-stone-200 px-4 py-3 rounded-xl focus:border-yolk-500 focus:ring-2 focus:ring-yolk-500/20 outline-none transition-all text-stone-800 text-base"
             >
               <option value="Consulta general">Consulta general</option>
               {productos.map((p) => (
@@ -78,8 +78,8 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
             </select>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-[11px] font-bold text-forest-900 uppercase tracking-widest ml-1">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-forest-900 uppercase tracking-wider">
               Cantidad Aprox. (Opcional)
             </label>
             <input
@@ -87,13 +87,13 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
               placeholder="Ej: 1 docena, 20 unidades..."
               value={form.cantidad}
               onChange={(e) => setForm({ ...form, cantidad: e.target.value })}
-              className="w-full bg-cream-100 border-2 border-stone-100 p-4 rounded-2xl focus:border-yolk-500 outline-none transition-colors text-stone-800"
+              className="w-full min-h-[48px] bg-cream-100 border border-stone-200 px-4 py-3 rounded-xl focus:border-yolk-500 focus:ring-2 focus:ring-yolk-500/20 outline-none transition-all text-stone-800 text-base"
             />
           </div>
         </div>
 
-        <div className="space-y-2">
-          <label className="text-[11px] font-bold text-forest-900 uppercase tracking-widest ml-1">
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold text-forest-900 uppercase tracking-wider">
             Mensaje o Ciudad de Entrega
           </label>
           <textarea
@@ -101,13 +101,13 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
             placeholder="Cuéntenos qué necesita o en qué zona se encuentra..."
             value={form.mensaje}
             onChange={(e) => setForm({ ...form, mensaje: e.target.value })}
-            className="w-full bg-cream-100 border-2 border-stone-100 p-4 rounded-2xl focus:border-yolk-500 outline-none transition-colors text-stone-800"
+            className="w-full bg-cream-100 border border-stone-200 px-4 py-3 rounded-xl focus:border-yolk-500 focus:ring-2 focus:ring-yolk-500/20 outline-none transition-all text-stone-800 text-base"
           />
         </div>
 
         <button
           type="submit"
-          className="w-full bg-yolk-500 hover:bg-forest-900 text-forest-900 hover:text-white font-black py-5 rounded-2xl shadow-vibrant transition-all transform active:scale-95 text-xs tracking-[0.25em] uppercase flex items-center justify-center gap-3"
+          className="w-full min-h-[50px] bg-yolk-500 hover:bg-forest-900 text-forest-900 hover:text-white font-bold py-3.5 px-6 rounded-xl shadow-vibrant transition-all active:scale-98 text-sm tracking-wide flex items-center justify-center gap-2.5"
         >
           <Send size={16} />
           <span>Enviar Consulta por WhatsApp</span>

@@ -30,76 +30,78 @@ export default function NosotrosPage() {
 
   return (
     <div className="bg-cream-100 min-h-screen">
-      {/* 1. Hero Section - Nuestra Historia */}
-      <section className="relative pt-44 pb-32 px-6 sm:px-12 bg-forest-900 overflow-hidden">
-        <div className="max-w-4xl mx-auto text-center relative z-10 space-y-6">
-          <span className="text-yolk-500 text-xs font-bold uppercase tracking-[0.5em] animate-slide-up">
+      {/* 1. Hero Section */}
+      <section className="relative pt-28 pb-14 sm:pt-36 sm:pb-20 px-4 sm:px-6 bg-forest-900 overflow-hidden">
+        <div className="max-w-3xl mx-auto text-center relative z-10 space-y-4 sm:space-y-5">
+          <span className="text-yolk-500 text-xs font-bold uppercase tracking-widest">
             Quiénes Somos
           </span>
-          <h1 className="text-5xl sm:text-8xl font-serif text-white leading-tight italic animate-slide-up">
+          <h1 className="text-4xl sm:text-6xl font-serif text-white leading-tight">
             Nuestra Historia
           </h1>
-          <div className="w-24 h-1.5 bg-yolk-500 mx-auto rounded-full shadow-lg"></div>
-          <p className="text-xl text-forest-100 font-light leading-relaxed">
+          <div className="w-16 h-1 bg-yolk-500 mx-auto rounded-full"></div>
+          <p className="text-base sm:text-lg text-sage-100 leading-relaxed">
             Granja Jara es un proyecto familiar dedicado a la crianza de aves de raza Brahma y la venta directa de huevos.
           </p>
         </div>
       </section>
 
-      {/* 2. El Inicio - Relato Editorial */}
-      <section className="py-32 px-6 sm:px-12 bg-white">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-24 items-center">
-          <div className="space-y-8 animate-slide-up">
-            <h2 className="text-4xl sm:text-6xl font-serif text-forest-900 leading-tight italic">
-              Un proyecto familiar en un entorno <span className="text-yolk-600">tranquilo</span>
+      {/* 2. Relato Editorial */}
+      <section className="py-14 sm:py-20 lg:py-28 px-4 sm:px-6 lg:px-10 bg-white">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+          <div className="space-y-6">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif text-forest-900 leading-tight">
+              Un proyecto familiar en un entorno{' '}
+              <span className="text-yolk-600 italic">tranquilo</span>
             </h2>
-            <div className="space-y-6 text-stone-600 text-lg leading-relaxed font-light">
+            <div className="space-y-4 text-stone-600 text-base sm:text-lg leading-relaxed">
               <p>
                 Ubicados en un pueblo tranquilo con poca contaminación, en Granja Jara iniciamos esta crianza avícola como un emprendimiento familiar con el objetivo de ofrecer huevos frescos, huevos fértiles y ejemplares de raza Brahma.
               </p>
               <p>
                 Organizamos nuestro trabajo en dos ambientes: un espacio para el cuidado y postura de nuestras gallinas y un área aparte destinada a la incubadora. Alimentamos a nuestras aves con comida especial y aplicamos sus vacunas correspondientes.
               </p>
-              <p className="font-serif text-forest-900 font-bold italic">
+              <blockquote className="font-serif text-forest-900 text-base sm:text-lg italic border-l-4 border-yolk-500 pl-4 py-1">
                 &ldquo;Preferimos hablar siempre con sinceridad sobre cómo criamos a nuestras aves y atender cada pedido de manera directa.&rdquo;
-              </p>
+              </blockquote>
             </div>
           </div>
 
-          <div className="relative group">
-            <div className="w-full aspect-[4/5] rounded-[4rem] overflow-hidden shadow-2xl relative z-10">
+          <div className="relative">
+            <div className="w-full max-w-md mx-auto aspect-[4/3] sm:aspect-[4/4] rounded-3xl sm:rounded-[3rem] overflow-hidden shadow-xl">
               <FarmHouseEmblem />
             </div>
-            <div className="absolute top-10 left-10 w-full h-full border-2 border-forest-100 rounded-[4rem] -z-10 translate-x-4 translate-y-4"></div>
           </div>
         </div>
       </section>
 
-      {/* 3. Valores de la Familia Jara */}
-      <section className="py-32 px-6 sm:px-12 bg-cream-100">
-        <div className="max-w-7xl mx-auto space-y-20">
-          <div className="text-center space-y-4">
+      {/* 3. Valores */}
+      <section className="py-14 sm:py-20 lg:py-28 px-4 sm:px-6 lg:px-10 bg-cream-100">
+        <div className="max-w-7xl mx-auto space-y-10 sm:space-y-14">
+          <div className="text-left sm:text-center space-y-2.5">
             <span className="text-yolk-600 font-bold uppercase tracking-widest text-xs">
               Nuestra Forma de Trabajar
             </span>
-            <h2 className="text-5xl font-serif text-forest-900 italic">Lo que nos caracteriza</h2>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif text-forest-900">
+              Lo que nos caracteriza
+            </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 sm:gap-20">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
             {valores.map((valor) => {
               const Icon = valor.icon;
               return (
                 <div
                   key={valor.title}
-                  className="bg-white p-12 rounded-farm shadow-soft border-b-8 border-yolk-500 hover:-translate-y-2 transition-all duration-500 group"
+                  className="bg-white p-6 sm:p-8 rounded-farm shadow-soft border-b-4 border-yolk-500 hover:-translate-y-1 transition-all group space-y-4"
                 >
-                  <div className="w-16 h-16 mb-8 rounded-2xl bg-forest-50 border border-forest-100 flex items-center justify-center text-forest-900 group-hover:bg-yolk-500 group-hover:border-yolk-500 transition-colors">
-                    <Icon size={30} strokeWidth={1.8} />
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-forest-50 border border-forest-100 flex items-center justify-center text-forest-900 group-hover:bg-yolk-500 group-hover:border-yolk-500 transition-colors">
+                    <Icon size={24} strokeWidth={1.8} />
                   </div>
-                  <h3 className="text-2xl font-serif text-forest-900 uppercase mb-4 tracking-tight">
+                  <h3 className="text-xl sm:text-2xl font-serif text-forest-900">
                     {valor.title}
                   </h3>
-                  <p className="text-stone-500 font-light leading-relaxed italic">
+                  <p className="text-stone-600 text-sm sm:text-base leading-relaxed">
                     {valor.desc}
                   </p>
                 </div>
@@ -110,21 +112,22 @@ export default function NosotrosPage() {
       </section>
 
       {/* 4. CTA Final */}
-      <section className="py-36 bg-forest-900 text-center px-6">
-        <div className="max-w-3xl mx-auto space-y-12">
-          <h2 className="text-4xl sm:text-7xl font-serif text-white leading-tight italic">
-            ¿Tiene alguna consulta sobre nuestra <span className="text-yolk-500">granja</span>?
+      <section className="py-16 sm:py-24 bg-forest-900 text-center px-4 sm:px-6">
+        <div className="max-w-2xl mx-auto space-y-8">
+          <h2 className="text-3xl sm:text-5xl font-serif text-white leading-tight">
+            ¿Tiene alguna consulta sobre nuestra{' '}
+            <span className="text-yolk-500 italic">granja</span>?
           </h2>
-          <div className="flex flex-col sm:flex-row justify-center gap-6">
+          <div className="flex flex-col sm:flex-row justify-center gap-3.5">
             <Link
               href="/catalogo"
-              className="bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-12 py-5 rounded-full font-bold shadow-vibrant transition-all uppercase tracking-widest text-sm"
+              className="min-h-[48px] inline-flex items-center justify-center bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-8 py-3.5 rounded-full font-bold shadow-vibrant transition-all text-sm tracking-wide"
             >
               Ver Productos
             </Link>
             <Link
               href="/contacto"
-              className="border-2 border-white/25 hover:border-yolk-500 text-white px-12 py-5 rounded-full font-bold transition-all uppercase tracking-widest text-sm"
+              className="min-h-[48px] inline-flex items-center justify-center border-2 border-white/25 hover:border-yolk-500 text-white px-8 py-3.5 rounded-full font-semibold transition-all text-sm tracking-wide"
             >
               Contactar con Nosotros
             </Link>

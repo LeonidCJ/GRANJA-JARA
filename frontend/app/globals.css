@@ -1,10 +1,13 @@
 @import "tailwindcss";
 
-@theme {
-  --font-serif: var(--font-patua-one), serif;
-  --font-sans: var(--font-jost), sans-serif;
+@theme inline {
+  --font-serif: var(--font-lora), Georgia, serif;
+  --font-sans: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+}
 
-  /* Verde Bosque Tradicional (#264d32) - Solicitado por el usuario */
+@theme {
+
+  /* Verde Bosque Tradicional (#264d32) */
   --color-forest-900: #264d32;
   --color-forest-800: #305f3f;
   --color-forest-700: #3b744d;
@@ -16,7 +19,7 @@
   --color-forest-100: #e7f5f0;
   --color-forest-50: #f2fbf7;
 
-  /* Aliases para compatibilidad */
+  /* Aliases */
   --color-sage-50: var(--color-forest-50);
   --color-sage-100: var(--color-forest-100);
   --color-sage-200: var(--color-forest-200);
@@ -28,18 +31,18 @@
   --color-sage-800: var(--color-forest-800);
   --color-sage-900: var(--color-forest-900);
 
-  --color-yolk-500: #FFB200;   /* Amarillo Yema */
+  --color-yolk-500: #FFB200;
   --color-yolk-600: #E69600;
 
   --color-cream-50: #FDFCFB;
-  --color-cream-100: #F9F7F2;  /* Fondo Rústico */
+  --color-cream-100: #F9F7F2;
 
   --color-earth-900: #1c1917;
   --color-terracotta: #E2725B;
 
-  --shadow-soft: 0 10px 40px -10px rgba(38, 77, 50, 0.15);
-  --shadow-vibrant: 0 15px 30px -5px rgba(255, 178, 0, 0.3);
-  --shadow-organic: 0 10px 40px -6px rgba(38, 77, 50, 0.12);
+  --shadow-soft: 0 10px 30px -10px rgba(38, 77, 50, 0.12);
+  --shadow-vibrant: 0 12px 24px -6px rgba(255, 178, 0, 0.28);
+  --shadow-organic: 0 10px 32px -8px rgba(38, 77, 50, 0.12);
 }
 
 :root {
@@ -51,37 +54,47 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1.6;
 }
 
 h1, h2, h3, h4, .font-serif {
   font-family: var(--font-serif);
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.bg-forest {
-  background-color: var(--color-forest-900);
-}
-
-.text-yolk {
-  color: var(--color-yolk-500);
-}
-
-.bg-yolk {
-  background-color: var(--color-yolk-500);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
 }
 
 .rounded-farm {
-  border-radius: 30px;
+  border-radius: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .rounded-farm {
+    border-radius: 2rem;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(30px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .animate-slide-up {
-  animation: slideUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation: slideUp 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
