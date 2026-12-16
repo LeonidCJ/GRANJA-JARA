@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, Leaf, Wheat, PackageOpen, Sprout } from 'lucide-react';
 import ProductCard from '@/components/tienda/ProductCard';
 import { PRODUCTOS, CATEGORIAS_FILTRO, CategoriaProducto } from '@/data/productos';
 import { getWhatsAppUrl } from '@/data/site';
@@ -22,9 +22,17 @@ export default function CatalogoPage() {
     <div className="min-h-screen bg-stone-50">
       {/* 1. Header Section - Verde Bosque Tradicional */}
       <section className="bg-forest-900 pt-44 pb-28 px-6 text-center relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
-          <div className="absolute top-10 left-10 text-6xl rotate-12">🌿</div>
-          <div className="absolute bottom-10 right-20 text-6xl -rotate-12">🌾</div>
+        <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
+          <Leaf
+            size={110}
+            strokeWidth={1.2}
+            className="absolute top-24 left-10 text-yolk-500/10 rotate-12"
+          />
+          <Wheat
+            size={110}
+            strokeWidth={1.2}
+            className="absolute bottom-10 right-16 text-yolk-500/10 -rotate-12"
+          />
         </div>
 
         <div className="relative z-10 max-w-3xl mx-auto space-y-6">
@@ -77,8 +85,10 @@ export default function CatalogoPage() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-32 bg-white rounded-[3rem] shadow-organic border border-stone-100">
-            <div className="text-6xl mb-6">🧺</div>
+          <div className="text-center py-32 bg-white rounded-[3rem] shadow-organic border border-stone-100 flex flex-col items-center gap-6">
+            <div className="w-20 h-20 rounded-3xl bg-forest-50 border border-forest-100 flex items-center justify-center text-sage-500">
+              <PackageOpen size={38} strokeWidth={1.6} />
+            </div>
             <p className="font-serif text-3xl text-stone-400 italic">
               No hay productos en esta categoría por el momento.
             </p>
@@ -89,7 +99,9 @@ export default function CatalogoPage() {
       {/* 3. Banner Pedidos Especiales */}
       <section className="bg-white py-28 px-6 text-center border-t border-stone-100 relative overflow-hidden">
         <div className="max-w-2xl mx-auto space-y-8 relative z-10">
-          <div className="text-4xl">🌿</div>
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-forest-50 border border-forest-100 flex items-center justify-center text-forest-900">
+            <Sprout size={30} strokeWidth={1.8} />
+          </div>
           <h3 className="font-serif text-4xl text-sage-900 italic">
             ¿Busca pedidos al por mayor o reservas?
           </h3>

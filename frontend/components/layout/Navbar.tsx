@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { Menu, X, MessageCircle } from 'lucide-react';
+import { Menu, X, MessageCircle, Sprout } from 'lucide-react';
 import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 
 const NAV_LINKS = [
@@ -21,13 +21,12 @@ export default function Navbar() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
+      setIsScrolled(window.scrollY > 20);
     };
-    window.addEventListener('scroll', handleScroll);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  const showSolidGreen = isScrolled || isMobileMenuOpen;
+  }, [pathname]);
 
   const isActive = (path: string) =>
     pathname === path || (path !== '/' && pathname.startsWith(path));
@@ -36,7 +35,7 @@ export default function Navbar() {
     text-sm font-bold uppercase tracking-widest transition-all duration-300
     ${isActive(path)
       ? 'text-yolk-500 border-b-2 border-yolk-500 pb-1'
-      : 'text-white/85 hover:text-yolk-500'}
+      : 'text-white/90 hover:text-yolk-500'}
   `;
 
   const whatsappUrl = getWhatsAppUrl(
@@ -45,8 +44,10 @@ export default function Navbar() {
 
   return (
     <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        showSolidGreen ? 'bg-forest-900 shadow-xl py-3' : 'bg-transparent py-5'
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isScrolled || isMobileMenuOpen
+          ? 'bg-forest-900/95 backdrop-blur-md shadow-xl py-3 border-b border-white/10'
+          : 'bg-forest-900/80 backdrop-blur-sm py-4'
       }`}
     >
       <div className="max-w-7xl mx-auto px-6 sm:px-12 flex justify-between items-center">
@@ -56,8 +57,8 @@ export default function Navbar() {
           className="flex items-center gap-3 group text-white"
           onClick={() => setIsMobileMenuOpen(false)}
         >
-          <div className="bg-yolk-500 p-2 rounded-xl group-hover:rotate-12 transition-transform shadow-md">
-            <span className="text-2xl">🌿</span>
+          <div className="bg-yolk-500 p-2.5 rounded-xl group-hover:rotate-6 transition-transform shadow-md flex items-center justify-center">
+            <Sprout size={22} strokeWidth={2.2} className="text-forest-900" />
           </div>
           <div className="flex flex-col -space-y-1">
             <span className="font-serif text-2xl font-bold tracking-tighter uppercase leading-none">
@@ -111,7 +112,7 @@ export default function Navbar() {
               href={link.href}
               onClick={() => setIsMobileMenuOpen(false)}
               className={`block py-2 text-sm font-bold uppercase tracking-widest ${
-                isActive(link.href) ? 'text-yolk-500' : 'text-white/85 hover:text-yolk-500'
+                isActive(link.href) ? 'text-yolk-500' : 'text-white/90 hover:text-yolk-500'
               }`}
             >
               {link.label}

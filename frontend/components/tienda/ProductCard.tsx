@@ -1,6 +1,7 @@
 import { MessageCircle } from 'lucide-react';
 import { Producto } from '@/data/productos';
 import { getWhatsAppUrl } from '@/data/site';
+import { ProductIllustration } from '@/components/ui/FarmIcons';
 
 interface ProductCardProps {
   product: Producto;
@@ -38,7 +39,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         </span>
       </div>
 
-      {/* Imagen o Ícono */}
+      {/* Imagen o Ilustración */}
       <div className="h-64 bg-cream-100 flex items-center justify-center relative overflow-hidden shrink-0">
         <div className="absolute inset-0 bg-forest-900/0 group-hover:bg-forest-900/5 transition-all duration-500"></div>
         {product.imagen ? (
@@ -49,9 +50,9 @@ export default function ProductCard({ product }: ProductCardProps) {
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
           />
         ) : (
-          <span className="text-[8rem] group-hover:scale-110 transition-transform duration-700 filter drop-shadow-xl select-none">
-            {product.emoji}
-          </span>
+          <div className="transform group-hover:scale-105 transition-transform duration-500">
+            <ProductIllustration type={product.icono} />
+          </div>
         )}
 
         {isOutOfStock && (

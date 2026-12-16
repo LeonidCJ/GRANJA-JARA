@@ -1,6 +1,26 @@
 import Link from 'next/link';
+import { HeartHandshake, Sprout, ShieldCheck } from 'lucide-react';
+import { FarmHouseEmblem } from '@/components/ui/FarmIcons';
 
 export default function NosotrosPage() {
+  const valores = [
+    {
+      title: 'Crianza Ética',
+      icon: HeartHandshake,
+      desc: 'Respetamos la vida y el ciclo natural de cada una de nuestras aves.',
+    },
+    {
+      title: 'Pureza Natural',
+      icon: Sprout,
+      desc: 'Alimentación basada en granos seleccionados, sin químicos ni hormonas.',
+    },
+    {
+      title: 'Transparencia',
+      icon: ShieldCheck,
+      desc: 'Abrimos las puertas de nuestro campo para que conozca el origen de su alimento.',
+    },
+  ];
+
   return (
     <div className="bg-cream-100 min-h-screen">
       {/* 1. Hero Section - Nuestra Historia */}
@@ -40,11 +60,8 @@ export default function NosotrosPage() {
           </div>
 
           <div className="relative group">
-            <div className="w-full aspect-[4/5] bg-stone-100 rounded-[4rem] overflow-hidden shadow-2xl relative z-10">
-              <div className="absolute inset-0 bg-forest-900/5 group-hover:bg-forest-900/0 transition-all duration-700"></div>
-              <div className="w-full h-full flex items-center justify-center text-[12rem] opacity-80 select-none">
-                🏡
-              </div>
+            <div className="w-full aspect-[4/5] rounded-[4rem] overflow-hidden shadow-2xl relative z-10">
+              <FarmHouseEmblem />
             </div>
             <div className="absolute top-10 left-10 w-full h-full border-2 border-forest-100 rounded-[4rem] -z-10 translate-x-4 translate-y-4"></div>
           </div>
@@ -62,38 +79,25 @@ export default function NosotrosPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12 sm:gap-20">
-            {[
-              {
-                title: 'Crianza Ética',
-                icon: '🐣',
-                desc: 'Respetamos la vida y el ciclo natural de cada una de nuestras aves.',
-              },
-              {
-                title: 'Pureza Natural',
-                icon: '🌿',
-                desc: 'Alimentación basada en granos seleccionados, sin químicos ni hormonas.',
-              },
-              {
-                title: 'Transparencia',
-                icon: '🛡️',
-                desc: 'Abrimos las puertas de nuestro campo para que conozca el origen de su alimento.',
-              },
-            ].map((valor) => (
-              <div
-                key={valor.title}
-                className="bg-white p-12 rounded-farm shadow-soft border-b-8 border-yolk-500 hover:-translate-y-2 transition-all duration-500 group"
-              >
-                <div className="text-5xl mb-8 group-hover:scale-110 transition-transform">
-                  {valor.icon}
+            {valores.map((valor) => {
+              const Icon = valor.icon;
+              return (
+                <div
+                  key={valor.title}
+                  className="bg-white p-12 rounded-farm shadow-soft border-b-8 border-yolk-500 hover:-translate-y-2 transition-all duration-500 group"
+                >
+                  <div className="w-16 h-16 mb-8 rounded-2xl bg-forest-50 border border-forest-100 flex items-center justify-center text-forest-900 group-hover:bg-yolk-500 group-hover:border-yolk-500 transition-colors">
+                    <Icon size={30} strokeWidth={1.8} />
+                  </div>
+                  <h3 className="text-2xl font-serif text-forest-900 uppercase mb-4 tracking-tight">
+                    {valor.title}
+                  </h3>
+                  <p className="text-stone-500 font-light leading-relaxed italic">
+                    {valor.desc}
+                  </p>
                 </div>
-                <h3 className="text-2xl font-serif text-forest-900 uppercase mb-4 tracking-tight">
-                  {valor.title}
-                </h3>
-                <p className="text-stone-500 font-light leading-relaxed italic">
-                  {valor.desc}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>

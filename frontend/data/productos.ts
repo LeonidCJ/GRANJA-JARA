@@ -1,3 +1,5 @@
+import type { ProductIconType } from '@/components/ui/FarmIcons';
+
 export type CategoriaProducto = 'HUEVOS_FERTILES' | 'HUEVOS_CONSUMO' | 'AVES';
 
 export type EstadoDisponibilidad = 'DISPONIBLE' | 'BAJO_PEDIDO' | 'AGOTADO';
@@ -17,7 +19,7 @@ export interface Producto {
   destacado?: boolean;
   /** Ruta opcional en /public/images/... para reemplazar el ícono por una foto real */
   imagen?: string;
-  emoji: string;
+  icono: ProductIconType;
 }
 
 export const CATEGORIAS_FILTRO: Array<{ id: 'TODOS' | CategoriaProducto; label: string }> = [
@@ -41,7 +43,7 @@ export const PRODUCTOS: Producto[] = [
     detallesTecnicos: 'Tasa de eclosión estimada 85%. Recolección fresca menor a 3 días.',
     disponibilidad: 'DISPONIBLE',
     destacado: true,
-    emoji: '🐣',
+    icono: 'huevo-fertil',
   },
   {
     id: 'huevo-consumo-brahma',
@@ -56,7 +58,7 @@ export const PRODUCTOS: Producto[] = [
     detallesTecnicos: 'Recolección diaria. Libre de hormonas y químicos.',
     disponibilidad: 'DISPONIBLE',
     destacado: true,
-    emoji: '🥚',
+    icono: 'huevo-consumo',
   },
   {
     id: 'pollitos-brahma-1-dia',
@@ -72,7 +74,7 @@ export const PRODUCTOS: Producto[] = [
     detallesTecnicos: 'Vacuna Marek aplicada. Requieren fuente de calor inicial.',
     disponibilidad: 'BAJO_PEDIDO',
     destacado: true,
-    emoji: '🐥',
+    icono: 'pollito',
   },
   {
     id: 'gallina-brahma-joven',
@@ -88,6 +90,6 @@ export const PRODUCTOS: Producto[] = [
     detallesTecnicos: 'Esquema de vacunación completo (Marek, Newcastle, Gumboro).',
     disponibilidad: 'BAJO_PEDIDO',
     destacado: false,
-    emoji: '🐔',
+    icono: 'gallina',
   },
 ];

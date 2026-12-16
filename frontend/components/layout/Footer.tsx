@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { MessageCircle, Mail, Clock, MapPin } from 'lucide-react';
+import { MessageCircle, Mail, Clock, MapPin, Sprout } from 'lucide-react';
 import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 
 export default function Footer() {
@@ -16,8 +16,8 @@ export default function Footer() {
         {/* Brand Info */}
         <div className="col-span-1 md:col-span-2 space-y-8">
           <Link href="/" className="flex items-center gap-3">
-            <div className="bg-yolk-500 p-2 rounded-xl">
-              <span className="text-2xl">🌿</span>
+            <div className="bg-yolk-500 p-2.5 rounded-xl flex items-center justify-center">
+              <Sprout size={22} strokeWidth={2.2} className="text-forest-900" />
             </div>
             <span className="font-serif text-3xl font-bold tracking-tighter uppercase leading-none">
               {SITE_CONFIG.nombre}

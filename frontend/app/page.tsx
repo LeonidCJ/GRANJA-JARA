@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, Sprout, ShieldCheck, Truck, Check } from 'lucide-react';
 import ProductCard from '@/components/tienda/ProductCard';
+import { HeroFarmEmblem, BrahmaBirdEmblem } from '@/components/ui/FarmIcons';
 import { PRODUCTOS } from '@/data/productos';
 import { getWhatsAppUrl } from '@/data/site';
 
@@ -9,6 +10,24 @@ export default function Home() {
   const whatsappUrl = getWhatsAppUrl(
     'Hola Granja Jara, quisiera recibir información sobre los productos disponibles esta semana.'
   );
+
+  const beneficios = [
+    {
+      icon: Sprout,
+      title: 'Crianza Libre',
+      desc: 'Respetamos el ciclo natural de vida de nuestras aves en pastoreo.',
+    },
+    {
+      icon: ShieldCheck,
+      title: 'Garantía Pura',
+      desc: 'Sin hormonas ni químicos, solo alimentación orgánica y control sanitario.',
+    },
+    {
+      icon: Truck,
+      title: 'Envío Cuidado',
+      desc: 'Embalaje técnico para preservar la frescura y el bienestar en cada entrega.',
+    },
+  ];
 
   return (
     <div className="bg-cream-100 min-h-screen">
@@ -50,10 +69,8 @@ export default function Home() {
           </div>
 
           <div className="hidden lg:block relative group animate-slide-up">
-            <div className="relative z-10 w-full aspect-square rounded-[4rem] border-8 border-white/10 overflow-hidden shadow-2xl flex items-center justify-center bg-forest-800">
-              <span className="text-[15rem] filter drop-shadow-2xl transform group-hover:scale-105 transition-transform duration-1000 select-none">
-                🥚
-              </span>
+            <div className="relative z-10 w-full aspect-square rounded-[4rem] border-8 border-white/10 overflow-hidden shadow-2xl bg-forest-800">
+              <HeroFarmEmblem />
             </div>
             <div className="absolute -bottom-6 -right-6 w-40 h-40 bg-yolk-500 rounded-full -z-10 opacity-80 shadow-vibrant"></div>
           </div>
@@ -62,27 +79,23 @@ export default function Home() {
 
       {/* 2. ICON BOXES - Beneficios */}
       <section className="relative z-20 -mt-16 max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="bg-white p-10 rounded-farm shadow-soft border-b-4 border-yolk-500 flex flex-col items-center text-center space-y-4 hover:-translate-y-2 transition-all">
-          <div className="text-5xl mb-2">🌿</div>
-          <h3 className="text-2xl font-serif text-forest-900 uppercase">Crianza Libre</h3>
-          <p className="text-stone-500 font-light text-sm italic">
-            &ldquo;Respetamos el ciclo natural de vida de nuestras aves en pastoreo.&rdquo;
-          </p>
-        </div>
-        <div className="bg-white p-10 rounded-farm shadow-soft border-b-4 border-yolk-500 flex flex-col items-center text-center space-y-4 hover:-translate-y-2 transition-all">
-          <div className="text-5xl mb-2">🛡️</div>
-          <h3 className="text-2xl font-serif text-forest-900 uppercase">Garantía Pura</h3>
-          <p className="text-stone-500 font-light text-sm italic">
-            &ldquo;Sin hormonas ni químicos, solo alimentación orgánica y control sanitario.&rdquo;
-          </p>
-        </div>
-        <div className="bg-white p-10 rounded-farm shadow-soft border-b-4 border-yolk-500 flex flex-col items-center text-center space-y-4 hover:-translate-y-2 transition-all">
-          <div className="text-5xl mb-2">🚛</div>
-          <h3 className="text-2xl font-serif text-forest-900 uppercase">Envío Cuidado</h3>
-          <p className="text-stone-500 font-light text-sm italic">
-            &ldquo;Embalaje técnico para preservar la frescura y el bienestar en cada entrega.&rdquo;
-          </p>
-        </div>
+        {beneficios.map((item) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={item.title}
+              className="bg-white p-10 rounded-farm shadow-soft border-b-4 border-yolk-500 flex flex-col items-center text-center space-y-5 hover:-translate-y-2 transition-all group"
+            >
+              <div className="w-16 h-16 rounded-2xl bg-forest-50 border border-forest-100 flex items-center justify-center text-forest-900 group-hover:bg-yolk-500 group-hover:border-yolk-500 transition-colors">
+                <Icon size={30} strokeWidth={1.8} />
+              </div>
+              <h3 className="text-2xl font-serif text-forest-900 uppercase">{item.title}</h3>
+              <p className="text-stone-500 font-light text-sm italic">
+                &ldquo;{item.desc}&rdquo;
+              </p>
+            </div>
+          );
+        })}
       </section>
 
       {/* 3. PRODUCTOS DESTACADOS */}
@@ -117,10 +130,8 @@ export default function Home() {
       <section className="py-32 px-6 sm:px-12 bg-white overflow-hidden">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-24 items-center">
           <div className="relative order-2 lg:order-1">
-            <div className="w-full aspect-[4/5] bg-stone-200 rounded-[5rem] overflow-hidden shadow-2xl rotate-2 group">
-              <div className="w-full h-full bg-forest-900 flex items-center justify-center text-[10rem] opacity-85 transition-transform duration-1000 group-hover:scale-105 select-none">
-                🐔
-              </div>
+            <div className="w-full aspect-[4/5] bg-forest-900 rounded-[5rem] overflow-hidden shadow-2xl rotate-2 group">
+              <BrahmaBirdEmblem dark />
             </div>
             <div className="absolute -bottom-8 -right-4 sm:-right-8 bg-yolk-500 p-8 rounded-farm shadow-xl z-20">
               <p className="text-forest-900 font-bold text-center leading-tight">
@@ -150,8 +161,8 @@ export default function Home() {
                 'Plan sanitario y trazabilidad familiar',
               ].map((item) => (
                 <li key={item} className="flex items-center gap-4 text-forest-900 font-bold tracking-tight">
-                  <span className="w-8 h-8 bg-yolk-500 rounded-full flex items-center justify-center text-xs shrink-0">
-                    ✔
+                  <span className="w-8 h-8 bg-yolk-500 rounded-full flex items-center justify-center text-forest-900 shrink-0">
+                    <Check size={16} strokeWidth={3} />
                   </span>
                   {item}
                 </li>
@@ -182,7 +193,7 @@ export default function Home() {
           <h2 className="text-4xl sm:text-6xl font-serif text-white leading-tight italic">
             Comprometidos con el bienestar animal y la salud de su familia.
           </h2>
-          <div className="flex flex-wrap justify-center gap-10 pt-4 opacity-70">
+          <div className="flex flex-wrap justify-center gap-10 pt-4 opacity-75">
             <span className="text-white font-bold tracking-[0.3em] uppercase text-xs">
               Libre Pastoreo
             </span>
@@ -199,7 +210,9 @@ export default function Home() {
       {/* 6. CTA CONTACTO DIRECTO */}
       <section className="py-32 bg-cream-100 px-6 text-center">
         <div className="max-w-3xl mx-auto space-y-10">
-          <div className="text-6xl">💬</div>
+          <div className="w-20 h-20 mx-auto rounded-3xl bg-yolk-500/20 border-2 border-yolk-500/40 flex items-center justify-center text-forest-900">
+            <MessageCircle size={36} strokeWidth={1.8} />
+          </div>
           <div className="space-y-4">
             <h2 className="text-4xl sm:text-5xl font-serif text-forest-900">
               ¿Desea consultar precios o disponibilidad?

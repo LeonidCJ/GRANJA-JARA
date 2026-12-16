@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { Check, Sun, Wheat, Stethoscope, ShieldCheck } from 'lucide-react';
+import { BrahmaBirdEmblem } from '@/components/ui/FarmIcons';
 
 export default function AvesInformativaPage() {
   return (
@@ -23,11 +25,8 @@ export default function AvesInformativaPage() {
       <section className="py-32 px-6 sm:px-12 bg-white">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-24 items-center">
           <div className="relative group">
-            <div className="w-full aspect-[4/5] bg-stone-100 rounded-[4rem] overflow-hidden shadow-2xl relative z-10">
-              <div className="absolute inset-0 bg-forest-900/5 group-hover:bg-forest-900/0 transition-all duration-700"></div>
-              <div className="w-full h-full flex items-center justify-center text-[12rem] opacity-80 select-none">
-                🐥
-              </div>
+            <div className="w-full aspect-[4/5] bg-cream-100 rounded-[4rem] overflow-hidden shadow-2xl relative z-10 border border-stone-100">
+              <BrahmaBirdEmblem dark={false} />
             </div>
             <div className="absolute -bottom-8 -left-4 sm:-left-8 bg-yolk-500 p-8 rounded-farm shadow-xl z-20">
               <p className="text-forest-900 font-bold text-center leading-tight">
@@ -91,16 +90,27 @@ export default function AvesInformativaPage() {
                   'Desarrollo muscular y óseo óptimo',
                 ].map((item) => (
                   <li key={item} className="flex items-center gap-4 text-forest-900 font-bold tracking-tight">
-                    <span className="w-8 h-8 bg-yolk-500 rounded-full flex items-center justify-center text-xs shrink-0">
-                      ✔
+                    <span className="w-8 h-8 bg-yolk-500 rounded-full flex items-center justify-center text-forest-900 shrink-0">
+                      <Check size={16} strokeWidth={3} />
                     </span>
                     {item}
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="bg-forest-900 h-96 rounded-[3rem] flex items-center justify-center text-[10rem] opacity-90 shadow-organic select-none">
-              🌞
+            <div className="bg-forest-900 h-96 rounded-[3rem] flex flex-col items-center justify-center gap-5 shadow-organic relative overflow-hidden p-8 text-center">
+              <div className="absolute w-64 h-64 rounded-full bg-yolk-500/15 blur-2xl"></div>
+              <div className="relative z-10 w-32 h-32 rounded-full bg-yolk-500/15 border border-yolk-500/35 flex items-center justify-center">
+                <Sun size={64} strokeWidth={1.5} className="text-yolk-500" />
+              </div>
+              <div className="relative z-10 space-y-1">
+                <p className="text-yolk-500 text-[10px] font-black uppercase tracking-[0.4em]">
+                  Campo Abierto
+                </p>
+                <p className="font-serif text-white text-2xl italic">
+                  Sol, tierra y forraje fresco
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -110,21 +120,27 @@ export default function AvesInformativaPage() {
       <section className="py-32 px-6 sm:px-12 bg-white">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-12">
           <div className="bg-forest-50 p-12 rounded-farm space-y-6">
-            <div className="text-4xl">🌾</div>
+            <div className="w-14 h-14 rounded-2xl bg-forest-900 text-yolk-500 flex items-center justify-center">
+              <Wheat size={28} strokeWidth={1.8} />
+            </div>
             <h3 className="text-3xl font-serif text-forest-900 italic">Alimentación Orgánica</h3>
             <p className="text-stone-500 font-light leading-relaxed">
               Base de granos seleccionados, maíz molido en nuestra granja y complementos naturales de temporada. Cero hormonas.
             </p>
           </div>
           <div className="bg-yolk-500/10 p-12 rounded-farm space-y-6 border-2 border-yolk-500/20">
-            <div className="text-4xl">💉</div>
+            <div className="w-14 h-14 rounded-2xl bg-yolk-500 text-forest-900 flex items-center justify-center">
+              <Stethoscope size={28} strokeWidth={1.8} />
+            </div>
             <h3 className="text-3xl font-serif text-forest-900 italic">Plan Sanitario</h3>
             <p className="text-stone-500 font-light leading-relaxed">
               Cumplimos estrictamente con el esquema de vacunación (Marek, Newcastle, Gumboro) para garantizar aves sanas y fuertes.
             </p>
           </div>
           <div className="bg-forest-50 p-12 rounded-farm space-y-6">
-            <div className="text-4xl">🛡️</div>
+            <div className="w-14 h-14 rounded-2xl bg-forest-900 text-yolk-500 flex items-center justify-center">
+              <ShieldCheck size={28} strokeWidth={1.8} />
+            </div>
             <h3 className="text-3xl font-serif text-forest-900 italic">Bioseguridad</h3>
             <p className="text-stone-500 font-light leading-relaxed">
               Controlamos el ingreso de personal y vehículos para mantener nuestro campo libre de patógenos externos.
