@@ -21,7 +21,7 @@ const jost = Jost({
 
 export const metadata: Metadata = {
   title: {
-    default: `${SITE_CONFIG.nombre} - Crianza Avícola Orgánica`,
+    default: `${SITE_CONFIG.nombre} - Crianza Avícola Familiar`,
     template: `%s | ${SITE_CONFIG.nombre}`,
   },
   description: SITE_CONFIG.descripcion,

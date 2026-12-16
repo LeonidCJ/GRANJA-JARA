@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { MessageCircle, Sprout, ShieldCheck, Truck, Check } from 'lucide-react';
+import { MessageCircle, Home as HomeIcon, ShieldCheck, Wind, Check } from 'lucide-react';
 import ProductCard from '@/components/tienda/ProductCard';
 import { HeroFarmEmblem, BrahmaBirdEmblem } from '@/components/ui/FarmIcons';
 import { PRODUCTOS } from '@/data/productos';
@@ -11,21 +11,21 @@ export default function Home() {
     'Hola Granja Jara, quisiera recibir información sobre los productos disponibles esta semana.'
   );
 
-  const beneficios = [
+  const pilares = [
     {
-      icon: Sprout,
-      title: 'Crianza Libre',
-      desc: 'Respetamos el ciclo natural de vida de nuestras aves en pastoreo.',
+      icon: HomeIcon,
+      title: 'Espacios Diferenciados',
+      desc: 'Contamos con un espacio dedicado para nuestras gallinas y un ambiente aparte para la incubadora.',
     },
     {
       icon: ShieldCheck,
-      title: 'Garantía Pura',
-      desc: 'Sin hormonas ni químicos, solo alimentación orgánica y control sanitario.',
+      title: 'Alimento y Vacunas',
+      desc: 'Nuestras aves reciben comida especial para su crianza y cuentan con sus vacunas aplicadas.',
     },
     {
-      icon: Truck,
-      title: 'Envío Cuidado',
-      desc: 'Embalaje técnico para preservar la frescura y el bienestar en cada entrega.',
+      icon: Wind,
+      title: 'Entorno Tranquilo',
+      desc: 'Ubicados en un pueblo con poca contaminación, lejos del ruido y el movimiento de la ciudad.',
     },
   ];
 
@@ -42,13 +42,13 @@ export default function Home() {
             <div className="space-y-4">
               <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-yolk-500/20 text-yolk-500 text-xs font-bold uppercase tracking-widest border border-yolk-500/30">
                 <span className="w-2 h-2 bg-yolk-500 rounded-full animate-pulse"></span>
-                PRODUCTOS 100% NATURALES
+                CRIANZA AVÍCOLA FAMILIAR
               </span>
               <h1 className="text-5xl sm:text-8xl font-serif text-white leading-tight tracking-tighter">
-                Calidad que nace del <span className="text-yolk-500 italic">campo</span>.
+                Aves de raza y huevos de nuestra <span className="text-yolk-500 italic">granja</span>.
               </h1>
               <p className="text-xl text-sage-100 font-light max-w-xl leading-relaxed">
-                Nuestras gallinas crecen en total libertad, garantizando huevos frescos de alta calidad, huevos fértiles y aves de raza Brahma puras.
+                Criamos aves de raza Brahma en un pueblo tranquilo con poca contaminación. Contamos con espacio propio para nuestras gallinas, área de incubación, comida especial y vacunación.
               </p>
             </div>
 
@@ -63,7 +63,7 @@ export default function Home() {
                 href="/nosotros"
                 className="border-2 border-white/25 hover:border-yolk-500 px-10 py-5 rounded-full font-bold transition-all text-center text-base tracking-widest uppercase backdrop-blur-sm"
               >
-                Nuestra Historia
+                Cómo Trabajamos
               </Link>
             </div>
           </div>
@@ -77,9 +77,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 2. ICON BOXES - Beneficios */}
+      {/* 2. ICON BOXES - Cómo trabajamos */}
       <section className="relative z-20 -mt-16 max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-8">
-        {beneficios.map((item) => {
+        {pilares.map((item) => {
           const Icon = item.icon;
           return (
             <div
@@ -135,8 +135,8 @@ export default function Home() {
             </div>
             <div className="absolute -bottom-8 -right-4 sm:-right-8 bg-yolk-500 p-8 rounded-farm shadow-xl z-20">
               <p className="text-forest-900 font-bold text-center leading-tight">
-                <span className="text-3xl block italic">100%</span>
-                ORGÁNICO
+                <span className="text-2xl block italic">CRIANZA</span>
+                FAMILIAR
               </p>
             </div>
           </div>
@@ -147,18 +147,18 @@ export default function Home() {
                 Conozca nuestra labor
               </span>
               <h2 className="text-5xl sm:text-7xl font-serif text-forest-900 leading-tight">
-                Pasión por la <span className="text-yolk-500 italic">excelencia</span> avícola.
+                Trabajo familiar y crianza <span className="text-yolk-500 italic">transparente</span>.
               </h2>
               <div className="w-24 h-1.5 bg-yolk-500 rounded-full"></div>
             </div>
             <p className="text-lg text-stone-600 font-light leading-relaxed">
-              En Granja Jara no solo criamos aves, cultivamos confianza. Nuestra misión es rescatar el sabor auténtico del campo a través de una crianza ética y responsable, con el sello de calidad de una tradición familiar.
+              En Granja Jara somos un emprendimiento familiar ubicado en un pueblo tranquilo con poca contaminación. Mantenemos un espacio separado para nuestras gallinas y otra área dedicada a la incubación, brindándoles comida especial y sus vacunas correspondientes.
             </p>
             <ul className="space-y-4">
               {[
-                'Aves criadas en libertad total',
-                'Alimentación natural seleccionada',
-                'Plan sanitario y trazabilidad familiar',
+                'Espacio para gallinas y área aparte para incubadora',
+                'Alimentación con comida especial para aves',
+                'Vacunación aplicada a nuestros ejemplares',
               ].map((item) => (
                 <li key={item} className="flex items-center gap-4 text-forest-900 font-bold tracking-tight">
                   <span className="w-8 h-8 bg-yolk-500 rounded-full flex items-center justify-center text-forest-900 shrink-0">
@@ -186,22 +186,22 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 5. QUALITY BANNER */}
+      {/* 5. BANNER TRANSPARENCIA */}
       <section className="bg-forest-900 py-28 px-6 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-yolk-500 rounded-full blur-[100px] opacity-10"></div>
         <div className="max-w-5xl mx-auto text-center space-y-10 relative z-10">
           <h2 className="text-4xl sm:text-6xl font-serif text-white leading-tight italic">
-            Comprometidos con el bienestar animal y la salud de su familia.
+            Crianza avícola familiar en un entorno tranquilo, con trato directo y transparente.
           </h2>
           <div className="flex flex-wrap justify-center gap-10 pt-4 opacity-75">
             <span className="text-white font-bold tracking-[0.3em] uppercase text-xs">
-              Libre Pastoreo
+              Crianza Familiar
             </span>
             <span className="text-white font-bold tracking-[0.3em] uppercase text-xs">
-              Libre de Químicos
+              Alimento Especial
             </span>
             <span className="text-white font-bold tracking-[0.3em] uppercase text-xs">
-              Producción Local
+              Incubación Propia
             </span>
           </div>
         </div>
@@ -218,7 +218,7 @@ export default function Home() {
               ¿Desea consultar precios o disponibilidad?
             </h2>
             <p className="text-stone-500 font-light italic text-lg">
-              Escríbanos directamente por WhatsApp y coordinamos su entrega o visita.
+              Escríbanos directamente por WhatsApp y coordinamos su pedido o entrega.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row justify-center gap-4">

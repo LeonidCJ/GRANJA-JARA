@@ -106,10 +106,10 @@ export function HeroFarmEmblem() {
 
       <div className="relative z-10 mt-6 space-y-1">
         <p className="text-yolk-500 text-[11px] font-black uppercase tracking-[0.4em]">
-          Libre Pastoreo
+          Crianza Familiar
         </p>
         <p className="font-serif text-white text-2xl italic">
-          Tradición Familiar
+          Entorno Tranquilo
         </p>
       </div>
     </div>

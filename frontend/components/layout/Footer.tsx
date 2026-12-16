@@ -24,7 +24,7 @@ export default function Footer() {
             </span>
           </Link>
           <p className="text-sage-100 font-light max-w-sm leading-relaxed text-lg italic">
-            &ldquo;Comprometidos con la excelencia avícola orgánica, llevando la esencia del campo peruano directamente a su mesa.&rdquo;
+            &ldquo;Crianza avícola familiar en un entorno tranquilo, ofreciendo aves de raza Brahma y huevos frescos con trato directo.&rdquo;
           </p>
           <div className="flex gap-4">
             <a
@@ -105,8 +105,8 @@ export default function Footer() {
           © 2026 GRANJA JARA · TODOS LOS DERECHOS RESERVADOS
         </p>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] uppercase tracking-widest text-sage-500 font-bold">Crianza Orgánica</span>
-          <span className="font-serif text-xs text-white opacity-60">Tradición Familiar</span>
+          <span className="text-[10px] uppercase tracking-widest text-sage-500 font-bold">Crianza Familiar</span>
+          <span className="font-serif text-xs text-white opacity-60">Granja Jara</span>
         </div>
       </div>
     </footer>

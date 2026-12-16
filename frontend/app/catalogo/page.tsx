@@ -8,7 +8,7 @@ import { getWhatsAppUrl } from '@/data/site';
 export const metadata: Metadata = {
   title: 'Productos',
   description:
-    'Catálogo de huevos fértiles Brahma, huevos de consumo de libre pastoreo y aves de raza pura de Granja Jara.',
+    'Catálogo de huevos fértiles Brahma, huevos de consumo y aves de raza de nuestra granja familiar.',
 };
 
 export default function CatalogoPage() {
@@ -42,7 +42,7 @@ export default function CatalogoPage() {
           </h1>
           <div className="w-24 h-1 bg-yolk-500 mx-auto rounded-full shadow-sm"></div>
           <p className="text-white text-xl font-light leading-relaxed max-w-xl mx-auto drop-shadow-sm">
-            Huevos frescos, huevos fértiles y aves de raza criados en libre pastoreo. Consulte disponibilidad y coordine su pedido directo por WhatsApp.
+            Huevos frescos, huevos fértiles y aves de raza Brahma de nuestra granja familiar. Consulte disponibilidad y coordine su pedido directo por WhatsApp.
           </p>
         </div>
       </section>

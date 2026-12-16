@@ -1,30 +1,30 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { HeartHandshake, Sprout, ShieldCheck } from 'lucide-react';
+import { HeartHandshake, Stethoscope, ShieldCheck } from 'lucide-react';
 import { FarmHouseEmblem } from '@/components/ui/FarmIcons';
 
 export const metadata: Metadata = {
   title: 'Nosotros',
   description:
-    'Historia familiar y valores de crianza ética, pureza natural y transparencia en Granja Jara.',
+    'Historia familiar y forma de trabajo transparente en Granja Jara.',
 };
 
 export default function NosotrosPage() {
   const valores = [
     {
-      title: 'Crianza Ética',
-      icon: HeartHandshake,
-      desc: 'Respetamos la vida y el ciclo natural de cada una de nuestras aves.',
-    },
-    {
-      title: 'Pureza Natural',
-      icon: Sprout,
-      desc: 'Alimentación basada en granos seleccionados, sin químicos ni hormonas.',
-    },
-    {
       title: 'Transparencia',
       icon: ShieldCheck,
-      desc: 'Abrimos las puertas de nuestro campo para que conozca el origen de su alimento.',
+      desc: 'Contamos con claridad cómo trabajamos y qué ofrecemos, sin promesas exageradas.',
+    },
+    {
+      title: 'Trato Familiar',
+      icon: HeartHandshake,
+      desc: 'Atendemos directamente cada consulta por WhatsApp para orientarlo antes de su compra.',
+    },
+    {
+      title: 'Cuidado Práctico',
+      icon: Stethoscope,
+      desc: 'Alimento especial, vacunación y ambientes separados para gallinas e incubación.',
     },
   ];
 
@@ -34,14 +34,14 @@ export default function NosotrosPage() {
       <section className="relative pt-44 pb-32 px-6 sm:px-12 bg-forest-900 overflow-hidden">
         <div className="max-w-4xl mx-auto text-center relative z-10 space-y-6">
           <span className="text-yolk-500 text-xs font-bold uppercase tracking-[0.5em] animate-slide-up">
-            Nuestras Raíces
+            Quiénes Somos
           </span>
           <h1 className="text-5xl sm:text-8xl font-serif text-white leading-tight italic animate-slide-up">
             Nuestra Historia
           </h1>
           <div className="w-24 h-1.5 bg-yolk-500 mx-auto rounded-full shadow-lg"></div>
           <p className="text-xl text-forest-100 font-light leading-relaxed">
-            Granja Jara nació de un sueño familiar: rescatar la pureza del campo y compartirla con cada hogar peruano.
+            Granja Jara es un proyecto familiar dedicado a la crianza de aves de raza Brahma y la venta directa de huevos.
           </p>
         </div>
       </section>
@@ -51,17 +51,17 @@ export default function NosotrosPage() {
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-24 items-center">
           <div className="space-y-8 animate-slide-up">
             <h2 className="text-4xl sm:text-6xl font-serif text-forest-900 leading-tight italic">
-              Todo comenzó en <span className="text-yolk-600">2026</span>...
+              Un proyecto familiar en un entorno <span className="text-yolk-600">tranquilo</span>
             </h2>
             <div className="space-y-6 text-stone-600 text-lg leading-relaxed font-light">
               <p>
-                Ubicada en el corazón de nuestras tierras, Granja Jara comenzó no como un negocio, sino como una promesa de familia. Queríamos volver a lo básico, a lo natural, a una crianza donde el bienestar de nuestras aves fuera la prioridad absoluta.
+                Ubicados en un pueblo tranquilo con poca contaminación, en Granja Jara iniciamos esta crianza avícola como un emprendimiento familiar con el objetivo de ofrecer huevos frescos, huevos fértiles y ejemplares de raza Brahma.
               </p>
               <p>
-                Hoy, esa promesa se traduce en cada huevo y ave de raza que sale de nuestro campo. Nos dedicamos a la crianza consciente, permitiendo que nuestras gallinas Brahma y otras razas crezcan en libertad, bajo el sol y con una alimentación 100% orgánica.
+                Organizamos nuestro trabajo en dos ambientes: un espacio para el cuidado y postura de nuestras gallinas y un área aparte destinada a la incubadora. Alimentamos a nuestras aves con comida especial y aplicamos sus vacunas correspondientes.
               </p>
               <p className="font-serif text-forest-900 font-bold italic">
-                &ldquo;No solo vendemos productos, entregamos una parte de nuestra esencia familiar y el compromiso de cuidar la salud de su familia.&rdquo;
+                &ldquo;Preferimos hablar siempre con sinceridad sobre cómo criamos a nuestras aves y atender cada pedido de manera directa.&rdquo;
               </p>
             </div>
           </div>
@@ -80,9 +80,9 @@ export default function NosotrosPage() {
         <div className="max-w-7xl mx-auto space-y-20">
           <div className="text-center space-y-4">
             <span className="text-yolk-600 font-bold uppercase tracking-widest text-xs">
-              Lo que nos guía
+              Nuestra Forma de Trabajar
             </span>
-            <h2 className="text-5xl font-serif text-forest-900 italic">Nuestros Valores</h2>
+            <h2 className="text-5xl font-serif text-forest-900 italic">Lo que nos caracteriza</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12 sm:gap-20">
@@ -113,7 +113,7 @@ export default function NosotrosPage() {
       <section className="py-36 bg-forest-900 text-center px-6">
         <div className="max-w-3xl mx-auto space-y-12">
           <h2 className="text-4xl sm:text-7xl font-serif text-white leading-tight italic">
-            Sea parte de nuestra <span className="text-yolk-500">historia</span>.
+            ¿Tiene alguna consulta sobre nuestra <span className="text-yolk-500">granja</span>?
           </h2>
           <div className="flex flex-col sm:flex-row justify-center gap-6">
             <Link
