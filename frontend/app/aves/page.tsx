@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Check, Sun, Wheat, Stethoscope, ShieldCheck } from 'lucide-react';
 import { BrahmaBirdEmblem } from '@/components/ui/FarmIcons';
+
+export const metadata: Metadata = {
+  title: 'Nuestras Aves',
+  description:
+    'Conozca la raza Brahma línea gigante, nuestro sistema de libre pastoreo, alimentación orgánica y plan sanitario en Granja Jara.',
+};
 
 export default function AvesInformativaPage() {
   return (

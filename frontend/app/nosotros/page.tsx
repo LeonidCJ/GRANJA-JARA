@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HeartHandshake, Sprout, ShieldCheck } from 'lucide-react';
 import { FarmHouseEmblem } from '@/components/ui/FarmIcons';
+
+export const metadata: Metadata = {
+  title: 'Nosotros',
+  description:
+    'Historia familiar y valores de crianza ética, pureza natural y transparencia en Granja Jara.',
+};
 
 export default function NosotrosPage() {
   const valores = [
