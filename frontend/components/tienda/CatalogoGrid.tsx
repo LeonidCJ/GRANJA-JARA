@@ -21,55 +21,45 @@ export default function CatalogoGrid({ productos }: CatalogoGridProps) {
   );
 
   return (
-    <>
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-8 sm:mb-12 gap-5 border-b border-stone-200 pb-6 sm:pb-8">
-        <div className="space-y-1">
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif text-forest-900">
-            Lo que ofrecemos
-          </h2>
-          <p className="text-sm sm:text-base text-stone-600">
-            Mostrando {filteredProducts.length}{' '}
-            {filteredProducts.length === 1 ? 'producto' : 'productos'}
-          </p>
+    <div className="space-y-8">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="grid grid-cols-2 sm:inline-flex bg-white p-1 rounded-xl border border-stone-200 gap-1 w-full md:w-auto">
+          {CATEGORIAS_FILTRO.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setFilter(cat.id)}
+              className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-center transition-colors ${
+                filter === cat.id
+                  ? 'bg-forest-900 text-white'
+                  : 'text-stone-600 hover:text-forest-900 hover:bg-stone-50'
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
         </div>
 
-        {/* Barra de filtros mobile-first: grilla 2x2 visible en móvil, fila en pantallas mayores */}
-        <div className="w-full lg:w-auto">
-          <div className="grid grid-cols-2 sm:inline-flex sm:flex-wrap bg-white p-1.5 rounded-2xl shadow-soft border border-stone-200/80 gap-1.5 w-full lg:w-auto">
-            {CATEGORIAS_FILTRO.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setFilter(cat.id)}
-                className={`px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-center transition-all ${
-                  filter === cat.id
-                    ? 'bg-forest-900 text-white shadow-sm'
-                    : 'text-forest-800 hover:bg-forest-50'
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <p className="text-sm text-stone-500">
+          {filteredProducts.length}{' '}
+          {filteredProducts.length === 1 ? 'producto' : 'productos'}
+        </p>
       </div>
 
       {filteredProducts.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
       ) : (
-        <div className="text-center py-16 sm:py-24 px-6 bg-white rounded-3xl shadow-soft border border-stone-100 flex flex-col items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-forest-50 border border-forest-100 flex items-center justify-center text-sage-600">
-            <PackageOpen size={32} strokeWidth={1.6} />
-          </div>
-          <p className="font-serif text-xl sm:text-2xl text-stone-500">
+        <div className="text-center py-16 px-6 bg-white rounded-2xl border border-stone-200 flex flex-col items-center gap-3">
+          <PackageOpen size={32} strokeWidth={1.6} className="text-stone-400" />
+          <p className="text-base text-stone-600">
             No hay productos en esta categoría por el momento.
           </p>
         </div>
       )}
-    </>
+    </div>
   );
 }

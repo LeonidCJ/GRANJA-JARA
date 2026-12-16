@@ -10,11 +10,10 @@ export interface Producto {
   categoria: CategoriaProducto;
   categoriaEtiqueta: string;
   raza: string;
-  descripcion: string;
+  resumen: string;
+  datoClave: string;
   precioReferencial: number;
   unidadMedida: string;
-  edad?: string;
-  detallesTecnicos: string;
   disponibilidad: EstadoDisponibilidad;
   destacado?: boolean;
   /** Ruta opcional en /public/images/... para reemplazar el ícono por una foto real */
@@ -24,38 +23,36 @@ export interface Producto {
 
 export const CATEGORIAS_FILTRO: Array<{ id: 'TODOS' | CategoriaProducto; label: string }> = [
   { id: 'TODOS', label: 'Todos' },
-  { id: 'HUEVOS_FERTILES', label: 'Huevos Fértiles' },
-  { id: 'HUEVOS_CONSUMO', label: 'Huevos de Consumo' },
-  { id: 'AVES', label: 'Aves de Raza' },
+  { id: 'HUEVOS_FERTILES', label: 'Huevos fértiles' },
+  { id: 'HUEVOS_CONSUMO', label: 'Huevos de consumo' },
+  { id: 'AVES', label: 'Aves de raza' },
 ];
 
 export const PRODUCTOS: Producto[] = [
   {
     id: 'huevo-fertil-brahma',
-    nombre: 'Huevo Fértil Brahma',
+    nombre: 'Huevo fértil Brahma',
     categoria: 'HUEVOS_FERTILES',
-    categoriaEtiqueta: 'Huevos Fértiles',
+    categoriaEtiqueta: 'Huevos fértiles',
     raza: 'Brahma',
-    descripcion:
-      'Huevos seleccionados de nuestros reproductores Brahma, recolectados y separados para procesos de incubación.',
+    resumen: 'Seleccionados de nuestros reproductores y separados para incubación.',
+    datoClave: 'Recolección reciente',
     precioReferencial: 5.0,
     unidadMedida: 'unidad',
-    detallesTecnicos: 'Recolección reciente. Consulte disponibilidad semanal y recomendaciones de manejo.',
     disponibilidad: 'DISPONIBLE',
     destacado: true,
     icono: 'huevo-fertil',
   },
   {
     id: 'huevo-consumo-brahma',
-    nombre: 'Huevo de Consumo Brahma',
+    nombre: 'Huevo de consumo',
     categoria: 'HUEVOS_CONSUMO',
-    categoriaEtiqueta: 'Huevos de Consumo',
+    categoriaEtiqueta: 'Huevos de consumo',
     raza: 'Brahma',
-    descripcion:
-      'Huevos frescos de nuestra granja familiar, provenientes de gallinas alimentadas con comida especial.',
+    resumen: 'Huevos frescos de gallinas alimentadas con comida especial.',
+    datoClave: 'Venta directa',
     precioReferencial: 0.8,
     unidadMedida: 'unidad',
-    detallesTecnicos: 'Recolección frecuente para venta directa. Consulte disponibilidad por cantidad.',
     disponibilidad: 'DISPONIBLE',
     destacado: true,
     icono: 'huevo-consumo',
@@ -64,30 +61,26 @@ export const PRODUCTOS: Producto[] = [
     id: 'pollitos-brahma-1-dia',
     nombre: 'Pollitos Brahma (1 día)',
     categoria: 'AVES',
-    categoriaEtiqueta: 'Aves de Raza',
+    categoriaEtiqueta: 'Aves de raza',
     raza: 'Brahma',
-    descripcion:
-      'Pollitos nacidos en nuestra área de incubación propia, ideales para iniciar su crianza de raza Brahma.',
+    resumen: 'Nacidos en nuestra incubadora y listos para iniciar crianza.',
+    datoClave: 'Edad: 1 día · Vacuna inicial',
     precioReferencial: 15.0,
     unidadMedida: 'unidad',
-    edad: '1 día',
-    detallesTecnicos: 'Cuentan con vacunación inicial. Requieren fuente de calor durante sus primeros días.',
     disponibilidad: 'BAJO_PEDIDO',
     destacado: true,
     icono: 'pollito',
   },
   {
     id: 'gallina-brahma-joven',
-    nombre: 'Gallina Brahma Joven',
+    nombre: 'Gallina Brahma joven',
     categoria: 'AVES',
-    categoriaEtiqueta: 'Aves de Raza',
+    categoriaEtiqueta: 'Aves de raza',
     raza: 'Brahma',
-    descripcion:
-      'Ejemplares jóvenes criados con alimento especial en nuestra granja, de temperamento dócil y buen porte.',
+    resumen: 'Ejemplares jóvenes criados con alimento especial y carácter dócil.',
+    datoClave: 'Edad: 16 semanas · Vacunadas',
     precioReferencial: 85.0,
     unidadMedida: 'unidad',
-    edad: '16 semanas',
-    detallesTecnicos: 'Cuentan con sus vacunas aplicadas. Consultar disponibilidad y entrega.',
     disponibilidad: 'BAJO_PEDIDO',
     destacado: false,
     icono: 'gallina',

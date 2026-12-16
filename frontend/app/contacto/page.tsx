@@ -17,34 +17,30 @@ export default function ContactoPage() {
 
   return (
     <div className="bg-cream-100 min-h-screen">
-      {/* 1. Hero Section */}
-      <section className="relative pt-28 pb-14 sm:pt-36 sm:pb-20 px-4 sm:px-6 bg-forest-900 overflow-hidden">
-        <div className="max-w-3xl mx-auto text-center relative z-10 space-y-4 sm:space-y-5">
-          <span className="text-yolk-500 text-xs font-bold uppercase tracking-widest">
-            Atención Directa
-          </span>
-          <h1 className="text-4xl sm:text-6xl font-serif text-white leading-tight">
-            Contáctenos
+      {/* Encabezado compacto alineado */}
+      <section className="bg-forest-900 pt-24 pb-10 sm:pt-28 sm:pb-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
+            Atención directa
+          </p>
+          <h1 className="text-3xl sm:text-5xl font-serif text-white">
+            Contacto
           </h1>
-          <div className="w-16 h-1 bg-yolk-500 mx-auto rounded-full"></div>
-          <p className="text-base sm:text-lg text-sage-100 leading-relaxed max-w-2xl mx-auto">
-            Escríbanos para consultar disponibilidad semanal de huevos frescos, huevos fértiles o reservas de aves Brahma.
+          <p className="text-sm sm:text-base text-sage-100/90 max-w-xl">
+            Escríbenos para consultar disponibilidad de huevos o reservas de aves Brahma.
           </p>
         </div>
       </section>
 
-      {/* 2. Contenido */}
-      <main className="max-w-7xl mx-auto py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-5 gap-6 sm:gap-10">
-        {/* Información Directa */}
-        <div className="lg:col-span-2">
-          <div className="bg-forest-900 text-white p-6 sm:p-8 lg:p-10 rounded-farm shadow-soft space-y-6">
-            <div className="space-y-2">
-              <span className="text-yolk-500 text-xs font-bold uppercase tracking-widest">
-                Canal Principal
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-serif">Hablemos por WhatsApp</h2>
-              <p className="text-sage-100/90 text-sm sm:text-base leading-relaxed">
-                Coordinamos pedidos, entregas locales y envíos de forma personalizada.
+      {/* Contenido alineado */}
+      <main className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+        <div className="lg:col-span-5">
+          <div className="bg-forest-900 text-white p-6 sm:p-8 rounded-2xl space-y-6 h-full">
+            <div className="space-y-1.5">
+              <h2 className="text-2xl font-serif">Hablemos por WhatsApp</h2>
+              <p className="text-sage-100/85 text-sm leading-relaxed">
+                Coordinamos pedidos y entregas de manera directa.
               </p>
             </div>
 
@@ -52,39 +48,33 @@ export default function ContactoPage() {
               href={whatsappDirecto}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full min-h-[48px] bg-[#25D366] hover:bg-[#20bd5a] text-white py-3.5 px-5 rounded-xl font-bold text-sm flex items-center justify-center gap-2.5 transition-all shadow-md"
+              className="w-full min-h-[46px] bg-[#25D366] hover:bg-[#20bd5a] text-white py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
             >
-              <MessageCircle size={20} />
+              <MessageCircle size={18} />
               <span>{SITE_CONFIG.telefonoMostrar}</span>
             </a>
 
-            <div className="space-y-4 pt-4 border-t border-white/10 text-sm text-sage-100">
+            <div className="space-y-4 pt-4 border-t border-white/10 text-sm text-sage-100/90">
               <div className="flex items-start gap-3">
-                <Clock size={18} className="text-yolk-500 shrink-0 mt-0.5" />
+                <Clock size={16} className="text-yolk-500 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider text-sage-300 font-semibold">
-                    Horario de Atención
-                  </p>
+                  <p className="text-xs text-sage-300 font-medium">Horario</p>
                   <p>{SITE_CONFIG.horario}</p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
-                <MapPin size={18} className="text-yolk-500 shrink-0 mt-0.5" />
+                <MapPin size={16} className="text-yolk-500 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider text-sage-300 font-semibold">
-                    Ubicación y Envíos
-                  </p>
+                  <p className="text-xs text-sage-300 font-medium">Ubicación</p>
                   <p>{SITE_CONFIG.ubicacion}</p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
-                <Mail size={18} className="text-yolk-500 shrink-0 mt-0.5" />
+                <Mail size={16} className="text-yolk-500 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider text-sage-300 font-semibold">
-                    Correo
-                  </p>
+                  <p className="text-xs text-sage-300 font-medium">Correo</p>
                   <p className="break-all">{SITE_CONFIG.email}</p>
                 </div>
               </div>
@@ -92,9 +82,9 @@ export default function ContactoPage() {
           </div>
         </div>
 
-        {/* Formulario de Consulta Rápida */}
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-7">
           <ContactoForm productos={PRODUCTOS} />
+        </div>
         </div>
       </main>
     </div>

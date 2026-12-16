@@ -12,12 +12,10 @@ export default function WhatsAppFloat() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Escribir por WhatsApp a Granja Jara"
-      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 bg-[#25D366] hover:bg-[#20bd5a] text-white p-3.5 sm:px-5 sm:py-3.5 rounded-full shadow-xl transition-transform hover:scale-105 active:scale-95 flex items-center gap-2.5"
+      title="Escribir por WhatsApp"
+      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 w-12 h-12 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95 flex items-center justify-center"
     >
-      <MessageCircle size={22} className="shrink-0" />
-      <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider">
-        WhatsApp
-      </span>
+      <MessageCircle size={22} />
     </a>
   );
 }

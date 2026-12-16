@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { MessageCircle, Leaf, Wheat, Sprout } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import CatalogoGrid from '@/components/tienda/CatalogoGrid';
 import { PRODUCTOS } from '@/data/productos';
 import { getWhatsAppUrl } from '@/data/site';
@@ -13,72 +13,59 @@ export const metadata: Metadata = {
 
 export default function CatalogoPage() {
   const whatsappMayoristaUrl = getWhatsAppUrl(
-    'Hola Granja Jara, quisiera consultar por pedidos al por mayor o asesoría para incubación.'
+    'Hola Granja Jara, quisiera consultar por pedidos por cantidad o reservas.'
   );
 
   return (
-    <div className="min-h-screen bg-stone-50">
-      {/* 1. Header Section */}
-      <section className="bg-forest-900 pt-28 pb-14 sm:pt-36 sm:pb-20 px-4 sm:px-6 text-center relative overflow-hidden">
-        <div className="hidden sm:block absolute top-0 left-0 w-full h-full pointer-events-none">
-          <Leaf
-            size={96}
-            strokeWidth={1.2}
-            className="absolute top-20 left-10 text-yolk-500/10 rotate-12"
-          />
-          <Wheat
-            size={96}
-            strokeWidth={1.2}
-            className="absolute bottom-8 right-14 text-yolk-500/10 -rotate-12"
-          />
-        </div>
-
-        <div className="relative z-10 max-w-3xl mx-auto space-y-4 sm:space-y-5">
-          <span className="text-yolk-500 text-xs font-bold uppercase tracking-widest">
-            Catálogo Oficial
-          </span>
-          <h1 className="text-4xl sm:text-6xl font-serif text-white leading-tight">
-            Nuestros Productos
+    <div className="min-h-screen bg-cream-100">
+      {/* Encabezado compacto alineado a la grilla */}
+      <section className="bg-forest-900 pt-24 pb-10 sm:pt-28 sm:pb-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
+            Catálogo
+          </p>
+          <h1 className="text-3xl sm:text-5xl font-serif text-white">
+            Nuestros productos
           </h1>
-          <div className="w-16 h-1 bg-yolk-500 mx-auto rounded-full"></div>
-          <p className="text-sage-100 text-base sm:text-lg leading-relaxed max-w-xl mx-auto">
-            Huevos frescos, huevos fértiles y aves de raza Brahma de nuestra granja familiar. Consulte disponibilidad y coordine su pedido directo por WhatsApp.
+          <p className="text-sm sm:text-base text-sage-100/90 max-w-xl">
+            Consulta precios referenciales y coordina disponibilidad directamente por WhatsApp.
           </p>
         </div>
       </section>
 
-      {/* 2. Filtros y Catálogo */}
-      <main className="max-w-7xl mx-auto py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-10 min-h-[55vh]">
-        <CatalogoGrid productos={PRODUCTOS} />
+      {/* Catálogo */}
+      <main className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto">
+          <CatalogoGrid productos={PRODUCTOS} />
+        </div>
       </main>
 
-      {/* 3. Banner Pedidos Especiales */}
-      <section className="bg-white py-14 sm:py-20 px-4 sm:px-6 text-center border-t border-stone-200/70">
-        <div className="max-w-2xl mx-auto space-y-5 sm:space-y-6">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-forest-50 border border-forest-100 flex items-center justify-center text-forest-900">
-            <Sprout size={26} strokeWidth={1.8} />
+      {/* Banner compacto para pedidos especiales */}
+      <section className="pb-14 sm:pb-16 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto bg-white rounded-2xl border border-stone-200 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="space-y-1 max-w-xl">
+            <h2 className="font-serif text-xl sm:text-2xl text-forest-900">
+              ¿Buscas pedidos por cantidad o reservas?
+            </h2>
+            <p className="text-sm text-stone-600">
+              Consúltanos para reservar huevos fértiles para incubación o ejemplares Brahma.
+            </p>
           </div>
-          <h3 className="font-serif text-2xl sm:text-4xl text-forest-900">
-            ¿Busca pedidos por cantidad o reservas?
-          </h3>
-          <p className="text-stone-600 leading-relaxed text-base sm:text-lg">
-            Si necesita cantidades especiales de huevos fértiles para incubación o reservar ejemplares Brahma, le brindamos atención directa.
-          </p>
-          <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3.5">
+          <div className="flex flex-col sm:flex-row gap-3 shrink-0">
             <a
               href={whatsappMayoristaUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[48px] inline-flex items-center justify-center gap-2.5 bg-yolk-500 hover:bg-forest-900 text-forest-900 hover:text-white px-8 py-3.5 rounded-full font-bold text-sm tracking-wide transition-all shadow-vibrant"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 bg-forest-900 hover:bg-forest-800 text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition-colors"
             >
-              <MessageCircle size={18} />
-              <span>Escribir por WhatsApp</span>
+              <MessageCircle size={16} />
+              <span>Consultar por WhatsApp</span>
             </a>
             <Link
               href="/contacto"
-              className="min-h-[48px] inline-flex items-center justify-center bg-forest-50 text-forest-800 hover:bg-forest-900 hover:text-white px-8 py-3.5 rounded-full font-semibold text-sm tracking-wide transition-all border border-forest-200"
+              className="min-h-[44px] inline-flex items-center justify-center border border-stone-300 hover:border-forest-900 text-forest-900 px-5 py-2.5 rounded-xl font-medium text-sm transition-colors"
             >
-              Ir a Contacto
+              Ir a contacto
             </Link>
           </div>
         </div>
