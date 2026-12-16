@@ -16,6 +16,8 @@ build/
 .idea/
 .vscode/
 .artifacts/
+AGENTS.md
+CLAUDE.md
 *.log
 npm-debug.log*
 .DS_Store
