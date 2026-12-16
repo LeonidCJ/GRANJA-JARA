@@ -1,0 +1,296 @@
+﻿Plan Maestro de Diseño e Implementation Técnica del Sistema E-Commerce Avícola
+________________
+Este documento consolida la arquitectura global, el diseño de base de datos relacional, las interfaces de usuario (wireframes), la arquitectura de código en TypeScript/Node.js (NestJS + Clean Architecture), los contratos de API REST, los scripts de automatización mediante Cron Jobs y el roadmap de desarrollo por Sprints.
+1. Visión General de la Arquitectura del Sistema
+________________
+El sistema se compone de una arquitectura distribuida basada en servicios acoplados mediante interfaces tipo-seguras en TypeScript. Permite la convivencia entre una plataforma de e-commerce pública con Server-Side Rendering (SSR) y una Progressive Web App (PWA) de baja latencia para el trabajo en campo de los operarios de la granja.
+┌─────────────────────────────────────────┐      ┌─────────────────────────────────────────┐
+│     CLIENTE / TIENDA E-COMMERCE         │      │     OPERARIO / PWA MÓVIL DE CAMPO       │
+│      (Next.js + Tailwind CSS)           │      │       (Next.js PWA + React Query)       │
+└────────────────────┬────────────────────┘      └────────────────────┬────────────────────┘
+                    │                                                │
+                    └───────────────────────┬────────────────────────┘
+                                            │ HTTP REST / JSON (JWT Auth)
+                                            ▼
+┌──────────────────────────────────────────────────────────────────────────────────────────┐
+│                               BACKEND CORE (NestJS + TypeScript)                         │
+│  ┌────────────────────────────────────────────────────────────────────────────────────┐  │
+│  │                                 CLEAN ARCHITECTURE                                 │  │
+│  │  ┌───────────────┐      ┌─────────────────┐      ┌──────────────────────────────┐  │  │
+│  │  │ Controllers   │ ───► │  Use Cases      │ ───► │ Domain Entities & Rules      │  │  │
+│  │  └───────────────┘      └─────────────────┘      └──────────────────────────────┘  │  │
+│  └─────────────────────────────────┬──────────────────────────────────────────────────┘  │
+│                                    │                                                     │
+│   ┌────────────────────────────────┴─────────────────────────────────────────────────┐   │
+│   │                        TAREAS PROGRAMADAS / AUTOMATIZACIÓN                       │   │
+│   │  • Degradación Automática Huevos Fértiles (@Cron '0 0 * * *')                   │   │
+│   │  • Limpieza y Liberación de Reservas Impagas (@Cron '*/15 * * * *')             │   │
+│   └────────────────────────────────┬─────────────────────────────────────────────────┘   │
+└────────────────────────────────────┼─────────────────────────────────────────────────────┘
+                                    │
+                    ┌───────────────┴───────────────┐
+                    │                               │
+                    ▼                               ▼
+┌─────────────────────────────────────────┐    ┌─────────────────────────────────────────┐
+│         BASE DE DATOS RELACIONAL        │    │          SERVICIOS EXTERNOS             │
+│      (PostgreSQL + Prisma ORM)          │    │ • Pasarelas (Yape / Plin / MercadoPago) │
+└─────────────────────────────────────────┘    │ • Notificaciones (WhatsApp API / WATI) │
+                                              └─────────────────────────────────────────┘
+
+2. Modelo de Base de Datos Relacional (PostgreSQL SQL)
+________________
+Esquema de tablas DDL con integridad referencial y trazabilidad biológica completa:
+-- Tabla de Categorías de Productos
+CREATE TABLE categorias (
+   categoria_id SERIAL PRIMARY KEY,
+   nombre VARCHAR(100) NOT NULL,
+   descripcion TEXT,
+   tipo_producto VARCHAR(50) CHECK (tipo_producto IN ('AVE_VIVA', 'HUEVO_FERTIL', 'HUEVO_CONSUMO', 'INSUMO'))
+);
+
+-- Tabla de Razas Avícolas
+CREATE TABLE razas (
+   raza_id SERIAL PRIMARY KEY,
+   nombre_raza VARCHAR(100) NOT NULL,
+   descripcion TEXT,
+   caracteristicas_postura TEXT
+);
+
+-- Tabla de Lotes Sanitarios y de Producción
+CREATE TABLE lotes (
+   lote_id SERIAL PRIMARY KEY,
+   codigo_lote VARCHAR(50) UNIQUE NOT NULL,
+   raza_id INT REFERENCES razas(raza_id),
+   fecha_nacimiento DATE NOT NULL,
+   cantidad_inicial INT NOT NULL,
+   cantidad_actual INT NOT NULL,
+   estado_salud VARCHAR(50) DEFAULT 'Excelente',
+   notas_vacunacion TEXT
+);
+
+-- Tabla de Productos en Tienda
+CREATE TABLE productos (
+   producto_id SERIAL PRIMARY KEY,
+   categoria_id INT REFERENCES categorias(categoria_id),
+   raza_id INT REFERENCES razas(raza_id),
+   nombre VARCHAR(150) NOT NULL,
+   descripcion TEXT,
+   precio NUMERIC(10, 2) NOT NULL,
+   stock_total INT DEFAULT 0,
+   unidad_medida VARCHAR(20) DEFAULT 'UNIDAD',
+   activo BOOLEAN DEFAULT TRUE
+);
+
+-- Tabla de Recolección Diaria y Caducidad (Huevos)
+CREATE TABLE recoleccion_huevos (
+   recoleccion_id SERIAL PRIMARY KEY,
+   lote_id INT REFERENCES lotes(lote_id),
+   fecha_postura DATE NOT NULL,
+   cantidad_recolectada INT NOT NULL,
+   tipo_huevo VARCHAR(20) CHECK (tipo_huevo IN ('FERTIL', 'CONSUMO')),
+   dias_caducidad_fertil INT DEFAULT 10,
+   estado VARCHAR(30) DEFAULT 'FRESCO',
+   stock_disponible INT NOT NULL
+);
+
+-- Tabla de Clientes
+CREATE TABLE clientes (
+   cliente_id SERIAL PRIMARY KEY,
+   nombres VARCHAR(100) NOT NULL,
+   apellidos VARCHAR(100) NOT NULL,
+   email VARCHAR(150) UNIQUE NOT NULL,
+   telefono VARCHAR(20) NOT NULL,
+   direccion TEXT,
+   ciudad VARCHAR(100),
+   departamento VARCHAR(100)
+);
+
+-- Tabla de Pedidos
+CREATE TABLE pedidos (
+   pedido_id SERIAL PRIMARY KEY,
+   cliente_id INT REFERENCES clientes(cliente_id),
+   fecha_pedido TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+   estado_pedido VARCHAR(30) DEFAULT 'PENDIENTE_PAGO',
+   tipo_envio VARCHAR(30) CHECK (tipo_envio IN ('LOCAL', 'NACIONAL')),
+   metodo_pago VARCHAR(50) NOT NULL,
+   total NUMERIC(10, 2) NOT NULL,
+   codigo_rastreo VARCHAR(100),
+   direccion_envio TEXT NOT NULL
+);
+
+-- Detalles del Pedido
+CREATE TABLE detalle_pedidos (
+   detalle_id SERIAL PRIMARY KEY,
+   pedido_id INT REFERENCES pedidos(pedido_id),
+   producto_id INT REFERENCES productos(producto_id),
+   cantidad INT NOT NULL,
+   precio_unitario NUMERIC(10, 2) NOT NULL,
+   subtotal NUMERIC(10, 2) NOT NULL
+);
+
+-- Índices de Optimización
+CREATE INDEX idx_lotes_codigo ON lotes(codigo_lote);
+CREATE INDEX idx_recoleccion_fecha ON recoleccion_huevos(fecha_postura, tipo_huevo);
+CREATE INDEX idx_pedidos_estado ON pedidos(estado_pedido);
+
+3. Interfaces de Usuario (Wireframes Vista Móvil Operario)
+________________
+3.1. Pantalla: Registro Rápido de Postura Diaria
+[HEADER] Granja Admin - Registro de Postura
+________________
+Lote Origen:
+SELECCIONAR LOTE (Ej: LOTE-2026-BRAHMA) [▼]
+Fecha de Postura:
+2026-08-04
+Clasificación del Lote Recolectado:
+Tipo de Huevo
+	Cantidad (Unidades)
+	Huevos Fértiles (Incubables)
+	
+
+	Huevos de Consumo Directo
+	
+
+	Escaneo de Ubicación / Bandeja (Opcional):
+📷 ESCANEAR QR BANDEJA
+
+
+
+
+GUARDAR Y ACTUALIZAR STOCK
+3.2. Pantalla: Despacho y Control Sanitario de Aves
+[HEADER] Despacho de Aves Vivas
+________________
+Orden de Compra: #PED-9482
+Cliente: Leonid Calongos
+
+
+Producto: Pollitos de 1 día (Raza Brahma)
+Cantidad Solicitada: 25 Unidades
+Escanear Código de Lote de Jaula / Corral:
+LOTE-BR-2026-07 [📷 TAP PARA ESCANEAR]
+Verificación Sanitaria:
+* ✅ Vacuna Marek (Aplicada: 2026-08-01)
+* ✅ Vacuna Newcastle (Aplicada: 2026-08-01)
+* ⚠️ Estado del Lote: 150 aves disponibles
+Asignar Guía de Transporte:
+N° Guía: AG-8839201
+CONFIRMAR EMBALAJE Y DESPACHO
+4. Arquitectura de Código NestJS + TypeScript (Clean Architecture)
+________________
+Estructura de directorios modular agrupada por contexto del dominio en TypeScript:
+src/
+├── main.ts
+├── app.module.ts
+├── modules/
+│   ├── lotes/
+│   │   ├── domain/
+│   │   │   ├── entities/Lote.entity.ts
+│   │   │   └── value-objects/EstadoSalud.vo.ts
+│   │   ├── application/
+│   │   │   ├── use-cases/CrearLote.use-case.ts
+│   │   │   └── dtos/CrearLote.dto.ts
+│   │   ├── infrastructure/
+│   │   │   ├── persistence/PrismaLoteRepository.ts
+│   │   │   └── controllers/Lotes.controller.ts
+│   │   └── lotes.module.ts
+│   ├── recoleccion-huevos/
+│   │   ├── domain/
+│   │   ├── application/
+│   │   │   └── use-cases/RegistrarPostura.use-case.ts
+│   │   ├── infrastructure/
+│   │   │   ├── tasks/DegradacionHuevos.cron.ts
+│   │   │   └── controllers/Recoleccion.controller.ts
+│   │   └── recoleccion.module.ts
+│   └── pedidos/
+│       ├── application/
+│       │   └── use-cases/ProcesarCheckout.use-case.ts
+│       ├── infrastructure/
+│       │   ├── tasks/LimpiezaPedidos.cron.ts
+│       │   ├── adapters/MercadoPagoAdapter.ts
+│       │   └── controllers/Checkout.controller.ts
+│       └── pedidos.module.ts
+└── shared/
+   ├── infrastructure/
+   │   ├── prisma/
+   │   └── whatsapp/
+   └── domain/
+
+5. Automatización mediante Cron Jobs en NestJS
+________________
+5.1. Degradación Automática por Caducidad Biológica de Huevos Fértiles
+import { Injectable, Logger } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { PrismaService } from '../../shared/infrastructure/prisma/prisma.service';
+
+@Injectable()
+export class DegradacionHuevosCron {
+ private readonly logger = new Logger(DegradacionHuevosCron.name);
+
+ constructor(private readonly prisma: PrismaService) {}
+
+ @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+ async handleDegradacionHuevos(): Promise<void> {
+   this.logger.log('Ejecutando tarea programada: Degradación de huevos fértiles...');
+
+   await this.prisma.$transaction(async (tx) => {
+     // 1. Obtener registros vencidos (> 10 días desde postura)
+     const lotesVencidos = await tx.recoleccion_huevos.findMany({
+       where: {
+         tipo_huevo: 'FERTIL',
+         estado: 'FRESCO',
+         stock_disponible: { gt: 0 },
+         fecha_postura: {
+           lte: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000)
+         }
+       }
+     });
+
+     for (const lote of lotesVencidos) {
+       // 2. Actualizar estado a DEGRADADO_A_CONSUMO
+       await tx.recoleccion_huevos.update({
+         where: { recoleccion_id: lote.recoleccion_id },
+         data: { estado: 'DEGRADADO_A_CONSUMO', tipo_huevo: 'CONSUMO' }
+       });
+
+       // 3. Reasignar inventario en la tienda
+       await tx.productos.update({
+         where: { producto_id: 1 }, // ID Huevo Fértil
+         data: { stock_total: { decrement: lote.stock_disponible } }
+       });
+
+       await tx.productos.update({
+         where: { producto_id: 2 }, // ID Huevo Consumo
+         data: { stock_total: { increment: lote.stock_disponible } }
+       });
+     }
+   });
+
+   this.logger.log('Proceso de degradación finalizado.');
+ }
+}
+
+6. Plan y Roadmap de Desarrollo por Sprints
+________________
+
+
+Sprint
+	Duración
+	Objetivos Clave
+	Entregables Principal
+	Sprint 1
+	Semanas 1-2
+	Configuración de Infraestructura y Base de Datos.
+	Boilerplate NestJS + Prisma DDL + Migraciones PostgreSQL.
+	Sprint 2
+	Semanas 3-4
+	Módulo de Gestión Biológica y PWA de Campo.
+	APIs de Lotes/Recolección + App móvil de operario para lectura de QR.
+	Sprint 3
+	Semanas 5-6
+	Catálogo E-Commerce, Carrito y Checkout Responsivo.
+	Tienda en Next.js + Integración de pasarelas de pago (Yape/Plin/Tarjetas).
+	Sprint 4
+	Semanas 7-8
+	Automatización, Cron Jobs y Pruebas en Granja.
+	Script de degradación + Integración WhatsApp Business API + Pruebas de campo.

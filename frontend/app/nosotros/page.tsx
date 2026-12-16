@@ -1,0 +1,99 @@
+'use client';
+
+import Link from 'next/link';
+
+export default function NosotrosPage() {
+  return (
+    <div className="bg-cream-100 min-h-screen">
+      {/* 1. Hero Section - Nuestra Historia */}
+      <section className="relative pt-44 pb-32 px-6 sm:px-12 bg-forest-900 overflow-hidden">
+        <div className="absolute inset-0 opacity-10">
+          <div className="w-full h-full bg-[url('https://www.transparenttextures.com/patterns/natural-paper.png')]"></div>
+        </div>
+
+        <div className="max-w-4xl mx-auto text-center relative z-10 space-y-6">
+          <span className="text-yolk-500 text-xs font-bold uppercase tracking-[0.5em] animate-slide-up">Nuestras Raíces</span>
+          <h1 className="text-5xl sm:text-8xl font-serif text-white leading-tight italic animate-slide-up">
+            Nuestra Historia
+          </h1>
+          <div className="w-24 h-1.5 bg-yolk-500 mx-auto rounded-full shadow-lg animate-slide-up delay-100"></div>
+          <p className="text-xl text-forest-100 font-light leading-relaxed animate-slide-up delay-200">
+            Granja Jara nació de un sueño familiar: rescatar la pureza del campo y compartirla con cada hogar peruano.
+          </p>
+        </div>
+      </section>
+
+      {/* 2. El Inicio - Relato Editorial */}
+      <section className="py-32 px-6 sm:px-12 bg-white">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-24 items-center">
+          <div className="space-y-8 animate-slide-up">
+            <h2 className="text-4xl sm:text-6xl font-serif text-forest-900 leading-tight italic">
+              Todo comenzó en <span className="text-yolk-600">2026</span>...
+            </h2>
+            <div className="space-y-6 text-stone-600 text-lg leading-relaxed font-light">
+              <p>
+                Ubicada en el corazón de nuestras tierras, Granja Jara comenzó no como un negocio, sino como una promesa de familia. Queríamos volver a lo básico, a lo natural, a una crianza donde el bienestar de nuestras aves fuera la prioridad absoluta.
+              </p>
+              <p>
+                Hoy, esa promesa se traduce en cada huevo y ave de raza que sale de nuestro campo. Nos dedicamos a la crianza consciente, permitiendo que nuestras gallinas Brahma y otras razas crezcan en libertad, bajo el sol y con una alimentación 100% orgánica.
+              </p>
+              <p className="font-serif text-forest-900 font-bold italic">
+                "No solo vendemos productos, entregamos una parte de nuestra esencia familiar y el compromiso de cuidar la salud de su familia."
+              </p>
+            </div>
+          </div>
+
+          <div className="relative group">
+            <div className="w-full aspect-[4/5] bg-stone-100 rounded-[4rem] overflow-hidden shadow-2xl relative z-10">
+               <div className="absolute inset-0 bg-forest-900/5 group-hover:bg-forest-900/0 transition-all duration-700"></div>
+               <div className="w-full h-full flex items-center justify-center text-[12rem] opacity-80">🏡</div>
+            </div>
+            {/* Decorative Frame */}
+            <div className="absolute top-10 left-10 w-full h-full border-2 border-forest-100 rounded-[4rem] -z-10 translate-x-4 translate-y-4"></div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Valores de la Familia Jara */}
+      <section className="py-32 px-6 sm:px-12 bg-cream-100">
+        <div className="max-w-7xl mx-auto space-y-20">
+          <div className="text-center space-y-4">
+            <span className="text-yolk-600 font-bold uppercase tracking-widest text-xs">Lo que nos guía</span>
+            <h2 className="text-5xl font-serif text-forest-900 italic">Nuestros Valores</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 sm:gap-20">
+            {[
+              { title: 'Crianza Ética', icon: '🐣', desc: 'Respetamos la vida y el ciclo natural de cada una de nuestras aves.' },
+              { title: 'Pureza Natural', icon: '🌿', desc: 'Alimentación basada en granos seleccionados, sin químicos ni hormonas.' },
+              { title: 'Transparencia', icon: '🛡️', desc: 'Abrimos las puertas de nuestro campo para que conozca el origen de su alimento.' }
+            ].map((valor) => (
+              <div key={valor.title} className="bg-white p-12 rounded-farm shadow-soft border-b-8 border-yolk-500 hover:-translate-y-2 transition-all duration-500 group">
+                <div className="text-5xl mb-8 group-hover:scale-110 transition-transform">{valor.icon}</div>
+                <h3 className="text-2xl font-serif text-forest-900 uppercase mb-4 tracking-tight">{valor.title}</h3>
+                <p className="text-stone-500 font-light leading-relaxed italic">{valor.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. CTA Final */}
+      <section className="py-40 bg-forest-900 text-center px-6">
+        <div className="max-w-3xl mx-auto space-y-12">
+          <h2 className="text-4xl sm:text-7xl font-serif text-white leading-tight italic">
+            Sea parte de nuestra <span className="text-yolk-500">historia</span>.
+          </h2>
+          <div className="flex flex-col sm:flex-row justify-center gap-6">
+            <Link href="/catalogo" className="bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-12 py-5 rounded-full font-bold shadow-vibrant transition-all uppercase tracking-widest text-sm">
+              Visitar la Tienda
+            </Link>
+            <Link href="/contacto" className="border-2 border-white/20 hover:border-yolk-500 text-white px-12 py-5 rounded-full font-bold transition-all uppercase tracking-widest text-sm">
+              Contactar con Nosotros
+            </Link>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

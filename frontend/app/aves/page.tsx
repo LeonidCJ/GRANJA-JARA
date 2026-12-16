@@ -1,0 +1,151 @@
+'use client';
+
+import Link from 'next/link';
+
+export default function AvesInformativaPage() {
+  return (
+    <div className="bg-cream-100 min-h-screen">
+
+      {/* 1. HERO SECTION - Nuestras Aves */}
+      <section className="relative pt-44 pb-32 px-6 sm:px-12 bg-forest-900 overflow-hidden">
+        <div className="absolute inset-0 opacity-10">
+          <div className="w-full h-full bg-[url('https://www.transparenttextures.com/patterns/natural-paper.png')]"></div>
+        </div>
+
+        <div className="max-w-4xl mx-auto text-center relative z-10 space-y-6">
+          <span className="text-yolk-500 text-xs font-bold uppercase tracking-[0.5em] animate-slide-up">Genética y Bienestar</span>
+          <h1 className="text-5xl sm:text-8xl font-serif text-white leading-tight italic animate-slide-up">
+            Nuestras Aves
+          </h1>
+          <div className="w-24 h-1.5 bg-yolk-500 mx-auto rounded-full shadow-lg animate-slide-up delay-100"></div>
+          <p className="text-xl text-forest-100 font-light leading-relaxed animate-slide-up delay-200">
+            Criamos con respeto, pasión y ciencia. Conozca las razas y el estilo de vida de los habitantes de Granja Jara.
+          </p>
+        </div>
+      </section>
+
+      {/* 2. RAZAS - Ficha de la Brahma */}
+      <section className="py-32 px-6 sm:px-12 bg-white">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-24 items-center">
+          <div className="relative group">
+             <div className="w-full aspect-[4/5] bg-stone-100 rounded-[4rem] overflow-hidden shadow-2xl relative z-10">
+                <div className="absolute inset-0 bg-forest-900/5 group-hover:bg-forest-900/0 transition-all duration-700"></div>
+                <div className="w-full h-full flex items-center justify-center text-[12rem] opacity-80">🐥</div>
+             </div>
+             <div className="absolute -bottom-10 -left-10 bg-yolk-500 p-8 rounded-farm shadow-xl z-20">
+                <p className="text-forest-900 font-bold text-center leading-tight">
+                  <span className="text-3xl block italic">Reyna</span>
+                  DE LA GRANJA
+                </p>
+             </div>
+          </div>
+
+          <div className="space-y-8 animate-slide-up">
+            <div className="space-y-4">
+              <span className="text-yolk-600 font-bold uppercase tracking-widest text-xs">Especialidad Genética</span>
+              <h2 className="text-5xl sm:text-7xl font-serif text-forest-900 leading-tight italic">
+                Raza Brahma
+              </h2>
+            </div>
+            <div className="space-y-6 text-stone-600 text-lg leading-relaxed font-light text-balance">
+              <p>
+                La raza Brahma es conocida mundialmente como la &quot;Reina de las Aves&quot;. En Granja Jara, nos especializamos en la línea Gigante, aves de temperamento dócil y una majestuosidad inigualable.
+              </p>
+              <div className="grid grid-cols-2 gap-8 py-8 border-y border-stone-100">
+                <div className="space-y-2">
+                  <h4 className="font-serif text-forest-900 text-xl font-bold">Doble Propósito</h4>
+                  <p className="text-sm">Excelentes productoras de carne y huevos de gran tamaño.</p>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-serif text-forest-900 text-xl font-bold">Resistencia</h4>
+                  <p className="text-sm">Adaptadas perfectamente a nuestro clima, con una salud envidiable.</p>
+                </div>
+              </div>
+              <p>
+                Nuestros ejemplares son seleccionados rigurosamente para mantener el estándar de la raza, asegurando que cada pollo o gallina que adquiera sea un representante digno de su linaje.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. BIENESTAR - Libre Pastoreo */}
+      <section className="py-32 px-6 sm:px-12 bg-cream-100">
+        <div className="max-w-7xl mx-auto space-y-20">
+          <div className="text-center space-y-4">
+            <span className="text-yolk-600 font-bold uppercase tracking-widest text-xs">Calidad de Vida</span>
+            <h2 className="text-5xl font-serif text-forest-900 italic">Libre Pastoreo Real</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+            <div className="space-y-6">
+              <p className="text-lg text-stone-600 font-light leading-relaxed">
+                Creemos que una gallina feliz produce un alimento superior. Por ello, en Granja Jara aplicamos el sistema de libre pastoreo. Nuestras aves no viven en jaulas; pasan sus días explorando el campo, bajo la luz del sol y en contacto con la tierra.
+              </p>
+              <ul className="space-y-4">
+                {[
+                  'Acceso a forraje fresco diario',
+                  'Comportamiento natural de rascado y baño de arena',
+                  'Reducción total del estrés ambiental',
+                  'Desarrollo muscular y óseo óptimo'
+                ].map(item => (
+                  <li key={item} className="flex items-center gap-4 text-forest-900 font-bold tracking-tight">
+                    <span className="w-8 h-8 bg-yolk-500 rounded-full flex items-center justify-center text-xs">✔</span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="bg-forest-900 h-96 rounded-[3rem] flex items-center justify-center text-[10rem] opacity-90 shadow-organic">
+              🌞
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. SALUD Y ALIMENTACIÓN */}
+      <section className="py-32 px-6 sm:px-12 bg-white">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-12">
+          <div className="bg-forest-50 p-12 rounded-farm space-y-6">
+            <div className="text-4xl">🌾</div>
+            <h3 className="text-3xl font-serif text-forest-900 italic">Alimentación Orgánica</h3>
+            <p className="text-stone-500 font-light leading-relaxed">
+              Base de granos seleccionados, maíz molido en nuestra granja y complementos naturales de temporada. Cero hormonas.
+            </p>
+          </div>
+          <div className="bg-yolk-500/10 p-12 rounded-farm space-y-6 border-2 border-yolk-500/20">
+            <div className="text-4xl">💉</div>
+            <h3 className="text-3xl font-serif text-forest-900 italic">Plan Sanitario</h3>
+            <p className="text-stone-500 font-light leading-relaxed">
+              Cumplimos estrictamente con el esquema de vacunación (Marek, Newcastle, Gumboro) para garantizar aves sanas y fuertes.
+            </p>
+          </div>
+          <div className="bg-forest-50 p-12 rounded-farm space-y-6">
+            <div className="text-4xl">🛡️</div>
+            <h3 className="text-3xl font-serif text-forest-900 italic">Bioseguridad</h3>
+            <p className="text-stone-500 font-light leading-relaxed">
+              Controlamos el ingreso de personal y vehículos para mantener nuestro campo libre de patógenos externos.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. CTA - Visitar Tienda */}
+      <section className="py-40 bg-forest-900 text-center px-6">
+        <div className="max-w-3xl mx-auto space-y-12">
+          <h2 className="text-4xl sm:text-7xl font-serif text-white leading-tight italic">
+            ¿Listo para llevar <span className="text-yolk-500">calidad</span> a casa?
+          </h2>
+          <div className="flex flex-col sm:flex-row justify-center gap-6">
+            <Link href="/catalogo" className="bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-12 py-5 rounded-full font-bold shadow-vibrant transition-all uppercase tracking-widest text-sm">
+              Ver Catálogo de Aves
+            </Link>
+            <Link href="/" className="border-2 border-white/20 hover:border-yolk-500 text-white px-12 py-5 rounded-full font-bold transition-all uppercase tracking-widest text-sm">
+              Volver al Inicio
+            </Link>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,168 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CLIENTE
+  OPERARIO
+  ADMINISTRADOR
+}
+
+model Usuario {
+  id           Int                @id @default(autoincrement()) @map("usuario_id")
+  email        String             @unique @db.VarChar(150)
+  password     String             @db.VarChar(255)
+  role         Role               @default(CLIENTE)
+  nombre       String             @db.VarChar(100)
+  createdAt    DateTime           @default(now()) @map("created_at")
+  recolecciones RecoleccionHuevo[]
+
+  @@map("usuarios")
+}
+
+enum TipoProducto {
+  AVE_VIVA
+  HUEVO_FERTIL
+  HUEVO_CONSUMO
+  INSUMO
+}
+
+model Categoria {
+  id           Int          @id @default(autoincrement()) @map("categoria_id")
+  nombre       String       @db.VarChar(100)
+  descripcion  String?      @db.Text
+  tipoProducto TipoProducto @map("tipo_producto")
+  productos    Producto[]
+
+  @@map("categorias")
+}
+
+model Raza {
+  id                     Int        @id @default(autoincrement()) @map("raza_id")
+  nombre                 String     @db.VarChar(100) @map("nombre_raza")
+  descripcion            String?    @db.Text
+  caracteristicasPostura String?    @db.Text @map("caracteristicas_postura")
+  lotes                  Lote[]
+  productos              Producto[]
+
+  @@map("razas")
+}
+
+model Lote {
+  id              Int                @id @default(autoincrement()) @map("lote_id")
+  codigo          String             @unique @db.VarChar(50) @map("codigo_lote")
+  razaId          Int?               @map("raza_id")
+  raza            Raza?              @relation(fields: [razaId], references: [id])
+  fechaNacimiento DateTime           @db.Date @map("fecha_nacimiento")
+  cantidadInicial Int                @map("cantidad_inicial")
+  cantidadActual  Int                @map("cantidad_actual")
+  estadoSalud     String             @default("Excelente") @db.VarChar(50) @map("estado_salud")
+  notasVacunacion String?            @db.Text @map("notas_vacunacion")
+  recolecciones   RecoleccionHuevo[]
+
+  @@map("lotes")
+}
+
+model Producto {
+  id               Int             @id @default(autoincrement()) @map("producto_id")
+  categoriaId      Int?            @map("categoria_id")
+  categoria        Categoria?      @relation(fields: [categoriaId], references: [id])
+  razaId           Int?            @map("raza_id")
+  raza             Raza?           @relation(fields: [razaId], references: [id])
+  nombre           String          @db.VarChar(150)
+  descripcion      String?         @db.Text
+  precio           Decimal         @db.Decimal(10, 2)
+  stockTotal       Int             @default(0) @map("stock_total")
+  unidadMedida     String          @default("UNIDAD") @db.VarChar(20) @map("unidad_medida")
+  edad             String?         @db.VarChar(50) // Ej: "4 semanas", "Adulto"
+  detallesTecnicos String?         @db.Text        // Ej: "Vacunas: Marek, Newcastle" o "Eclosión: 85%"
+  activo           Boolean         @default(true)
+  detallePedido    DetallePedido[]
+
+  @@map("productos")
+}
+
+enum TipoHuevo {
+  FERTIL
+  CONSUMO
+}
+
+model RecoleccionHuevo {
+  id                  Int       @id @default(autoincrement()) @map("recoleccion_id")
+  loteId              Int?      @map("lote_id")
+  lote                Lote?     @relation(fields: [loteId], references: [id])
+  usuarioId           Int?      @map("usuario_id")
+  usuario             Usuario?  @relation(fields: [usuarioId], references: [id])
+  fechaPostura        DateTime  @db.Date @map("fecha_postura")
+  cantidadRecolectada Int       @map("cantidad_recolectada")
+  tipoHuevo           TipoHuevo @map("tipo_huevo")
+  diasCaducidadFertil Int       @default(10) @map("dias_caducidad_fertil")
+  estado              String    @default("FRESCO") @db.VarChar(30)
+  stockDisponible     Int       @map("stock_disponible")
+
+  @@map("recoleccion_huevos")
+}
+
+model Cliente {
+  id           Int      @id @default(autoincrement()) @map("cliente_id")
+  nombres      String   @db.VarChar(100)
+  apellidos    String   @db.VarChar(100)
+  email        String   @unique @db.VarChar(150)
+  telefono     String   @db.VarChar(20)
+  direccion    String?  @db.Text
+  ciudad       String?  @db.VarChar(100)
+  departamento String?  @db.VarChar(100)
+  pedidos      Pedido[]
+
+  @@map("clientes")
+}
+
+model Pedido {
+  id              Int             @id @default(autoincrement()) @map("pedido_id")
+  clienteId       Int?            @map("cliente_id")
+  cliente         Cliente?        @relation(fields: [clienteId], references: [id])
+  fechaPedido     DateTime        @default(now()) @map("fecha_pedido")
+  estadoPedido    String          @default("PENDIENTE_PAGO") @db.VarChar(30) @map("estado_pedido")
+  tipoEnvio       String?         @db.VarChar(30) @map("tipo_envio")
+  metodoPago      String          @db.VarChar(50) @map("metodo_pago")
+  total           Decimal         @db.Decimal(10, 2)
+  codigoRastreo   String?         @db.VarChar(100) @map("codigo_rastreo")
+  direccionEnvio  String          @db.Text @map("direccion_envio")
+  detalles        DetallePedido[]
+  seguimientos    SeguimientoPedido[]
+
+  @@map("pedidos")
+}
+
+model SeguimientoPedido {
+  id          Int      @id @default(autoincrement()) @map("seguimiento_id")
+  pedidoId    Int      @map("pedido_id")
+  pedido      Pedido   @relation(fields: [pedidoId], references: [id])
+  fecha       DateTime @default(now())
+  titulo      String   @db.VarChar(100) // Ej: "Pedido Empacado"
+  descripcion String?  @db.Text        // Ej: "Estamos preparando su orden para envío"
+  ubicacion   String?  @db.VarChar(150) // Ej: "Almacén Central"
+  icono       String   @default("package") // Ej: "package", "truck", "check"
+
+  @@map("seguimiento_pedidos")
+}
+
+model DetallePedido {
+  id             Int      @id @default(autoincrement()) @map("detalle_id")
+  pedidoId       Int?     @map("pedido_id")
+  pedido         Pedido?  @relation(fields: [pedidoId], references: [id])
+  productoId     Int?     @map("producto_id")
+  producto       Producto? @relation(fields: [productoId], references: [id])
+  cantidad       Int
+  precioUnitario Decimal  @db.Decimal(10, 2) @map("precio_unitario")
+  subtotal       Decimal  @db.Decimal(10, 2)
+
+  @@map("detalle_pedidos")
+}
