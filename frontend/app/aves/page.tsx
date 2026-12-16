@@ -1,24 +1,19 @@
-'use client';
-
 import Link from 'next/link';
 
 export default function AvesInformativaPage() {
   return (
     <div className="bg-cream-100 min-h-screen">
-
       {/* 1. HERO SECTION - Nuestras Aves */}
       <section className="relative pt-44 pb-32 px-6 sm:px-12 bg-forest-900 overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="w-full h-full bg-[url('https://www.transparenttextures.com/patterns/natural-paper.png')]"></div>
-        </div>
-
         <div className="max-w-4xl mx-auto text-center relative z-10 space-y-6">
-          <span className="text-yolk-500 text-xs font-bold uppercase tracking-[0.5em] animate-slide-up">Genética y Bienestar</span>
+          <span className="text-yolk-500 text-xs font-bold uppercase tracking-[0.5em] animate-slide-up">
+            Genética y Bienestar
+          </span>
           <h1 className="text-5xl sm:text-8xl font-serif text-white leading-tight italic animate-slide-up">
             Nuestras Aves
           </h1>
-          <div className="w-24 h-1.5 bg-yolk-500 mx-auto rounded-full shadow-lg animate-slide-up delay-100"></div>
-          <p className="text-xl text-forest-100 font-light leading-relaxed animate-slide-up delay-200">
+          <div className="w-24 h-1.5 bg-yolk-500 mx-auto rounded-full shadow-lg"></div>
+          <p className="text-xl text-forest-100 font-light leading-relaxed">
             Criamos con respeto, pasión y ciencia. Conozca las razas y el estilo de vida de los habitantes de Granja Jara.
           </p>
         </div>
@@ -28,28 +23,32 @@ export default function AvesInformativaPage() {
       <section className="py-32 px-6 sm:px-12 bg-white">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-24 items-center">
           <div className="relative group">
-             <div className="w-full aspect-[4/5] bg-stone-100 rounded-[4rem] overflow-hidden shadow-2xl relative z-10">
-                <div className="absolute inset-0 bg-forest-900/5 group-hover:bg-forest-900/0 transition-all duration-700"></div>
-                <div className="w-full h-full flex items-center justify-center text-[12rem] opacity-80">🐥</div>
-             </div>
-             <div className="absolute -bottom-10 -left-10 bg-yolk-500 p-8 rounded-farm shadow-xl z-20">
-                <p className="text-forest-900 font-bold text-center leading-tight">
-                  <span className="text-3xl block italic">Reyna</span>
-                  DE LA GRANJA
-                </p>
-             </div>
+            <div className="w-full aspect-[4/5] bg-stone-100 rounded-[4rem] overflow-hidden shadow-2xl relative z-10">
+              <div className="absolute inset-0 bg-forest-900/5 group-hover:bg-forest-900/0 transition-all duration-700"></div>
+              <div className="w-full h-full flex items-center justify-center text-[12rem] opacity-80 select-none">
+                🐥
+              </div>
+            </div>
+            <div className="absolute -bottom-8 -left-4 sm:-left-8 bg-yolk-500 p-8 rounded-farm shadow-xl z-20">
+              <p className="text-forest-900 font-bold text-center leading-tight">
+                <span className="text-3xl block italic">Reina</span>
+                DE LA GRANJA
+              </p>
+            </div>
           </div>
 
           <div className="space-y-8 animate-slide-up">
             <div className="space-y-4">
-              <span className="text-yolk-600 font-bold uppercase tracking-widest text-xs">Especialidad Genética</span>
+              <span className="text-yolk-600 font-bold uppercase tracking-widest text-xs">
+                Especialidad Genética
+              </span>
               <h2 className="text-5xl sm:text-7xl font-serif text-forest-900 leading-tight italic">
                 Raza Brahma
               </h2>
             </div>
             <div className="space-y-6 text-stone-600 text-lg leading-relaxed font-light text-balance">
               <p>
-                La raza Brahma es conocida mundialmente como la &quot;Reina de las Aves&quot;. En Granja Jara, nos especializamos en la línea Gigante, aves de temperamento dócil y una majestuosidad inigualable.
+                La raza Brahma es conocida mundialmente como la &ldquo;Reina de las Aves&rdquo;. En Granja Jara nos especializamos en la línea Gigante, aves de temperamento dócil y una majestuosidad inigualable.
               </p>
               <div className="grid grid-cols-2 gap-8 py-8 border-y border-stone-100">
                 <div className="space-y-2">
@@ -73,7 +72,9 @@ export default function AvesInformativaPage() {
       <section className="py-32 px-6 sm:px-12 bg-cream-100">
         <div className="max-w-7xl mx-auto space-y-20">
           <div className="text-center space-y-4">
-            <span className="text-yolk-600 font-bold uppercase tracking-widest text-xs">Calidad de Vida</span>
+            <span className="text-yolk-600 font-bold uppercase tracking-widest text-xs">
+              Calidad de Vida
+            </span>
             <h2 className="text-5xl font-serif text-forest-900 italic">Libre Pastoreo Real</h2>
           </div>
 
@@ -87,16 +88,18 @@ export default function AvesInformativaPage() {
                   'Acceso a forraje fresco diario',
                   'Comportamiento natural de rascado y baño de arena',
                   'Reducción total del estrés ambiental',
-                  'Desarrollo muscular y óseo óptimo'
-                ].map(item => (
+                  'Desarrollo muscular y óseo óptimo',
+                ].map((item) => (
                   <li key={item} className="flex items-center gap-4 text-forest-900 font-bold tracking-tight">
-                    <span className="w-8 h-8 bg-yolk-500 rounded-full flex items-center justify-center text-xs">✔</span>
+                    <span className="w-8 h-8 bg-yolk-500 rounded-full flex items-center justify-center text-xs shrink-0">
+                      ✔
+                    </span>
                     {item}
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="bg-forest-900 h-96 rounded-[3rem] flex items-center justify-center text-[10rem] opacity-90 shadow-organic">
+            <div className="bg-forest-900 h-96 rounded-[3rem] flex items-center justify-center text-[10rem] opacity-90 shadow-organic select-none">
               🌞
             </div>
           </div>
@@ -130,18 +133,24 @@ export default function AvesInformativaPage() {
         </div>
       </section>
 
-      {/* 5. CTA - Visitar Tienda */}
-      <section className="py-40 bg-forest-900 text-center px-6">
+      {/* 5. CTA - Visitar Catálogo */}
+      <section className="py-36 bg-forest-900 text-center px-6">
         <div className="max-w-3xl mx-auto space-y-12">
           <h2 className="text-4xl sm:text-7xl font-serif text-white leading-tight italic">
             ¿Listo para llevar <span className="text-yolk-500">calidad</span> a casa?
           </h2>
           <div className="flex flex-col sm:flex-row justify-center gap-6">
-            <Link href="/catalogo" className="bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-12 py-5 rounded-full font-bold shadow-vibrant transition-all uppercase tracking-widest text-sm">
-              Ver Catálogo de Aves
+            <Link
+              href="/catalogo"
+              className="bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-12 py-5 rounded-full font-bold shadow-vibrant transition-all uppercase tracking-widest text-sm"
+            >
+              Ver Catálogo
             </Link>
-            <Link href="/" className="border-2 border-white/20 hover:border-yolk-500 text-white px-12 py-5 rounded-full font-bold transition-all uppercase tracking-widest text-sm">
-              Volver al Inicio
+            <Link
+              href="/contacto"
+              className="border-2 border-white/25 hover:border-yolk-500 text-white px-12 py-5 rounded-full font-bold transition-all uppercase tracking-widest text-sm"
+            >
+              Consultar Disponibilidad
             </Link>
           </div>
         </div>

@@ -1,13 +1,11 @@
-'use client';
-
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { MessageCircle, Mail, Clock, MapPin } from 'lucide-react';
+import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 
 export default function Footer() {
-  const pathname = usePathname();
-
-  // No mostrar footer en áreas de GESTIÓN (Campo o Admin)
-  if (pathname.startsWith('/campo') || pathname.startsWith('/admin')) return null;
+  const whatsappUrl = getWhatsAppUrl(
+    'Hola Granja Jara, me gustaría recibir información sobre sus productos disponibles.'
+  );
 
   return (
     <footer className="bg-forest-900 text-white pt-24 pb-12 px-6 sm:px-12 relative overflow-hidden">
@@ -18,20 +16,44 @@ export default function Footer() {
         {/* Brand Info */}
         <div className="col-span-1 md:col-span-2 space-y-8">
           <Link href="/" className="flex items-center gap-3">
-             <div className="bg-yolk-500 p-2 rounded-xl">
-               <span className="text-2xl">🌿</span>
-             </div>
-             <span className="font-serif text-3xl font-bold tracking-tighter uppercase leading-none">
-               Granja Jara
-             </span>
+            <div className="bg-yolk-500 p-2 rounded-xl">
+              <span className="text-2xl">🌿</span>
+            </div>
+            <span className="font-serif text-3xl font-bold tracking-tighter uppercase leading-none">
+              {SITE_CONFIG.nombre}
+            </span>
           </Link>
           <p className="text-sage-100 font-light max-w-sm leading-relaxed text-lg italic">
-            "Comprometidos con la excelencia avícola orgánica, llevando la esencia del campo peruano directamente a su mesa."
+            &ldquo;Comprometidos con la excelencia avícola orgánica, llevando la esencia del campo peruano directamente a su mesa.&rdquo;
           </p>
           <div className="flex gap-4">
-             <div className="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-yolk-500 transition-colors cursor-pointer">FB</div>
-             <div className="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-yolk-500 transition-colors cursor-pointer">IG</div>
-             <div className="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-yolk-500 transition-colors cursor-pointer">WA</div>
+            <a
+              href={SITE_CONFIG.redes.facebook}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Facebook de Granja Jara"
+              className="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-yolk-500 hover:text-forest-900 transition-colors font-bold text-xs"
+            >
+              FB
+            </a>
+            <a
+              href={SITE_CONFIG.redes.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram de Granja Jara"
+              className="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-yolk-500 hover:text-forest-900 transition-colors font-bold text-xs"
+            >
+              IG
+            </a>
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="WhatsApp de Granja Jara"
+              className="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-yolk-500 hover:text-forest-900 transition-colors font-bold text-xs"
+            >
+              WA
+            </a>
           </div>
         </div>
 
@@ -41,18 +63,39 @@ export default function Footer() {
           <ul className="space-y-4 text-sm font-medium uppercase tracking-widest text-sage-200">
             <li><Link href="/" className="hover:text-yolk-500 transition-colors">Inicio</Link></li>
             <li><Link href="/catalogo" className="hover:text-yolk-500 transition-colors">Productos</Link></li>
+            <li><Link href="/aves" className="hover:text-yolk-500 transition-colors">Nuestras Aves</Link></li>
             <li><Link href="/nosotros" className="hover:text-yolk-500 transition-colors">Nosotros</Link></li>
             <li><Link href="/contacto" className="hover:text-yolk-500 transition-colors">Contacto</Link></li>
           </ul>
         </div>
 
-        {/* Corporate */}
+        {/* Contact Summary */}
         <div className="space-y-8">
-          <h4 className="font-serif text-xl text-yolk-500 italic">Acceso Seguro</h4>
-          <ul className="space-y-4 text-sm font-medium uppercase tracking-widest text-sage-200">
-            <li><Link href="/login" className="hover:text-yolk-500 transition-colors">Portal Personal</Link></li>
-            <li><a href="#" className="hover:text-yolk-500 transition-colors">Certificaciones</a></li>
-            <li><a href="#" className="hover:text-yolk-500 transition-colors">Envío y Devoluciones</a></li>
+          <h4 className="font-serif text-xl text-yolk-500 italic">Atención Directa</h4>
+          <ul className="space-y-4 text-sm text-sage-200">
+            <li>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 hover:text-yolk-500 transition-colors"
+              >
+                <MessageCircle size={16} className="text-yolk-500 shrink-0" />
+                <span>{SITE_CONFIG.telefonoMostrar}</span>
+              </a>
+            </li>
+            <li className="flex items-center gap-3">
+              <Mail size={16} className="text-yolk-500 shrink-0" />
+              <span>{SITE_CONFIG.email}</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <Clock size={16} className="text-yolk-500 shrink-0 mt-1" />
+              <span>{SITE_CONFIG.horario}</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <MapPin size={16} className="text-yolk-500 shrink-0 mt-1" />
+              <span>{SITE_CONFIG.ubicacion}</span>
+            </li>
           </ul>
         </div>
       </div>
@@ -62,8 +105,8 @@ export default function Footer() {
           © 2026 GRANJA JARA · TODOS LOS DERECHOS RESERVADOS
         </p>
         <div className="flex items-center gap-2">
-            <span className="text-[10px] uppercase tracking-widest text-sage-500 font-bold">Powered by</span>
-            <span className="font-serif text-xs text-white opacity-60">Tecnología Rural</span>
+          <span className="text-[10px] uppercase tracking-widest text-sage-500 font-bold">Crianza Orgánica</span>
+          <span className="font-serif text-xs text-white opacity-60">Tradición Familiar</span>
         </div>
       </div>
     </footer>

@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  experimental: {
-    allowedDevOrigins: ['192.168.0.4', 'localhost:3000'],
+  allowedDevOrigins: ['192.168.0.4', 'localhost:3000'],
+  images: {
+    unoptimized: true,
   },
 };
 
