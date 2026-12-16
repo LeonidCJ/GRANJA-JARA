@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HeartHandshake, Stethoscope, ShieldCheck, ArrowRight } from 'lucide-react';
 import { FarmHouseEmblem } from '@/components/ui/FarmIcons';
+import Reveal from '@/components/ui/Reveal';
+import FaqAcordeon from '@/components/interactivo/FaqAcordeon';
 
 export const metadata: Metadata = {
   title: 'Nosotros',
@@ -32,7 +34,7 @@ export default function NosotrosPage() {
     <div className="bg-cream-100 min-h-screen">
       {/* Encabezado centrado */}
       <section className="bg-forest-900 pt-24 pb-10 sm:pt-28 sm:pb-12 px-4 sm:px-6 lg:px-8 text-center">
-        <div className="max-w-2xl mx-auto space-y-2">
+        <div className="max-w-2xl mx-auto space-y-2 animate-slide-up">
           <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
             Quiénes somos
           </p>
@@ -48,82 +50,111 @@ export default function NosotrosPage() {
       {/* Historia centrada */}
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-white border-b border-stone-200/70">
         <div className="max-w-3xl mx-auto text-center space-y-8">
-          <div className="w-64 sm:w-72 mx-auto aspect-square rounded-2xl overflow-hidden shadow-soft">
-            <FarmHouseEmblem />
-          </div>
+          <Reveal>
+            <div className="w-64 sm:w-72 mx-auto aspect-square rounded-2xl overflow-hidden shadow-soft">
+              <FarmHouseEmblem />
+            </div>
+          </Reveal>
 
-          <div className="space-y-4">
-            <h2 className="text-2xl sm:text-4xl font-serif text-forest-900 leading-tight">
-              Crianza familiar en un pueblo tranquilo
-            </h2>
-            <p className="text-base text-stone-600 leading-relaxed">
-              Granja Jara funciona en un pueblo con poca contaminación. Iniciamos este proyecto en familia para ofrecer huevos frescos, huevos fértiles y ejemplares de raza Brahma.
-            </p>
-            <p className="text-base text-stone-600 leading-relaxed">
-              Contamos con un espacio dedicado para nuestras gallinas y otro ambiente aparte para la incubadora. Alimentamos a las aves con comida especial y les aplicamos sus vacunas correspondientes.
-            </p>
-          </div>
+          <Reveal delay={80}>
+            <div className="space-y-4">
+              <h2 className="text-2xl sm:text-4xl font-serif text-forest-900 leading-tight">
+                Crianza familiar en un pueblo tranquilo
+              </h2>
+              <p className="text-base text-stone-600 leading-relaxed">
+                Granja Jara funciona en un pueblo con poca contaminación. Iniciamos este proyecto en familia para ofrecer huevos frescos, huevos fértiles y ejemplares de raza Brahma.
+              </p>
+              <p className="text-base text-stone-600 leading-relaxed">
+                Contamos con un espacio dedicado para nuestras gallinas y otro ambiente aparte para la incubadora. Alimentamos a las aves con comida especial y les aplicamos sus vacunas correspondientes.
+              </p>
+            </div>
+          </Reveal>
         </div>
       </section>
 
       {/* Valores */}
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto space-y-8">
-          <div className="text-center max-w-xl mx-auto space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
-              Forma de trabajo
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-serif text-forest-900">
-              Lo que priorizamos
-            </h2>
-          </div>
+          <Reveal>
+            <div className="text-center max-w-xl mx-auto space-y-1.5">
+              <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
+                Forma de trabajo
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-serif text-forest-900">
+                Lo que priorizamos
+              </h2>
+            </div>
+          </Reveal>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {valores.map((valor) => {
+            {valores.map((valor, idx) => {
               const Icon = valor.icon;
               return (
-                <div
-                  key={valor.title}
-                  className="bg-white p-6 rounded-2xl border border-stone-200/90 flex flex-col items-center text-center space-y-3"
-                >
-                  <div className="w-11 h-11 rounded-xl bg-forest-50 border border-forest-100 flex items-center justify-center text-forest-900">
-                    <Icon size={20} strokeWidth={1.8} />
+                <Reveal key={valor.title} delay={idx * 90} className="h-full">
+                  <div className="group h-full bg-white p-6 rounded-2xl border border-stone-200/90 hover:border-forest-300 hover:shadow-soft hover:-translate-y-1 transition-all duration-300 flex flex-col items-center text-center space-y-3">
+                    <div className="w-11 h-11 rounded-xl bg-forest-50 border border-forest-100 group-hover:bg-yolk-500 group-hover:border-yolk-500 flex items-center justify-center text-forest-900 transition-colors duration-300">
+                      <Icon size={20} strokeWidth={1.8} />
+                    </div>
+                    <h3 className="text-lg font-serif text-forest-900">{valor.title}</h3>
+                    <p className="text-sm text-stone-600 leading-relaxed max-w-xs">{valor.desc}</p>
                   </div>
-                  <h3 className="text-lg font-serif text-forest-900">{valor.title}</h3>
-                  <p className="text-sm text-stone-600 leading-relaxed max-w-xs">{valor.desc}</p>
-                </div>
+                </Reveal>
               );
             })}
           </div>
         </div>
       </section>
 
+      {/* Preguntas Frecuentes Interactivas */}
+      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-white border-y border-stone-200/70">
+        <div className="max-w-6xl mx-auto space-y-8">
+          <Reveal>
+            <div className="text-center max-w-xl mx-auto space-y-1.5">
+              <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
+                Dudas comunes
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-serif text-forest-900">
+                Preguntas frecuentes
+              </h2>
+            </div>
+          </Reveal>
+
+          <Reveal delay={80}>
+            <FaqAcordeon />
+          </Reveal>
+        </div>
+      </section>
+
       {/* CTA centrado */}
-      <section className="pb-14 sm:pb-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-6xl mx-auto bg-forest-900 rounded-2xl p-8 sm:p-10 text-center space-y-5">
-          <div className="space-y-1.5 max-w-xl mx-auto">
-            <h2 className="text-xl sm:text-2xl font-serif text-white">
-              ¿Tienes alguna duda sobre nuestros productos?
-            </h2>
-            <p className="text-sm text-sage-100/85">
-              Escríbenos y te respondemos directamente.
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row justify-center gap-3">
-            <Link
-              href="/catalogo"
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors"
-            >
-              <span>Ver productos</span>
-              <ArrowRight size={16} />
-            </Link>
-            <Link
-              href="/contacto"
-              className="min-h-[44px] inline-flex items-center justify-center border border-white/25 hover:border-yolk-500 text-white px-6 py-2.5 rounded-xl font-medium text-sm transition-colors"
-            >
-              Contacto
-            </Link>
-          </div>
+      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto">
+          <Reveal>
+            <div className="bg-forest-900 rounded-2xl p-8 sm:p-10 text-center space-y-5">
+              <div className="space-y-1.5 max-w-xl mx-auto">
+                <h2 className="text-xl sm:text-2xl font-serif text-white">
+                  ¿Tienes alguna duda sobre nuestros productos?
+                </h2>
+                <p className="text-sm text-sage-100/85">
+                  Escríbenos y te respondemos directamente.
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row justify-center gap-3">
+                <Link
+                  href="/catalogo"
+                  className="btn-sheen group min-h-[44px] inline-flex items-center justify-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-6 py-2.5 rounded-xl font-semibold text-sm"
+                >
+                  <span>Ver productos</span>
+                  <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
+                </Link>
+                <Link
+                  href="/contacto"
+                  className="btn-sheen min-h-[44px] inline-flex items-center justify-center border border-white/25 hover:border-yolk-500 text-white px-6 py-2.5 rounded-xl font-medium text-sm"
+                >
+                  Contacto
+                </Link>
+              </div>
+            </div>
+          </Reveal>
         </div>
       </section>
     </div>

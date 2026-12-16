@@ -19,7 +19,7 @@ export default function ContactoPage() {
     <div className="bg-cream-100 min-h-screen">
       {/* Encabezado centrado */}
       <section className="bg-forest-900 pt-24 pb-10 sm:pt-28 sm:pb-12 px-4 sm:px-6 lg:px-8 text-center">
-        <div className="max-w-2xl mx-auto space-y-2">
+        <div className="max-w-2xl mx-auto space-y-2 animate-slide-up">
           <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
             Atención directa
           </p>
@@ -48,7 +48,7 @@ export default function ContactoPage() {
                 href={whatsappDirecto}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-[46px] bg-[#25D366] hover:bg-[#20bd5a] text-white py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+                className="btn-sheen w-full min-h-[46px] bg-[#25D366] hover:bg-[#20bd5a] text-white py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2"
               >
                 <MessageCircle size={18} />
                 <span>{SITE_CONFIG.telefonoMostrar}</span>

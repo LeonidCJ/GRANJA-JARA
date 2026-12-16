@@ -31,7 +31,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   );
 
   return (
-    <article className="group bg-white rounded-2xl overflow-hidden border border-stone-200/90 hover:border-forest-300 hover:shadow-soft transition-all duration-300 flex flex-col h-full text-center">
+    <article className="group bg-white rounded-2xl overflow-hidden border border-stone-200/90 hover:border-forest-300 hover:shadow-soft hover:-translate-y-1.5 transition-all duration-300 flex flex-col h-full text-center">
       {/* Cabecera visual limpia */}
       <div className="h-44 sm:h-48 bg-cream-100 flex items-center justify-center relative overflow-hidden shrink-0">
         <span
@@ -48,7 +48,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
         ) : (
-          <div className="transform group-hover:scale-105 transition-transform duration-300">
+          <div className="transform group-hover:scale-110 group-hover:-translate-y-1 transition-transform duration-500 ease-out">
             <ProductIllustration type={product.icono} />
           </div>
         )}
@@ -90,7 +90,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={`w-full min-h-[44px] py-2.5 px-4 rounded-xl font-semibold text-sm transition-colors flex items-center justify-center gap-2 ${
+            className={`btn-sheen w-full min-h-[44px] py-2.5 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 ${
               isOutOfStock
                 ? 'bg-stone-100 text-stone-700 hover:bg-forest-900 hover:text-white'
                 : 'bg-forest-900 text-white hover:bg-forest-800'

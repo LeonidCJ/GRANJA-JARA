@@ -112,7 +112,7 @@ export function BrahmaBirdEmblem({ dark = true }: { dark?: boolean }) {
         }`}
       ></div>
       <div
-        className={`w-32 h-32 sm:w-40 sm:h-40 rounded-full flex items-center justify-center shadow-lg relative z-10 ${
+        className={`w-32 h-32 sm:w-40 sm:h-40 rounded-full flex items-center justify-center shadow-lg relative z-10 animate-float-slow ${
           dark
             ? 'bg-forest-800 border-2 border-yolk-500/40'
             : 'bg-forest-900 border-4 border-yolk-500/60'
@@ -147,7 +147,7 @@ export function FarmHouseEmblem() {
       <div className="absolute w-56 h-56 sm:w-72 sm:h-72 rounded-full bg-yolk-500/10 blur-2xl"></div>
       <svg
         viewBox="0 0 180 180"
-        className="w-40 h-40 sm:w-48 sm:h-48 relative z-10"
+        className="w-40 h-40 sm:w-48 sm:h-48 relative z-10 animate-float-slow"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"

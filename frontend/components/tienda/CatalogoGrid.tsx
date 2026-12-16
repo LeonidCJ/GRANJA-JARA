@@ -29,9 +29,9 @@ export default function CatalogoGrid({ productos }: CatalogoGridProps) {
               key={cat.id}
               type="button"
               onClick={() => setFilter(cat.id)}
-              className={`px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-center transition-colors ${
+              className={`px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-center transition-all duration-200 cursor-pointer active:scale-95 ${
                 filter === cat.id
-                  ? 'bg-forest-900 text-white'
+                  ? 'bg-forest-900 text-white shadow-xs'
                   : 'text-stone-600 hover:text-forest-900 hover:bg-stone-50'
               }`}
             >
@@ -47,7 +47,10 @@ export default function CatalogoGrid({ productos }: CatalogoGridProps) {
       </div>
 
       {filteredProducts.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div
+          key={filter}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-tab-in"
+        >
           {filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

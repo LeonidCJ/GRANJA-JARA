@@ -104,9 +104,9 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
 
         <button
           type="submit"
-          className="w-full min-h-[46px] bg-forest-900 hover:bg-forest-800 text-white font-semibold py-3 px-5 rounded-xl transition-colors text-sm flex items-center justify-center gap-2"
+          className="btn-sheen group w-full min-h-[46px] bg-forest-900 hover:bg-forest-800 text-white font-semibold py-3 px-5 rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer"
         >
-          <Send size={15} />
+          <Send size={15} className="transition-transform duration-200 group-hover:translate-x-0.5" />
           <span>Enviar consulta por WhatsApp</span>
         </button>
       </form>
