@@ -26,9 +26,12 @@ export default function OpenGraphImage() {
         <div
           style={{
             position: 'absolute',
-            inset: 28,
+            top: 28,
+            right: 28,
+            bottom: 28,
+            left: 28,
             borderRadius: 32,
-            border: '2px solid rgba(255, 178, 0, 0.28)',
+            border: '2px solid rgba(255, 178, 0, 0.35)',
             display: 'flex',
           }}
         />
