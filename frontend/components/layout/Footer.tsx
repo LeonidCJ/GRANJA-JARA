@@ -1,15 +1,9 @@
 import Link from 'next/link';
 import { MessageCircle, Mail, Clock, MapPin, Sprout } from 'lucide-react';
-import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
-
-const FOOTER_LINKS = [
-  { label: 'Inicio', href: '/' },
-  { label: 'Productos', href: '/catalogo' },
-  { label: 'Nosotros', href: '/nosotros' },
-  { label: 'Contacto', href: '/contacto' },
-];
+import { NAV_LINKS, SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 
 export default function Footer() {
+  const currentYear = new Date().getFullYear();
   const whatsappUrl = getWhatsAppUrl(
     'Hola Granja Jara, me gustaría recibir información sobre sus productos disponibles.'
   );
@@ -34,7 +28,7 @@ export default function Footer() {
           </div>
 
           <nav aria-label="Navegación pie de página" className="flex flex-wrap justify-center gap-x-6 gap-y-2.5">
-            {FOOTER_LINKS.map((link) => (
+            {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -101,7 +95,7 @@ export default function Footer() {
 
         {/* 3. Barra inferior */}
         <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-sage-300/80">
-          <p>© 2026 Granja Jara. Todos los derechos reservados.</p>
+          <p>© {currentYear} Granja Jara. Todos los derechos reservados.</p>
           <div className="flex items-center gap-5">
             <a
               href={SITE_CONFIG.redes.facebook}

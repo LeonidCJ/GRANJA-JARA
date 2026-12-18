@@ -32,25 +32,27 @@
 
   --color-yolk-500: #FFB200;
   --color-yolk-600: #E69600;
+  /* Ámbar legible WCAG AA (>5.4:1) para textos pequeños sobre crema o blanco */
+  --color-yolk-700: #9A5B00;
 
   --color-cream-50: #FDFCFB;
   --color-cream-100: #F9F7F2;
+  --color-cream-200: #F2ECE0;
 
   --color-earth-900: #1c1917;
-  --color-terracotta: #E2725B;
 
   --shadow-soft: 0 10px 30px -10px rgba(38, 77, 50, 0.12);
   --shadow-vibrant: 0 12px 24px -6px rgba(255, 178, 0, 0.28);
-  --shadow-organic: 0 10px 32px -8px rgba(38, 77, 50, 0.12);
 }
 
 :root {
   --background: #F9F7F2;
-  --foreground: #264d32;
+  --foreground: #1c1917;
 }
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
 body {
@@ -59,6 +61,17 @@ body {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.6;
+}
+
+::selection {
+  background-color: #FFB200;
+  color: #264d32;
+}
+
+/* Foco visible accesible para navegación por teclado */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #FFB200;
+  outline-offset: 2px;
 }
 
 h1, h2, h3, h4, .font-serif {
@@ -181,6 +194,15 @@ h1, h2, h3, h4, .font-serif {
   }
 }
 
+@keyframes heroProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 .animate-slide-up {
   animation: slideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -201,6 +223,11 @@ h1, h2, h3, h4, .font-serif {
   animation: spinSlow 28s linear infinite;
 }
 
+.animate-hero-progress {
+  transform-origin: left center;
+  animation: heroProgress 6s linear forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -209,7 +236,8 @@ h1, h2, h3, h4, .font-serif {
   .animate-float-slow,
   .animate-tab-in,
   .animate-pulse-soft,
-  .animate-spin-slow {
+  .animate-spin-slow,
+  .animate-hero-progress {
     animation: none !important;
   }
   .btn-sheen::after {

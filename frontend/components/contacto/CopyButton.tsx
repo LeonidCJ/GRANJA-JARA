@@ -25,8 +25,9 @@ export default function CopyButton({ value, label = 'Copiar' }: CopyButtonProps)
     <button
       type="button"
       onClick={handleCopy}
-      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-cream-100 hover:bg-forest-50 border border-stone-200 text-[11px] font-semibold text-stone-600 hover:text-forest-900 transition-colors cursor-pointer"
-      aria-label={`${label}: ${value}`}
+      aria-live="polite"
+      className="inline-flex items-center gap-1.5 min-h-[32px] px-3 py-1 rounded-full bg-cream-100 hover:bg-forest-50 border border-stone-200 text-xs font-semibold text-stone-700 hover:text-forest-900 transition-colors cursor-pointer"
+      aria-label={copied ? 'Texto copiado al portapapeles' : `${label}: ${value}`}
     >
       {copied ? (
         <>

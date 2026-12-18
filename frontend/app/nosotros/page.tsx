@@ -17,7 +17,7 @@ import Reveal from '@/components/ui/Reveal';
 import RecorridoGranja from '@/components/interactivo/RecorridoGranja';
 import FaqAcordeon from '@/components/interactivo/FaqAcordeon';
 import BannerConsulta from '@/components/ui/BannerConsulta';
-import WaveDivider from '@/components/ui/WaveDivider';
+import PageHeader from '@/components/ui/PageHeader';
 import SectionHeading, { BurstStrokes } from '@/components/ui/SectionHeading';
 import StampBadge from '@/components/ui/StampBadge';
 import EggStats from '@/components/interactivo/EggStats';
@@ -28,9 +28,6 @@ export const metadata: Metadata = {
   description:
     'Historia familiar y forma de trabajo transparente en Granja Jara, ubicada en Jumbilla, Bongará, Amazonas, Perú.',
 };
-
-const MAPS_JUMBILLA_URL =
-  'https://www.google.com/maps/search/?api=1&query=Jumbilla%2C+Bongara%2C+Amazonas%2C+Peru';
 
 export default function NosotrosPage() {
   const pasosPedido = [
@@ -74,43 +71,28 @@ export default function NosotrosPage() {
 
   return (
     <div className="bg-cream-100 min-h-screen">
-      {/* Encabezado editorial limpio (sin repetir fotos del cuerpo) */}
-      <section className="relative bg-gradient-to-b from-forest-900 via-forest-900 to-[#1f3f29] pt-28 pb-20 sm:pt-32 sm:pb-24 lg:pt-36 lg:pb-28 px-4 sm:px-6 lg:px-8 text-center overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[38rem] h-[20rem] rounded-full bg-yolk-500/10 blur-3xl" />
-          <div className="hidden md:block absolute -left-24 top-1/2 -translate-y-1/2 w-72 h-72 rounded-full border border-yolk-500/12" />
-          <div className="hidden md:block absolute -right-24 top-1/2 -translate-y-1/2 w-72 h-72 rounded-full border border-yolk-500/12" />
+      <PageHeader
+        eyebrow="Quiénes somos · Jumbilla, Amazonas"
+        icon={<Sprout size={14} aria-hidden="true" />}
+        title="Nosotros"
+        description={`Un proyecto familiar en ${SITE_CONFIG.ubicacion} dedicado a la crianza de aves de raza, venta de huevos y servicio de incubación.`}
+        waveFillClass="fill-white"
+      >
+        <div className="flex flex-wrap justify-center gap-2.5 pt-2">
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm text-sage-100">
+            <Sprout size={13} className="text-yolk-500" aria-hidden="true" />
+            <span>6 razas · 5 líneas Brahma</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm text-sage-100">
+            <Thermometer size={13} className="text-yolk-500" aria-hidden="true" />
+            <span>Incubadora aparte</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm text-sage-100">
+            <MapPin size={13} className="text-yolk-500" aria-hidden="true" />
+            <span>Jumbilla, Bongará</span>
+          </span>
         </div>
-
-        <div className="max-w-3xl mx-auto space-y-4 animate-slide-up relative z-10">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/8 border border-yolk-500/35 text-yolk-500 text-xs sm:text-sm font-semibold uppercase tracking-widest">
-            <Sprout size={14} />
-            <span>Quiénes somos · Jumbilla, Amazonas</span>
-          </div>
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-serif text-white">
-            Nosotros
-          </h1>
-          <p className="text-sm sm:text-base lg:text-lg text-sage-100/90 text-balance max-w-2xl mx-auto">
-            Un proyecto familiar en {SITE_CONFIG.ubicacion} dedicado a la crianza de aves de raza, venta de huevos y servicio de incubación.
-          </p>
-
-          <div className="flex flex-wrap justify-center gap-2.5 pt-2">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm text-sage-100">
-              <Sprout size={13} className="text-yolk-500" />
-              <span>6 razas · 5 líneas Brahma</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm text-sage-100">
-              <Thermometer size={13} className="text-yolk-500" />
-              <span>Incubadora aparte</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm text-sage-100">
-              <MapPin size={13} className="text-yolk-500" />
-              <span>Jumbilla, Bongará</span>
-            </span>
-          </div>
-        </div>
-        <WaveDivider fillClass="fill-white" className="absolute bottom-0 left-0 right-0 -mb-px z-10" />
-      </section>
+      </PageHeader>
 
       {/* Historia centrada + foto real de Jumbilla + cifras reales */}
       <section className="py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-white overflow-x-clip">
@@ -153,6 +135,8 @@ export default function NosotrosPage() {
                 <img
                   src="/images/jumbilla-amazonas.jpg"
                   alt="Vista panorámica real de Jumbilla, Bongará, Amazonas, Perú"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover object-center"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-forest-900/55 via-transparent to-transparent" />
@@ -164,7 +148,7 @@ export default function NosotrosPage() {
 
               <div className="lg:col-span-6 p-7 sm:p-10 lg:p-14 flex flex-col items-center justify-center text-center space-y-5">
                 <div className="space-y-2 max-w-lg mx-auto">
-                  <p className="text-xs sm:text-sm font-semibold uppercase tracking-widest text-yolk-600">
+                  <p className="text-xs sm:text-sm font-semibold uppercase tracking-widest text-yolk-700">
                     Nuestra ubicación
                   </p>
                   <h3 className="text-2xl sm:text-3xl font-serif font-bold text-forest-900">
@@ -187,10 +171,10 @@ export default function NosotrosPage() {
                 </div>
 
                 <a
-                  href={MAPS_JUMBILLA_URL}
+                  href={SITE_CONFIG.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-yolk-600 transition-colors border-b-2 border-yolk-500 pb-0.5 pt-1"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-yolk-700 transition-colors border-b-2 border-yolk-500 pb-0.5 pt-1"
                 >
                   <span>Ver Jumbilla en Google Maps</span>
                   <ExternalLink size={14} />
@@ -237,7 +221,7 @@ export default function NosotrosPage() {
                 const Icon = paso.icon;
                 return (
                   <Reveal key={paso.num} delay={idx * 80} className="h-full">
-                    <div className="group relative h-full bg-cream-100 rounded-3xl border border-stone-200/80 hover:border-yolk-500/60 hover:shadow-soft hover:-translate-y-1 transition-all duration-300 p-7 sm:p-8 flex flex-col items-center text-center space-y-4 overflow-hidden">
+                    <div className="group relative h-full bg-cream-100 rounded-3xl border border-stone-200/80 hover:border-yolk-500/60 hover:shadow-soft hover:-translate-y-1 transition-[transform,box-shadow,border-color] duration-300 p-7 sm:p-8 flex flex-col items-center text-center space-y-4 overflow-hidden">
                       <span
                         aria-hidden="true"
                         className="absolute top-2 right-5 font-serif text-6xl lg:text-7xl font-bold text-forest-900/[0.05] select-none pointer-events-none"
@@ -279,7 +263,7 @@ export default function NosotrosPage() {
               const Icon = valor.icon;
               return (
                 <Reveal key={valor.title} delay={idx * 80} className="h-full">
-                  <div className="group h-full bg-white p-7 sm:p-8 rounded-3xl border border-stone-200/90 hover:border-forest-300 hover:shadow-soft hover:-translate-y-1 transition-all duration-300 flex flex-col items-center text-center space-y-3.5">
+                  <div className="group h-full bg-white p-7 sm:p-8 rounded-3xl border border-stone-200/90 hover:border-forest-300 hover:shadow-soft hover:-translate-y-1 transition-[transform,box-shadow,border-color] duration-300 flex flex-col items-center text-center space-y-3.5">
                     <div className="w-13 h-13 rounded-2xl bg-forest-50 border border-forest-100 group-hover:bg-yolk-500 group-hover:border-yolk-500 flex items-center justify-center text-forest-900 transition-colors duration-300">
                       <Icon size={22} strokeWidth={1.8} />
                     </div>

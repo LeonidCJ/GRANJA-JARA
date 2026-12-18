@@ -15,6 +15,7 @@ import ContactoForm from '@/components/contacto/ContactoForm';
 import CopyButton from '@/components/contacto/CopyButton';
 import Reveal from '@/components/ui/Reveal';
 import WaveDivider from '@/components/ui/WaveDivider';
+import PageHeader from '@/components/ui/PageHeader';
 import SectionHeading from '@/components/ui/SectionHeading';
 import StampBadge from '@/components/ui/StampBadge';
 import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
@@ -25,9 +26,6 @@ export const metadata: Metadata = {
   description:
     'Comuníquese con Granja Jara en Jumbilla, Bongará, Amazonas por WhatsApp. Entregas en establecimiento y ETSA, y envíos a Lima por empresa Framel.',
 };
-
-const MAPS_JUMBILLA_URL =
-  'https://www.google.com/maps/search/?api=1&query=Jumbilla%2C+Bongara%2C+Amazonas%2C+Peru';
 
 export default function ContactoPage() {
   const whatsappDirecto = getWhatsAppUrl(
@@ -70,34 +68,20 @@ export default function ContactoPage() {
 
   return (
     <div className="bg-cream-100 min-h-screen">
-      {/* Encabezado editorial limpio con espacio para superponer tarjetas */}
-      <section className="relative bg-gradient-to-b from-forest-900 via-forest-900 to-[#1f3f29] pt-28 pb-28 sm:pt-32 sm:pb-32 lg:pt-36 lg:pb-36 px-4 sm:px-6 lg:px-8 text-center overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[38rem] h-[20rem] rounded-full bg-yolk-500/10 blur-3xl" />
-          <div className="hidden md:block absolute -left-24 top-1/2 -translate-y-1/2 w-72 h-72 rounded-full border border-yolk-500/12" />
-          <div className="hidden md:block absolute -right-24 top-1/2 -translate-y-1/2 w-72 h-72 rounded-full border border-yolk-500/12" />
-        </div>
-
-        <div className="max-w-3xl mx-auto space-y-3.5 animate-slide-up relative z-10">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/8 border border-yolk-500/35 text-yolk-500 text-xs sm:text-sm font-semibold uppercase tracking-widest">
-            <PhoneCall size={14} />
-            <span>Atención directa</span>
-          </div>
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-serif text-white">
-            Contacto y envíos
-          </h1>
-          <p className="text-sm sm:text-base lg:text-lg text-sage-100/90 text-balance max-w-2xl mx-auto">
-            Escríbenos desde cualquier parte de Amazonas o Lima para consultar disponibilidad de huevos, pollos o el servicio de incubación.
-          </p>
-        </div>
-        <WaveDivider fillClass="fill-cream-100" className="absolute bottom-0 left-0 right-0 -mb-px z-10" />
-      </section>
+      <PageHeader
+        eyebrow="Atención directa"
+        icon={<PhoneCall size={14} aria-hidden="true" />}
+        title="Contacto y envíos"
+        description="Escríbenos desde cualquier parte de Amazonas o Lima para consultar disponibilidad de huevos, pollos o el servicio de incubación."
+        waveFillClass="fill-cream-100"
+        overlapBottom
+      />
 
       {/* 1. Canales rápidos flotantes (superpuestos al encabezado) */}
       <section className="-mt-14 sm:-mt-18 relative z-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           {/* WhatsApp */}
-          <div className="group bg-white rounded-3xl border border-stone-200/90 hover:border-[#25D366]/60 shadow-soft p-6 sm:p-7 flex flex-col items-center text-center gap-2.5 transition-all hover:-translate-y-1">
+          <div className="group bg-white rounded-3xl border border-stone-200/90 hover:border-[#25D366]/60 shadow-soft p-6 sm:p-7 flex flex-col items-center text-center gap-2.5 transition-[transform,border-color,box-shadow] hover:-translate-y-1">
             <span className="w-13 h-13 rounded-2xl bg-[#25D366]/15 text-[#189e4b] flex items-center justify-center group-hover:scale-105 transition-transform">
               <MessageCircle size={24} />
             </span>
@@ -124,7 +108,7 @@ export default function ContactoPage() {
           </div>
 
           {/* Horario */}
-          <div className="bg-white rounded-3xl border border-stone-200/90 shadow-soft p-6 sm:p-7 flex flex-col items-center text-center gap-2.5 hover:-translate-y-1 transition-all">
+          <div className="bg-white rounded-3xl border border-stone-200/90 shadow-soft p-6 sm:p-7 flex flex-col items-center text-center gap-2.5 hover:-translate-y-1 transition-transform">
             <span className="w-13 h-13 rounded-2xl bg-yolk-500/15 text-yolk-600 flex items-center justify-center">
               <Clock size={24} />
             </span>
@@ -138,7 +122,7 @@ export default function ContactoPage() {
           </div>
 
           {/* Correo */}
-          <div className="group bg-white rounded-3xl border border-stone-200/90 hover:border-forest-300 shadow-soft p-6 sm:p-7 flex flex-col items-center text-center gap-2.5 transition-all hover:-translate-y-1">
+          <div className="group bg-white rounded-3xl border border-stone-200/90 hover:border-forest-300 shadow-soft p-6 sm:p-7 flex flex-col items-center text-center gap-2.5 transition-[transform,border-color,box-shadow] hover:-translate-y-1">
             <span className="w-13 h-13 rounded-2xl bg-forest-50 text-forest-900 flex items-center justify-center group-hover:scale-105 transition-transform">
               <Mail size={24} />
             </span>
@@ -159,7 +143,7 @@ export default function ContactoPage() {
       </section>
 
       {/* 2. Tarjeta editorial de guía + Formulario */}
-      <main className="py-14 sm:py-18 px-4 sm:px-6 lg:px-8">
+      <section className="py-14 sm:py-18 px-4 sm:px-6 lg:px-8" aria-label="Formulario de consulta">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
           <div className="lg:col-span-5 flex flex-col">
             <div className="relative bg-forest-900 text-white rounded-3xl overflow-hidden shadow-soft flex-1 flex flex-col justify-between p-7 sm:p-9 lg:p-10 space-y-7">
@@ -208,7 +192,7 @@ export default function ContactoPage() {
                 </p>
                 <div className="pt-1">
                   <a
-                    href={MAPS_JUMBILLA_URL}
+                    href={SITE_CONFIG.mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-white hover:text-yolk-500 transition-colors border-b border-yolk-500/70 pb-0.5"
@@ -225,10 +209,10 @@ export default function ContactoPage() {
             <ContactoForm productos={PRODUCTOS} />
           </div>
         </div>
-      </main>
+      </section>
 
       {/* 3. Modalidades de entrega y envíos */}
-      <section className="py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-[#F2ECE0] border-t border-stone-200/70">
+      <section className="py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-cream-200 border-t border-stone-200/70">
         <div className="max-w-7xl mx-auto space-y-10">
           <Reveal>
             <SectionHeading
@@ -244,7 +228,7 @@ export default function ContactoPage() {
               const Icon = item.icon;
               return (
                 <Reveal key={item.titulo} delay={idx * 80} className="h-full">
-                  <div className="h-full bg-white rounded-3xl border border-stone-200/90 hover:border-forest-300 hover:shadow-soft hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col text-center">
+                  <div className="h-full bg-white rounded-3xl border border-stone-200/90 hover:border-forest-300 hover:shadow-soft hover:-translate-y-1 transition-[transform,box-shadow,border-color] duration-300 overflow-hidden flex flex-col text-center">
                     <div
                       className={`h-1.5 w-full ${
                         item.destacado ? 'bg-yolk-500' : 'bg-forest-900'
@@ -289,7 +273,7 @@ export default function ContactoPage() {
       </section>
 
       {/* Continuidad suave hacia el Footer verde */}
-      <WaveDivider fillClass="fill-forest-900" className="bg-[#F2ECE0] -mb-px" />
+      <WaveDivider fillClass="fill-forest-900" className="bg-cream-200 -mb-px" />
     </div>
   );
 }

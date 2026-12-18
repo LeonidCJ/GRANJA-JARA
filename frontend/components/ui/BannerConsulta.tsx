@@ -26,9 +26,9 @@ export default function BannerConsulta({
   return (
     <section className={`relative w-full ${topBgClass}`}>
       {/* Onda superior hacia una franja cálida arena/crema que contrasta con el Footer verde */}
-      <WaveDivider fillClass="fill-[#F2ECE0]" className="-mb-px" />
+      <WaveDivider fillClass="fill-cream-200" className="-mb-px" />
 
-      <div className="relative bg-[#F2ECE0] overflow-hidden px-4 py-16 sm:px-6 sm:py-22 lg:px-8 lg:py-24">
+      <div className="relative bg-cream-200 overflow-hidden px-4 py-16 sm:px-6 sm:py-22 lg:px-8 lg:py-24">
         {/* Halo suave dorado de fondo */}
         <div
           aria-hidden="true"
@@ -62,7 +62,7 @@ export default function BannerConsulta({
           <div className="lg:col-span-6 text-center space-y-6">
             <div className="space-y-3">
               <p className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-forest-900/15 text-forest-900 text-xs font-semibold uppercase tracking-widest shadow-2xs">
-                <Sprout size={13} className="text-yolk-600" />
+                <Sprout size={13} className="text-yolk-700" aria-hidden="true" />
                 <span>Atención directa · Granja Jara</span>
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-forest-900 leading-tight text-balance">
@@ -135,7 +135,7 @@ export default function BannerConsulta({
       </div>
 
       {/* Onda inferior que baja limpiamente al Footer verde oscuro */}
-      <WaveDivider fillClass="fill-forest-900" className="bg-[#F2ECE0] -mb-px" />
+      <WaveDivider fillClass="fill-forest-900" className="bg-cream-200 -mb-px" />
     </section>
   );
 }

@@ -28,6 +28,29 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_CONFIG.nombre}`,
   },
   description: SITE_CONFIG.descripcion,
+  keywords: [
+    "Granja Jara",
+    "aves de raza",
+    "gallinas Brahma",
+    "huevos fértiles",
+    "servicio de incubación",
+    "Jumbilla",
+    "Bongará",
+    "Amazonas",
+    "Perú",
+  ],
+  openGraph: {
+    type: "website",
+    locale: "es_PE",
+    siteName: SITE_CONFIG.nombre,
+    title: `${SITE_CONFIG.nombre} - Crianza Avícola Familiar`,
+    description: SITE_CONFIG.descripcion,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_CONFIG.nombre} - Crianza Avícola Familiar`,
+    description: SITE_CONFIG.descripcion,
+  },
 };
 
 export default function RootLayout({
@@ -42,10 +65,16 @@ export default function RootLayout({
       className={`${lora.variable} ${plusJakarta.variable}`}
     >
       <body className="font-sans bg-cream-100 text-earth-900 min-h-screen flex flex-col antialiased">
+        <a
+          href="#contenido-principal"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-yolk-500 focus:text-forest-900 focus:font-bold focus:text-sm focus:shadow-lg"
+        >
+          Saltar al contenido principal
+        </a>
         <Navbar />
-        <div className="flex-1 overflow-x-clip">
+        <main id="contenido-principal" tabIndex={-1} className="flex-1 overflow-x-clip outline-none">
           {children}
-        </div>
+        </main>
         <Footer />
         <ScrollToTop />
         <WhatsAppFloat />

@@ -5,6 +5,7 @@ import { ProductIllustration } from '@/components/ui/FarmIcons';
 
 interface ProductCardProps {
   product: Producto;
+  priority?: boolean;
 }
 
 const DISPONIBILIDAD_UI = {
@@ -22,7 +23,7 @@ const DISPONIBILIDAD_UI = {
   },
 } as const;
 
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({ product, priority = false }: ProductCardProps) {
   const isOutOfStock = product.disponibilidad === 'AGOTADO';
   const badge = DISPONIBILIDAD_UI[product.disponibilidad];
 
@@ -34,7 +35,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   const whatsappUrl = getWhatsAppUrl(whatsappText);
 
   return (
-    <article className="group bg-white rounded-2xl overflow-hidden border border-stone-200/90 hover:border-forest-300 hover:shadow-soft hover:-translate-y-1.5 transition-all duration-300 flex flex-col h-full text-center">
+    <article className="group bg-white rounded-2xl overflow-hidden border border-stone-200/90 hover:border-forest-300 hover:shadow-soft hover:-translate-y-1.5 transition-[transform,box-shadow,border-color] duration-300 flex flex-col h-full text-center">
       {/* Cabecera visual 4:3 para evitar recortes */}
       <div className="aspect-[4/3] w-full bg-cream-100 flex items-center justify-center relative overflow-hidden shrink-0">
         <span
@@ -47,7 +48,9 @@ export default function ProductCard({ product }: ProductCardProps) {
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={product.imagen}
-            alt={product.nombre}
+            alt={`${product.nombre} (imagen referencial)`}
+            loading={priority ? 'eager' : 'lazy'}
+            decoding="async"
             className={`w-full h-full object-cover ${product.objectPosition ?? 'object-center'} group-hover:scale-105 transition-transform duration-500`}
           />
         ) : (

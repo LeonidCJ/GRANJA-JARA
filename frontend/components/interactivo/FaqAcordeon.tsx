@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 const PREGUNTAS = [
@@ -37,6 +37,7 @@ const PREGUNTAS = [
 ];
 
 export default function FaqAcordeon() {
+  const baseId = useId();
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   const toggle = (index: number) => {
@@ -57,9 +58,11 @@ export default function FaqAcordeon() {
             }`}
           >
             <button
+              id={`${baseId}-btn-${idx}`}
               type="button"
               onClick={() => toggle(idx)}
               aria-expanded={isOpen}
+              aria-controls={`${baseId}-panel-${idx}`}
               className={`w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left cursor-pointer transition-colors duration-200 ${
                 isOpen
                   ? 'bg-forest-900 text-white'
@@ -78,6 +81,9 @@ export default function FaqAcordeon() {
             </button>
 
             <div
+              id={`${baseId}-panel-${idx}`}
+              role="region"
+              aria-labelledby={`${baseId}-btn-${idx}`}
               className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
                 isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
               }`}

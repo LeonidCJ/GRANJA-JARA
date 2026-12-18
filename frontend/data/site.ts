@@ -8,6 +8,8 @@ export const SITE_CONFIG = {
   telefonoMostrar: '+51 999 999 999',
   email: 'contacto@granjajara.com',
   ubicacion: 'Jumbilla, Bongará, Amazonas, Perú',
+  mapsUrl:
+    'https://www.google.com/maps/search/?api=1&query=Jumbilla%2C+Bongara%2C+Amazonas%2C+Peru',
   enviosResumen: 'Amazonas (establecimiento y ETSA) · Lima (empresa Framel)',
   envios: [
     {
@@ -35,6 +37,13 @@ export const SITE_CONFIG = {
     instagram: 'https://instagram.com',
   },
 } as const;
+
+export const NAV_LINKS = [
+  { label: 'Inicio', href: '/' },
+  { label: 'Productos', href: '/catalogo' },
+  { label: 'Nosotros', href: '/nosotros' },
+  { label: 'Contacto', href: '/contacto' },
+] as const;
 
 export function getWhatsAppUrl(mensaje: string): string {
   return `https://wa.me/${SITE_CONFIG.whatsappNumero}?text=${encodeURIComponent(mensaje)}`;

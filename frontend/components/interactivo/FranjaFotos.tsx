@@ -38,6 +38,8 @@ export default function FranjaFotos() {
             <img
               src={panel.src}
               alt={`${panel.nombre} (foto referencial)`}
+              loading="lazy"
+              decoding="async"
               className={`w-full h-full object-cover ${panel.pos} transition-transform duration-700 ease-out group-hover:scale-110`}
             />
 
@@ -49,7 +51,7 @@ export default function FranjaFotos() {
                 </span>
                 <div className="grid grid-rows-[0fr] group-hover:grid-rows-[1fr] transition-[grid-template-rows] duration-300 ease-out">
                   <div className="overflow-hidden">
-                    <span className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold text-yolk-600 pt-1">
+                    <span className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold text-yolk-700 pt-1">
                       <span>Ver en catálogo</span>
                       <ArrowRight size={12} />
                     </span>

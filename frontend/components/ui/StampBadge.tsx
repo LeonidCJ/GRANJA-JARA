@@ -16,7 +16,8 @@ export default function StampBadge({ variant = 'light', className = '' }: StampB
 
   return (
     <div
-      aria-label="Sello Granja Jara Amazonas"
+      role="img"
+      aria-label="Sello Granja Jara Amazonas Perú"
       className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 select-none ${ringBg} ${className}`}
     >
       <div className="relative w-full h-full flex items-center justify-center">

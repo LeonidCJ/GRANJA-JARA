@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { Home, Thermometer, Wheat, Stethoscope, ShieldCheck, CheckCircle2, Heart } from 'lucide-react';
 
 const AREAS = [
@@ -55,23 +55,45 @@ const AREAS = [
 ] as const;
 
 export default function RecorridoGranja() {
+  const baseId = useId();
   const [activeId, setActiveId] = useState<(typeof AREAS)[number]['id']>('gallinas');
   const activeArea = AREAS.find((a) => a.id === activeId) ?? AREAS[0];
   const MainIcon = activeArea.icon;
 
+  const handleKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const nextIdx =
+      e.key === 'ArrowRight'
+        ? (idx + 1) % AREAS.length
+        : (idx - 1 + AREAS.length) % AREAS.length;
+    setActiveId(AREAS[nextIdx].id);
+    document.getElementById(`${baseId}-tab-${AREAS[nextIdx].id}`)?.focus();
+  };
+
   return (
     <div className="w-full max-w-7xl mx-auto space-y-6 text-center">
       {/* Pestañas interactivas */}
-      <div className="inline-flex flex-wrap justify-center bg-white p-1.5 rounded-2xl border border-stone-200 gap-1.5 shadow-xs">
-        {AREAS.map((area) => {
+      <div
+        role="tablist"
+        aria-label="Áreas de la granja"
+        className="inline-flex flex-wrap justify-center bg-white p-1.5 rounded-2xl border border-stone-200 gap-1.5 shadow-xs"
+      >
+        {AREAS.map((area, idx) => {
           const active = area.id === activeId;
           const TabIcon = area.icon;
           return (
             <button
               key={area.id}
+              id={`${baseId}-tab-${area.id}`}
+              role="tab"
               type="button"
+              aria-selected={active}
+              aria-controls={`${baseId}-panel`}
+              tabIndex={active ? 0 : -1}
               onClick={() => setActiveId(area.id)}
-              className={`inline-flex items-center gap-2 px-5 sm:px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+              onKeyDown={(e) => handleKeyDown(e, idx)}
+              className={`inline-flex items-center gap-2 min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-[background-color,color,box-shadow] duration-200 cursor-pointer ${
                 active
                   ? 'bg-forest-900 text-white shadow-sm'
                   : 'text-stone-600 hover:text-forest-900 hover:bg-stone-50'
@@ -87,6 +109,9 @@ export default function RecorridoGranja() {
       {/* Tarjeta fotográfica amplia en 2 columnas */}
       <div
         key={activeArea.id}
+        id={`${baseId}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${baseId}-tab-${activeArea.id}`}
         className="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch animate-tab-in"
       >
         <div className="lg:col-span-6 relative aspect-[4/3] lg:aspect-auto lg:min-h-[430px] bg-forest-900 overflow-hidden group">
@@ -94,6 +119,8 @@ export default function RecorridoGranja() {
           <img
             src={activeArea.imagen}
             alt={activeArea.imagenAlt}
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-forest-900/50 via-transparent to-transparent" />

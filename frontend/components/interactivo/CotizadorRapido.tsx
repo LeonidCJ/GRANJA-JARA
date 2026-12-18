@@ -72,8 +72,9 @@ export default function CotizadorRapido() {
                 <button
                   key={item.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => handleSelectInteres(item)}
-                  className={`px-3 py-3 rounded-xl border text-center text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                  className={`min-h-[44px] px-3 py-3 rounded-xl border text-center text-xs sm:text-sm font-semibold transition-[background-color,color,border-color,box-shadow] duration-200 cursor-pointer ${
                     active
                       ? 'bg-forest-900 text-white border-forest-900 shadow-xs'
                       : 'bg-cream-100 text-forest-900 border-stone-200 hover:border-forest-400'
@@ -99,8 +100,9 @@ export default function CotizadorRapido() {
                   <button
                     key={r}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setRaza(r)}
-                    className={`px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium border text-center transition-colors cursor-pointer ${
+                    className={`min-h-[42px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium border text-center transition-colors cursor-pointer ${
                       active
                         ? 'bg-yolk-500 text-forest-900 border-yolk-500 font-semibold'
                         : 'bg-white text-stone-700 border-stone-200 hover:border-forest-400'
@@ -114,7 +116,7 @@ export default function CotizadorRapido() {
 
             {raza === 'Brahma' && (
               <div className="pt-1.5 space-y-2 animate-tab-in">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-yolk-600">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-yolk-700">
                   Línea de Brahma
                 </p>
                 <div className="flex flex-wrap justify-center gap-1.5">
@@ -122,6 +124,7 @@ export default function CotizadorRapido() {
                     <button
                       key={linea}
                       type="button"
+                      aria-pressed={lineaBrahma === linea}
                       onClick={() => setLineaBrahma(linea)}
                       className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                         lineaBrahma === linea
@@ -182,6 +185,7 @@ export default function CotizadorRapido() {
               <button
                 key={preset}
                 type="button"
+                aria-pressed={cantidad === preset}
                 onClick={() => setCantidad(preset)}
                 className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                   cantidad === preset
@@ -208,6 +212,7 @@ export default function CotizadorRapido() {
                 <button
                   key={item.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setEnvioId(item.id)}
                   className={`w-full px-4 py-2.5 rounded-xl border text-center text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                     active
@@ -224,7 +229,7 @@ export default function CotizadorRapido() {
 
         {/* Resumen + CTA */}
         <div className="space-y-4 pt-4 border-t border-white/10">
-          <p className="text-xs sm:text-sm text-sage-100/90 leading-relaxed">
+          <p aria-live="polite" className="text-xs sm:text-sm text-sage-100/90 leading-relaxed">
             <strong className="text-white">{cantidad} {unidadTexto}</strong> de{' '}
             <strong className="text-white">{opcion.label}</strong>
             {detalleRaza ? ` · ${detalleRaza}` : ''}

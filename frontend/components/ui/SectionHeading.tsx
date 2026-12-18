@@ -4,8 +4,6 @@ interface SectionHeadingProps {
   /** Palabra(s) en cursiva con contraste de peso */
   accent?: string;
   subtitle?: string;
-  /** @deprecated Reservado por compatibilidad; ahora se usa un acento lineal limpio */
-  watermark?: boolean;
 }
 
 export function BurstStrokes({ className = '' }: { className?: string }) {
@@ -48,7 +46,7 @@ export default function SectionHeading({
     <div className="relative text-center max-w-3xl mx-auto space-y-2.5 py-2">
       <div className="inline-flex items-center justify-center gap-3">
         <span aria-hidden="true" className="w-8 h-px bg-yolk-500/80 rounded-full" />
-        <p className="text-xs sm:text-sm font-semibold uppercase tracking-widest text-yolk-600">
+        <p className="text-xs sm:text-sm font-semibold uppercase tracking-widest text-yolk-700">
           {eyebrow}
         </p>
         <span aria-hidden="true" className="w-8 h-px bg-yolk-500/80 rounded-full" />
