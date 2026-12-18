@@ -181,12 +181,6 @@ h1, h2, h3, h4, .font-serif {
   }
 }
 
-/* Fondo topográfico sutil inspirado en curvas de nivel (verde bosque) */
-.bg-topo-pattern {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360' fill='none'%3E%3Cpath d='M-20 80C60 30 140 130 220 80C300 30 340 90 380 70' stroke='%23264d32' stroke-opacity='0.055' stroke-width='1.2'/%3E%3Cpath d='M-20 130C70 80 150 180 230 130C310 80 350 140 380 120' stroke='%23264d32' stroke-opacity='0.045' stroke-width='1.1'/%3E%3Cpath d='M-20 210C50 170 130 250 210 210C290 170 330 230 380 200' stroke='%23264d32' stroke-opacity='0.055' stroke-width='1.2'/%3E%3Cpath d='M-20 270C80 230 160 320 240 270C320 220 350 280 380 260' stroke='%23264d32' stroke-opacity='0.045' stroke-width='1.1'/%3E%3Cpath d='M-20 330C60 295 140 375 220 330C300 285 340 340 380 320' stroke='%23264d32' stroke-opacity='0.04' stroke-width='1'/%3E%3C/svg%3E");
-  background-size: 360px 360px;
-}
-
 .animate-slide-up {
   animation: slideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

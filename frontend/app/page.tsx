@@ -7,6 +7,7 @@ import HeroCarrusel from '@/components/interactivo/HeroCarrusel';
 import EggStats from '@/components/interactivo/EggStats';
 import FranjaFotos from '@/components/interactivo/FranjaFotos';
 import CotizadorRapido from '@/components/interactivo/CotizadorRapido';
+import WaveDivider from '@/components/ui/WaveDivider';
 import { PRODUCTOS } from '@/data/productos';
 import { getWhatsAppUrl } from '@/data/site';
 
@@ -69,7 +70,7 @@ export default function Home() {
       </section>
 
       {/* 3. TARJETAS EN FORMA DE HUEVO (CIFRAS REALES) + CÓMO TRABAJAMOS */}
-      <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8 bg-white bg-topo-pattern border-y border-stone-200/70">
+      <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8 bg-white border-y border-stone-200/70">
         <div className="max-w-6xl mx-auto space-y-12">
           <Reveal>
             <SectionHeading eyebrow="Nuestra granja" title="Cómo" accent="trabajamos" watermark />
@@ -117,14 +118,16 @@ export default function Home() {
       {/* 4. FRANJA FOTOGRÁFICA DE BORDE A BORDE */}
       <FranjaFotos />
 
-      {/* 5. ARMADOR RÁPIDO DE CONSULTA */}
-      <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8 bg-topo-pattern">
+      {/* 5. ARMADOR RÁPIDO DE CONSULTA (ancho completo de la grilla max-w-6xl) */}
+      <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8 bg-cream-100">
         <div className="max-w-6xl mx-auto">
           <Reveal>
             <CotizadorRapido />
           </Reveal>
         </div>
       </section>
+
+      <WaveDivider fillClass="fill-forest-900" className="bg-cream-100 -mb-px" />
     </div>
   );
 }

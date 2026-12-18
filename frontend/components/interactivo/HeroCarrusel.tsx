@@ -7,19 +7,19 @@ import WaveDivider from '@/components/ui/WaveDivider';
 
 const SLIDES = [
   {
-    src: '/images/razas/brahma-arminado-negro.jpg',
-    alt: 'Brahma armiñado negro',
-    pos: 'object-[center_20%]',
+    src: '/images/hero/hero-amazonas.jpg',
+    alt: 'Amanecer en pueblo tranquilo de Amazonas, Perú',
+    pos: 'object-center',
   },
   {
-    src: '/images/razas/brahma-perdiz-dorado.jpg',
-    alt: 'Brahma perdiz dorado',
-    pos: 'object-[center_25%]',
+    src: '/images/hero/hero-huevos.jpg',
+    alt: 'Canasta con huevos frescos de granja',
+    pos: 'object-center',
   },
   {
-    src: '/images/razas/plymouth-rock.jpg',
-    alt: 'Raza Plymouth Rock',
-    pos: 'object-[center_30%]',
+    src: '/images/hero/hero-granja.jpg',
+    alt: 'Interior del ambiente destinado a las aves',
+    pos: 'object-center',
   },
 ];
 
@@ -54,7 +54,7 @@ export default function HeroCarrusel() {
           />
         ))}
         {/* Velo verde bosque profundo para mantener legibilidad e identidad */}
-        <div className="absolute inset-0 bg-gradient-to-b from-forest-900/90 via-forest-900/80 to-forest-900/95" />
+        <div className="absolute inset-0 bg-gradient-to-b from-forest-900/85 via-forest-900/72 to-forest-900/92" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30rem] h-[30rem] rounded-full bg-yolk-500/12 blur-3xl" />
       </div>
 

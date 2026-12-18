@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import CatalogoGrid from '@/components/tienda/CatalogoGrid';
-import Reveal from '@/components/ui/Reveal';
 import BannerConsulta from '@/components/ui/BannerConsulta';
 import WaveDivider from '@/components/ui/WaveDivider';
 import { PRODUCTOS } from '@/data/productos';
@@ -37,23 +36,18 @@ export default function CatalogoPage() {
         </div>
       </main>
 
-      {/* Banner de cierre estilo boutique */}
-      <section className="pb-14 sm:pb-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-6xl mx-auto">
-          <Reveal>
-            <BannerConsulta
-              titulo={
-                <>
-                  ¿Buscas una raza específica o servicio de{' '}
-                  <span className="text-yolk-500 italic">incubación</span>?
-                </>
-              }
-              subtitulo="Escríbenos y te enviamos disponibilidad actualizada, fotos reales de nuestros ejemplares y precios según raza y cantidad."
-              mensajeWhatsApp="Hola Granja Jara, quisiera consultar precios y disponibilidad de razas o del servicio de incubación."
-            />
-          </Reveal>
-        </div>
-      </section>
+      {/* Banner de cierre continuo a pantalla completa (se une al Footer sin cortes bruscos) */}
+      <BannerConsulta
+        topBgClass="bg-cream-100"
+        titulo={
+          <>
+            ¿Buscas una raza específica o servicio de{' '}
+            <span className="text-yolk-500 italic">incubación</span>?
+          </>
+        }
+        subtitulo="Escríbenos y te enviamos disponibilidad actualizada, fotos reales de nuestros ejemplares y precios según raza y cantidad."
+        mensajeWhatsApp="Hola Granja Jara, quisiera consultar precios y disponibilidad de razas o del servicio de incubación."
+      />
     </div>
   );
 }
