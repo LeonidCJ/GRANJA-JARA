@@ -9,7 +9,6 @@ import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 const NAV_LINKS = [
   { label: 'Inicio', href: '/' },
   { label: 'Productos', href: '/catalogo' },
-  { label: 'Nuestras Aves', href: '/aves' },
   { label: 'Nosotros', href: '/nosotros' },
   { label: 'Contacto', href: '/contacto' },
 ];

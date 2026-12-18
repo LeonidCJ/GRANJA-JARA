@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { HeartHandshake, Stethoscope, ShieldCheck, ArrowRight } from 'lucide-react';
+import { HeartHandshake, Stethoscope, ShieldCheck } from 'lucide-react';
 import { FarmHouseEmblem } from '@/components/ui/FarmIcons';
 import Reveal from '@/components/ui/Reveal';
+import RecorridoGranja from '@/components/interactivo/RecorridoGranja';
 import FaqAcordeon from '@/components/interactivo/FaqAcordeon';
+import BannerConsulta from '@/components/ui/BannerConsulta';
 
 export const metadata: Metadata = {
   title: 'Nosotros',
@@ -72,8 +73,28 @@ export default function NosotrosPage() {
         </div>
       </section>
 
-      {/* Valores */}
+      {/* Recorrido interactivo de áreas */}
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto space-y-8">
+          <Reveal>
+            <div className="text-center max-w-xl mx-auto space-y-1.5">
+              <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
+                Recorrido interactivo
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-serif text-forest-900">
+                Conoce nuestras áreas
+              </h2>
+            </div>
+          </Reveal>
+
+          <Reveal delay={80}>
+            <RecorridoGranja />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Valores */}
+      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-white border-t border-stone-200/70">
         <div className="max-w-6xl mx-auto space-y-8">
           <Reveal>
             <div className="text-center max-w-xl mx-auto space-y-1.5">
@@ -106,7 +127,7 @@ export default function NosotrosPage() {
       </section>
 
       {/* Preguntas Frecuentes Interactivas */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-white border-y border-stone-200/70">
+      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-t border-stone-200/70">
         <div className="max-w-6xl mx-auto space-y-8">
           <Reveal>
             <div className="text-center max-w-xl mx-auto space-y-1.5">
@@ -125,35 +146,22 @@ export default function NosotrosPage() {
         </div>
       </section>
 
-      {/* CTA centrado */}
+      {/* CTA centrado estilo boutique */}
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto">
           <Reveal>
-            <div className="bg-forest-900 rounded-2xl p-8 sm:p-10 text-center space-y-5">
-              <div className="space-y-1.5 max-w-xl mx-auto">
-                <h2 className="text-xl sm:text-2xl font-serif text-white">
-                  ¿Tienes alguna duda sobre nuestros productos o envíos?
-                </h2>
-                <p className="text-sm text-sage-100/85">
-                  Escríbenos y te respondemos directamente.
-                </p>
-              </div>
-              <div className="flex flex-col sm:flex-row justify-center gap-3">
-                <Link
-                  href="/catalogo"
-                  className="btn-sheen group min-h-[44px] inline-flex items-center justify-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-6 py-2.5 rounded-xl font-semibold text-sm"
-                >
-                  <span>Ver productos</span>
-                  <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
-                </Link>
-                <Link
-                  href="/contacto"
-                  className="btn-sheen min-h-[44px] inline-flex items-center justify-center border border-white/25 hover:border-yolk-500 text-white px-6 py-2.5 rounded-xl font-medium text-sm"
-                >
-                  Contacto
-                </Link>
-              </div>
-            </div>
+            <BannerConsulta
+              titulo={
+                <>
+                  ¿Tienes alguna duda sobre nuestra{' '}
+                  <span className="text-yolk-500 italic">granja</span>?
+                </>
+              }
+              subtitulo="Escríbenos por WhatsApp para coordinar pedidos, consultar por nuestras razas o agendar servicio de incubación."
+              mensajeWhatsApp="Hola Granja Jara, quisiera hacer una consulta sobre sus productos y envíos."
+              botonSecundarioTexto="Ver catálogo completo"
+              botonSecundarioHref="/catalogo"
+            />
           </Reveal>
         </div>
       </section>

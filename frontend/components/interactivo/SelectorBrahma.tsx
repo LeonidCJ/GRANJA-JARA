@@ -60,7 +60,7 @@ export default function SelectorBrahma() {
           <img
             src={actual.imagen}
             alt={`Gallina o gallo Brahma línea ${actual.nombre} (imagen referencial)`}
-            className="w-full h-full object-cover"
+            className={`w-full h-full object-cover ${actual.objectPosition}`}
           />
           <span className="absolute bottom-3 left-3 bg-forest-900/80 backdrop-blur-xs text-white text-[11px] font-medium px-2.5 py-1 rounded-full">
             Foto referencial

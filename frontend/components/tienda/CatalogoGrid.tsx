@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { PackageOpen } from 'lucide-react';
+import { PackageOpen, Camera } from 'lucide-react';
 import ProductCard from '@/components/tienda/ProductCard';
+import SelectorBrahma from '@/components/interactivo/SelectorBrahma';
 import {
   CATEGORIAS_FILTRO,
   CategoriaProducto,
@@ -16,20 +17,26 @@ interface CatalogoGridProps {
 export default function CatalogoGrid({ productos }: CatalogoGridProps) {
   const [filter, setFilter] = useState<'TODOS' | CategoriaProducto>('TODOS');
 
-  const filteredProducts = productos.filter((product) =>
-    filter === 'TODOS' ? true : product.categoria === filter
-  );
+  const showBrahmaShowcase = filter === 'TODOS' || filter === 'POLLOS';
+
+  const filteredProducts = productos.filter((product) => {
+    if (product.soloDestacado) return false;
+    return filter === 'TODOS' ? true : product.categoria === filter;
+  });
+
+  const totalCount = filteredProducts.length + (showBrahmaShowcase ? 1 : 0);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10 sm:space-y-12">
+      {/* Filtros */}
       <div className="flex flex-col items-center gap-3 text-center">
-        <div className="grid grid-cols-2 sm:inline-flex bg-white p-1 rounded-xl border border-stone-200 gap-1 w-full sm:w-auto">
+        <div className="grid grid-cols-2 sm:inline-flex bg-white p-1 rounded-xl border border-stone-200 gap-1 w-full sm:w-auto shadow-xs">
           {CATEGORIAS_FILTRO.map((cat) => (
             <button
               key={cat.id}
               type="button"
               onClick={() => setFilter(cat.id)}
-              className={`px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-center transition-all duration-200 cursor-pointer active:scale-95 ${
+              className={`px-3.5 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-medium text-center transition-all duration-200 cursor-pointer active:scale-95 ${
                 filter === cat.id
                   ? 'bg-forest-900 text-white shadow-xs'
                   : 'text-stone-600 hover:text-forest-900 hover:bg-stone-50'
@@ -41,25 +48,73 @@ export default function CatalogoGrid({ productos }: CatalogoGridProps) {
         </div>
 
         <p className="text-sm text-stone-500">
-          Mostrando {filteredProducts.length}{' '}
-          {filteredProducts.length === 1 ? 'producto' : 'productos'}
+          {filter === 'POLLOS'
+            ? `6 razas disponibles (Brahma en 5 líneas + 5 razas más)`
+            : `${totalCount} ${totalCount === 1 ? 'opción' : 'opciones'} disponibles`}
         </p>
       </div>
 
+      {/* Explorador interactivo de Brahma (solo en Todos y Pollos) */}
+      {showBrahmaShowcase && (
+        <div className="space-y-6 animate-tab-in">
+          <div className="text-center space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
+              Raza principal · 5 líneas de color
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-serif text-forest-900">
+              Pollos Brahma
+            </h2>
+          </div>
+          <SelectorBrahma />
+        </div>
+      )}
+
+      {/* Grilla centrada de productos y razas individuales */}
       {filteredProducts.length > 0 ? (
-        <div
-          key={filter}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-tab-in"
-        >
-          {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+        <div key={filter} className="space-y-6 animate-tab-in">
+          {showBrahmaShowcase && (
+            <div className="text-center space-y-1 pt-2">
+              <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
+                {filter === 'POLLOS' ? 'Más razas' : 'Más razas, huevos y servicio'}
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-serif text-forest-900">
+                {filter === 'POLLOS' ? 'Otras razas disponibles' : 'Explora el resto del catálogo'}
+              </h2>
+            </div>
+          )}
+
+          <div className="flex flex-wrap justify-center gap-6">
+            {filteredProducts.map((product) => (
+              <div
+                key={product.id}
+                className="w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] flex"
+              >
+                <div className="w-full">
+                  <ProductCard product={product} />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       ) : (
-        <div className="text-center py-16 px-6 bg-white rounded-2xl border border-stone-200 flex flex-col items-center gap-3">
-          <PackageOpen size={32} strokeWidth={1.6} className="text-stone-400" />
-          <p className="text-base text-stone-600">
-            No hay productos en esta categoría por el momento.
+        !showBrahmaShowcase && (
+          <div className="text-center py-16 px-6 bg-white rounded-2xl border border-stone-200 flex flex-col items-center gap-3">
+            <PackageOpen size={32} strokeWidth={1.6} className="text-stone-400" />
+            <p className="text-base text-stone-600">
+              No hay productos en esta categoría por el momento.
+            </p>
+          </div>
+        )
+      )}
+
+      {/* Nota de transparencia en cápsula limpia */}
+      {showBrahmaShowcase && (
+        <div className="flex justify-center pt-2">
+          <p className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-white border border-stone-200/90 shadow-2xs text-xs text-stone-600 text-center max-w-xl">
+            <Camera size={14} className="shrink-0 text-yolk-600" />
+            <span>
+              Fotos referenciales de cada raza · Solicita fotos actuales de nuestros ejemplares por WhatsApp.
+            </span>
           </p>
         </div>
       )}

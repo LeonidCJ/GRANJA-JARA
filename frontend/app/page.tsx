@@ -63,10 +63,10 @@ export default function Home() {
               <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <Link
-              href="/aves"
+              href="/nosotros"
               className="btn-sheen min-h-[46px] inline-flex items-center justify-center gap-2 border border-white/25 hover:border-yolk-500 hover:bg-white/5 text-white px-7 py-3 rounded-xl font-medium text-sm"
             >
-              <span>Conocer las razas</span>
+              <span>Cómo trabajamos</span>
             </Link>
           </div>
         </div>
@@ -100,7 +100,7 @@ export default function Home() {
                 href="/catalogo"
                 className="group inline-flex items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-yolk-600 transition-colors border-b-2 border-yolk-500 pb-0.5"
               >
-                <span>Ver catálogo completo ({PRODUCTOS.length})</span>
+                <span>Ver todas las razas y productos</span>
                 <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
             </div>

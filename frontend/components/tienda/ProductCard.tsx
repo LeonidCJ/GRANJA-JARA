@@ -35,8 +35,8 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   return (
     <article className="group bg-white rounded-2xl overflow-hidden border border-stone-200/90 hover:border-forest-300 hover:shadow-soft hover:-translate-y-1.5 transition-all duration-300 flex flex-col h-full text-center">
-      {/* Cabecera visual limpia */}
-      <div className="h-44 sm:h-48 bg-cream-100 flex items-center justify-center relative overflow-hidden shrink-0">
+      {/* Cabecera visual 4:3 para evitar recortes */}
+      <div className="aspect-[4/3] w-full bg-cream-100 flex items-center justify-center relative overflow-hidden shrink-0">
         <span
           className={`absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full text-[11px] font-semibold border shadow-xs ${badge.clase}`}
         >
@@ -48,7 +48,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           <img
             src={product.imagen}
             alt={product.nombre}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            className={`w-full h-full object-cover ${product.objectPosition ?? 'object-center'} group-hover:scale-105 transition-transform duration-500`}
           />
         ) : (
           <div className="transform group-hover:scale-110 group-hover:-translate-y-1 transition-transform duration-500 ease-out">
