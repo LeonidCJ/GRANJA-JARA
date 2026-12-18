@@ -3,10 +3,9 @@ export const SITE_CONFIG = {
   eslogan: 'Crianza Familiar Avícola',
   descripcion:
     'Crianza avícola familiar en Jumbilla, Bongará, Amazonas. Venta de huevos y pollos de raza (Brahma, Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie) y servicio de incubación.',
-  // Reemplazar con el número real de WhatsApp en formato internacional (sin + ni espacios)
-  whatsappNumero: '51999999999',
-  telefonoMostrar: '+51 999 999 999',
-  email: 'contacto@granjajara.com',
+  whatsappNumero: '51928311309',
+  telefonoMostrar: '+51 928 311 309',
+  email: 'Janinejara15@gmail.com',
   ubicacion: 'Jumbilla, Bongará, Amazonas, Perú',
   mapsUrl:
     'https://www.google.com/maps/search/?api=1&query=Jumbilla%2C+Bongara%2C+Amazonas%2C+Peru',
@@ -31,7 +30,7 @@ export const SITE_CONFIG = {
       detalle: 'Realizamos envíos hacia Lima mediante la empresa Framel.',
     },
   ],
-  horario: 'Lunes a Sábado: 8:00 a.m. – 6:00 p.m.',
+  horario: 'Domingo a Viernes: 8:00 a.m. – 8:00 p.m.',
   redes: {
     facebook: 'https://facebook.com',
     instagram: 'https://instagram.com',
