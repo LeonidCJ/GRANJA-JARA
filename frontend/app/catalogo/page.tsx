@@ -8,7 +8,7 @@ import { PRODUCTOS } from '@/data/productos';
 export const metadata: Metadata = {
   title: 'Productos y Servicios',
   description:
-    'Venta de huevos, pollos de raza y servicio de incubación en Granja Jara. Envíos en Amazonas (establecimiento y ETSA) y Lima (Framel).',
+    'Venta de huevos, pollos ornamentales y servicio de incubación en Granja Jara. Envíos en Amazonas (establecimiento y ETSA) y Lima (Framel).',
 };
 
 export default function CatalogoPage() {

@@ -203,6 +203,18 @@ h1, h2, h3, h4, .font-serif {
   }
 }
 
+@keyframes splashBar {
+  0% {
+    transform: scaleX(0.08);
+  }
+  65% {
+    transform: scaleX(0.78);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
 .animate-slide-up {
   animation: slideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -228,6 +240,11 @@ h1, h2, h3, h4, .font-serif {
   animation: heroProgress 6s linear forwards;
 }
 
+.animate-splash-bar {
+  transform-origin: left center;
+  animation: splashBar 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -237,7 +254,8 @@ h1, h2, h3, h4, .font-serif {
   .animate-tab-in,
   .animate-pulse-soft,
   .animate-spin-slow,
-  .animate-hero-progress {
+  .animate-hero-progress,
+  .animate-splash-bar {
     animation: none !important;
   }
   .btn-sheen::after {

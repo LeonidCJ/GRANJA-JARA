@@ -2,7 +2,7 @@ export const SITE_CONFIG = {
   nombre: 'Granja Jara',
   eslogan: 'Crianza Familiar Avícola',
   descripcion:
-    'Crianza avícola familiar en Jumbilla, Bongará, Amazonas. Venta de huevos y pollos de raza (Brahma, Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie) y servicio de incubación.',
+    'Crianza avícola familiar en Jumbilla, Bongará, Amazonas. Venta de huevos y pollos ornamentales (Brahma, Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie) y servicio de incubación.',
   whatsappNumero: '51928311309',
   telefonoMostrar: '+51 928 311 309',
   email: 'Janinejara15@gmail.com',
@@ -43,6 +43,16 @@ export const NAV_LINKS = [
   { label: 'Nosotros', href: '/nosotros' },
   { label: 'Contacto', href: '/contacto' },
 ] as const;
+
+export function getSiteUrl(): string {
+  const configured =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+    process.env.VERCEL_URL;
+  if (!configured) return 'https://granjajara.com';
+  const normalized = configured.startsWith('http') ? configured : `https://${configured}`;
+  return normalized.replace(/\/+$/, '');
+}
 
 export function getWhatsAppUrl(mensaje: string): string {
   return `https://wa.me/${SITE_CONFIG.whatsappNumero}?text=${encodeURIComponent(mensaje)}`;

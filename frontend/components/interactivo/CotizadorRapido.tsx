@@ -8,7 +8,7 @@ import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 const OPCIONES_INTERES = [
   { id: 'Huevos fértiles', label: 'Huevos fértiles', unidad: 'huevo', plural: 'huevos', defaultQty: 12, presets: [6, 12, 30], eligeRaza: true },
   { id: 'Huevos de consumo', label: 'Huevos de consumo', unidad: 'huevo', plural: 'huevos', defaultQty: 12, presets: [6, 12, 30], eligeRaza: false },
-  { id: 'Pollos de raza', label: 'Pollos de raza', unidad: 'pollo', plural: 'pollos', defaultQty: 2, presets: [1, 5, 10], eligeRaza: true },
+  { id: 'Pollos ornamentales', label: 'Pollos ornamentales', unidad: 'pollo', plural: 'pollos', defaultQty: 2, presets: [1, 5, 10], eligeRaza: true },
   { id: 'Servicio de incubación', label: 'Servicio de incubación', unidad: 'huevo', plural: 'huevos', defaultQty: 20, presets: [12, 24, 50], eligeRaza: false },
 ] as const;
 
