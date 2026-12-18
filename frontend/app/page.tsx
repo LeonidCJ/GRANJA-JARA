@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import {
-  MessageCircle,
   Home as HomeIcon,
   ShieldCheck,
   Truck,
@@ -18,13 +17,9 @@ import FranjaFotos from '@/components/interactivo/FranjaFotos';
 import CotizadorRapido from '@/components/interactivo/CotizadorRapido';
 import WaveDivider from '@/components/ui/WaveDivider';
 import { PRODUCTOS } from '@/data/productos';
-import { getWhatsAppUrl } from '@/data/site';
 
 export default function Home() {
   const destacados = PRODUCTOS.filter((p) => p.destacado);
-  const whatsappUrl = getWhatsAppUrl(
-    'Hola Granja Jara, quisiera consultar por huevos, pollos o el servicio de incubación.'
-  );
 
   return (
     <div className="bg-cream-100 min-h-screen">
@@ -182,15 +177,13 @@ export default function Home() {
 
           <Reveal delay={120}>
             <div className="text-center">
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/nosotros"
                 className="group inline-flex items-center gap-1.5 text-sm sm:text-base font-semibold text-forest-900 hover:text-yolk-700 transition-colors border-b-2 border-yolk-500 pb-0.5"
               >
-                <MessageCircle size={16} aria-hidden="true" />
-                <span>Consultar directamente por WhatsApp</span>
-              </a>
+                <span>Conoce nuestra historia y ubicación</span>
+                <ArrowRight size={15} aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1" />
+              </Link>
             </div>
           </Reveal>
         </div>

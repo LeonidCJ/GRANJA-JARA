@@ -107,14 +107,19 @@ export default function ProductCard({ product, priority = false }: ProductCardPr
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label={
+              isOutOfStock
+                ? `Consultar fecha disponible de ${product.nombre} por WhatsApp`
+                : `Consultar ${product.nombre} por WhatsApp`
+            }
             className={`btn-sheen w-full min-h-[44px] py-2.5 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 ${
               isOutOfStock
                 ? 'bg-stone-100 text-stone-700 hover:bg-forest-900 hover:text-white'
                 : 'bg-forest-900 text-white hover:bg-forest-800'
             }`}
           >
-            <MessageCircle size={16} />
-            <span>{isOutOfStock ? 'Consultar fecha' : 'Consultar por WhatsApp'}</span>
+            <MessageCircle size={16} aria-hidden="true" />
+            <span>{isOutOfStock ? 'Consultar fecha' : 'Consultar'}</span>
           </a>
         </div>
       </div>

@@ -1,9 +1,14 @@
+'use client';
+
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { MessageCircle, Mail, Clock, MapPin, Sprout } from 'lucide-react';
 import { FacebookIcon, TikTokIcon } from '@/components/ui/SocialIcons';
 import { NAV_LINKS, SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 
 export default function Footer() {
+  const pathname = usePathname();
+  const isContacto = pathname === '/contacto';
   const currentYear = new Date().getFullYear();
   const whatsappUrl = getWhatsAppUrl(
     'Hola Granja Jara, me gustaría recibir información sobre sus productos disponibles.'
@@ -41,7 +46,8 @@ export default function Footer() {
           </nav>
         </div>
 
-        {/* 2. Tarjetas simétricas de contacto (icono arriba, cero desalineación) */}
+        {/* 2. Tarjetas simétricas de contacto (se omiten en /contacto para no duplicarlas) */}
+        {!isContacto && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-5 max-w-6xl mx-auto">
           <a
             href={whatsappUrl}
@@ -87,6 +93,7 @@ export default function Footer() {
             </span>
           </a>
         </div>
+        )}
 
         {/* Ubicación y envíos en una sola línea limpia */}
         <p className="inline-flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-sage-200/80">

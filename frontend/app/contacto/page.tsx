@@ -61,10 +61,10 @@ export default function ContactoPage() {
   ];
 
   const tipsConsulta = [
-    'Si buscas huevos, pollos o servicio de incubación',
-    'La raza o línea de Brahma de tu interés',
-    'Cantidad aproximada que necesitas',
-    'Tu ciudad o modalidad de entrega preferida',
+    'Respondemos directamente, sin intermediarios',
+    'Atención de Domingo a Viernes (8:00 a.m. – 8:00 p.m.)',
+    'Te compartimos fotos reales actuales antes de confirmar',
+    'Acordamos fecha y hora de entrega antes de cada despacho',
   ];
 
   return (
@@ -160,10 +160,10 @@ export default function ContactoPage() {
 
                 <div className="space-y-1.5 text-center">
                   <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
-                    Para responderte más rápido
+                    Cómo te atendemos
                   </p>
                   <h2 className="text-2xl sm:text-3xl font-serif font-bold">
-                    ¿Qué incluir en tu mensaje?
+                    Antes de escribirnos
                   </h2>
                 </div>
 
