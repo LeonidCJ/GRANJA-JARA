@@ -19,9 +19,9 @@ export default function WaveDivider({
       <svg
         viewBox="0 0 1440 72"
         preserveAspectRatio="none"
-        className={`block w-full h-6 sm:h-10 lg:h-12 ${fillClass}`}
+        className={`block w-[calc(100%+2px)] -ml-px h-6 sm:h-10 lg:h-12 -mb-[2px] ${fillClass}`}
       >
-        <path d="M0,38 C180,68 360,10 560,34 C760,58 940,14 1140,36 C1280,50 1380,32 1440,22 L1440,72 L0,72 Z" />
+        <path d="M0,38 C180,68 360,10 560,34 C760,58 940,14 1140,36 C1280,50 1380,32 1440,22 L1440,76 L0,76 Z" />
       </svg>
     </div>
   );

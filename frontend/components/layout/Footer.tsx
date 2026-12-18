@@ -9,7 +9,7 @@ export default function Footer() {
   );
 
   return (
-    <footer className="bg-forest-900 text-white pt-14 pb-10 px-4 sm:px-6 lg:px-8">
+    <footer className="relative z-10 -mt-[2px] bg-forest-900 text-white pt-16 pb-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-10 text-center">
         {/* 1. Marca + Navegación horizontal */}
         <div className="space-y-6">

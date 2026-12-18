@@ -127,57 +127,80 @@ export default function NosotrosPage() {
             </Reveal>
           </div>
 
-          {/* Tarjeta destacada con la fotografía REAL de Jumbilla */}
+          {/* Tarjeta protagonista oscura con la fotografía REAL enmarcada de Jumbilla */}
           <Reveal delay={80}>
-            <div className="bg-cream-100 rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-              <div className="lg:col-span-6 relative aspect-[16/9] lg:aspect-auto lg:min-h-[380px] bg-forest-900 overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/images/jumbilla-amazonas.jpg"
-                  alt="Vista panorámica real de Jumbilla, Bongará, Amazonas, Perú"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover object-center"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-forest-900/55 via-transparent to-transparent" />
-                <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-forest-900/85 backdrop-blur-xs border border-yolk-500/45 text-yolk-500 text-xs font-semibold uppercase tracking-wider shadow-sm">
-                  <MapPin size={13} />
-                  <span>Foto real · Jumbilla</span>
-                </span>
+            <div className="relative bg-gradient-to-br from-forest-900 via-forest-900 to-[#1c3a25] text-white rounded-[2rem] shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
+              {/* Acentos ambientales sutiles */}
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-yolk-500/12 blur-3xl" />
+                <div className="absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-forest-700/30 blur-3xl" />
+                <div className="hidden lg:block absolute top-6 right-6 w-28 h-28 rounded-full border border-yolk-500/15" />
               </div>
 
-              <div className="lg:col-span-6 p-7 sm:p-10 lg:p-14 flex flex-col items-center justify-center text-center space-y-5">
-                <div className="space-y-2 max-w-lg mx-auto">
-                  <p className="text-xs sm:text-sm font-semibold uppercase tracking-widest text-yolk-700">
-                    Nuestra ubicación
-                  </p>
-                  <h3 className="text-2xl sm:text-3xl font-serif font-bold text-forest-900">
-                    Jumbilla, Bongará, Amazonas
+              {/* Foto real enmarcada como postal (mantiene máxima nitidez nativa 741x414) */}
+              <div className="relative z-10 lg:col-span-6 p-5 sm:p-8 lg:p-10 lg:pr-6">
+                <div className="relative rounded-2xl overflow-hidden border-2 border-yolk-500/60 shadow-2xl aspect-[16/10] bg-forest-800 group">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/jumbilla-amazonas.jpg"
+                    alt="Vista panorámica real de Jumbilla, Bongará, Amazonas, Perú"
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-forest-900/65 via-transparent to-transparent" />
+                  <span className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-900/85 backdrop-blur-xs border border-yolk-500/50 text-yolk-500 text-[11px] font-bold uppercase tracking-wider shadow-sm">
+                    <MapPin size={12} aria-hidden="true" />
+                    <span>Foto real · Jumbilla</span>
+                  </span>
+                  <div className="absolute bottom-3.5 inset-x-4 flex items-center justify-between text-[11px] text-white/90 font-medium">
+                    <span>Capital de Bongará</span>
+                    <span className="text-yolk-500 font-semibold">Amazonas, Perú</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Contenido editorial centrado con alto contraste */}
+              <div className="relative z-10 lg:col-span-6 p-7 pt-2 sm:p-10 sm:pt-2 lg:p-12 lg:pl-8 flex flex-col items-center justify-center text-center space-y-6">
+                <div className="space-y-2.5 max-w-lg mx-auto">
+                  <div className="inline-flex items-center justify-center gap-2.5">
+                    <span aria-hidden="true" className="w-6 h-px bg-yolk-500/70" />
+                    <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
+                      Nuestra ubicación
+                    </p>
+                    <span aria-hidden="true" className="w-6 h-px bg-yolk-500/70" />
+                  </div>
+                  <h3 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-white leading-tight">
+                    Jumbilla,{' '}
+                    <span className="font-medium italic text-yolk-500">Bongará</span>
                   </h3>
-                  <p className="text-sm sm:text-base text-stone-600 leading-relaxed text-balance">
+                  <p className="text-sm sm:text-base text-sage-100/90 leading-relaxed text-balance">
                     Estamos ubicados en la capital de la provincia de Bongará, en un entorno tranquilo y con poca contaminación. Desde aquí atendemos retiros en el establecimiento y coordinamos envíos hacia todo Amazonas y Lima.
                   </p>
                 </div>
 
-                <div className="flex flex-wrap justify-center gap-2.5">
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-stone-200 text-xs sm:text-sm font-medium text-forest-900">
-                    <Wind size={15} className="text-yolk-600" />
-                    <span>Poca contaminación</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-stone-200 text-xs sm:text-sm font-medium text-forest-900">
-                    <Truck size={15} className="text-yolk-600" />
-                    <span>Salidas por ETSA y Framel</span>
-                  </span>
+                <div className="grid grid-cols-2 gap-3 w-full max-w-md">
+                  <div className="rounded-2xl bg-white/8 border border-white/15 p-3.5 space-y-1">
+                    <Wind size={17} className="text-yolk-500 mx-auto" aria-hidden="true" />
+                    <p className="text-xs sm:text-sm font-semibold text-white">Poca contaminación</p>
+                    <p className="text-[11px] text-sage-200/80">Entorno tranquilo</p>
+                  </div>
+                  <div className="rounded-2xl bg-white/8 border border-white/15 p-3.5 space-y-1">
+                    <Truck size={17} className="text-yolk-500 mx-auto" aria-hidden="true" />
+                    <p className="text-xs sm:text-sm font-semibold text-white">ETSA y Framel</p>
+                    <p className="text-[11px] text-sage-200/80">Amazonas y Lima</p>
+                  </div>
                 </div>
 
                 <a
                   href={SITE_CONFIG.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-yolk-700 transition-colors border-b-2 border-yolk-500 pb-0.5 pt-1"
+                  className="btn-sheen min-h-[46px] inline-flex items-center justify-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-6 py-3 rounded-xl font-bold text-sm shadow-vibrant"
                 >
+                  <MapPin size={16} aria-hidden="true" />
                   <span>Ver Jumbilla en Google Maps</span>
-                  <ExternalLink size={14} />
+                  <ExternalLink size={14} aria-hidden="true" />
                 </a>
               </div>
             </div>
