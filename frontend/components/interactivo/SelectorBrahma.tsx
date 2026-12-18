@@ -1,0 +1,105 @@
+'use client';
+
+import { useState } from 'react';
+import { MessageCircle } from 'lucide-react';
+import { BRAHMA_VARIEDADES } from '@/data/productos';
+import { getWhatsAppUrl } from '@/data/site';
+
+export default function SelectorBrahma() {
+  const [selectedId, setSelectedId] = useState(BRAHMA_VARIEDADES[0].id);
+  const actual = BRAHMA_VARIEDADES.find((v) => v.id === selectedId) ?? BRAHMA_VARIEDADES[0];
+
+  const whatsappUrl = getWhatsAppUrl(
+    `Hola Granja Jara, quisiera consultar disponibilidad de raza Brahma línea ${actual.nombre} (huevos o pollos).`
+  );
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 text-center">
+      {/* Selector de líneas con muestra de color */}
+      <div
+        role="tablist"
+        aria-label="Líneas de color de raza Brahma"
+        className="flex flex-wrap justify-center gap-2"
+      >
+        {BRAHMA_VARIEDADES.map((variedad) => {
+          const active = variedad.id === actual.id;
+          return (
+            <button
+              key={variedad.id}
+              role="tab"
+              type="button"
+              aria-selected={active}
+              onClick={() => setSelectedId(variedad.id)}
+              className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full border text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer active:scale-95 ${
+                active
+                  ? 'bg-forest-900 text-white border-forest-900 shadow-sm'
+                  : 'bg-cream-100 text-forest-900 border-stone-200 hover:border-forest-400'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="w-4 h-4 rounded-full shrink-0 border"
+                style={{
+                  background: variedad.swatchBg,
+                  borderColor: active ? 'rgba(255,255,255,0.6)' : variedad.swatchBorder,
+                }}
+              />
+              <span>{variedad.nombre}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tarjeta principal con transición */}
+      <div
+        key={actual.id}
+        className="bg-cream-100 rounded-3xl border border-stone-200/90 overflow-hidden shadow-soft grid grid-cols-1 md:grid-cols-12 animate-tab-in"
+      >
+        <div className="md:col-span-7 relative aspect-[4/3] md:aspect-auto md:min-h-[340px] bg-stone-200 overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={actual.imagen}
+            alt={`Gallina o gallo Brahma línea ${actual.nombre} (imagen referencial)`}
+            className="w-full h-full object-cover"
+          />
+          <span className="absolute bottom-3 left-3 bg-forest-900/80 backdrop-blur-xs text-white text-[11px] font-medium px-2.5 py-1 rounded-full">
+            Foto referencial
+          </span>
+        </div>
+
+        <div className="md:col-span-5 p-6 sm:p-8 flex flex-col items-center justify-center text-center space-y-5 bg-white">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
+              Raza Brahma
+            </p>
+            <h3 className="text-2xl sm:text-3xl font-serif text-forest-900">
+              {actual.nombre}
+            </h3>
+            <p className="text-sm text-stone-600 leading-relaxed max-w-xs mx-auto">
+              {actual.plumaje}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-2 text-xs font-medium text-forest-800">
+            <span className="px-3 py-1 rounded-lg bg-forest-50 border border-forest-100">
+              Porte grande
+            </span>
+            <span className="px-3 py-1 rounded-lg bg-forest-50 border border-forest-100">
+              Carácter dócil
+            </span>
+          </div>
+
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-sheen w-full min-h-[44px] inline-flex items-center justify-center gap-2 bg-forest-900 hover:bg-forest-800 text-white px-5 py-2.5 rounded-xl font-semibold text-sm"
+          >
+            <MessageCircle size={16} />
+            <span>Consultar esta línea</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
