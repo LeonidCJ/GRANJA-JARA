@@ -8,7 +8,7 @@ import FaqAcordeon from '@/components/interactivo/FaqAcordeon';
 export const metadata: Metadata = {
   title: 'Nosotros',
   description:
-    'Historia familiar y forma de trabajo transparente en Granja Jara.',
+    'Historia familiar y forma de trabajo transparente en Granja Jara, Amazonas.',
 };
 
 export default function NosotrosPage() {
@@ -42,7 +42,7 @@ export default function NosotrosPage() {
             Nosotros
           </h1>
           <p className="text-sm sm:text-base text-sage-100/90">
-            Un proyecto familiar dedicado a la crianza de aves Brahma y venta directa de huevos.
+            Un proyecto familiar en Amazonas dedicado a la crianza de aves de raza, venta de huevos y servicio de incubación.
           </p>
         </div>
       </section>
@@ -59,13 +59,13 @@ export default function NosotrosPage() {
           <Reveal delay={80}>
             <div className="space-y-4">
               <h2 className="text-2xl sm:text-4xl font-serif text-forest-900 leading-tight">
-                Crianza familiar en un pueblo tranquilo
+                Crianza familiar en un pueblo tranquilo de Amazonas
               </h2>
               <p className="text-base text-stone-600 leading-relaxed">
-                Granja Jara funciona en un pueblo con poca contaminación. Iniciamos este proyecto en familia para ofrecer huevos frescos, huevos fértiles y ejemplares de raza Brahma.
+                Granja Jara funciona en un pueblo con poca contaminación. Criamos aves de raza Brahma (en 5 líneas de color), Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie.
               </p>
               <p className="text-base text-stone-600 leading-relaxed">
-                Contamos con un espacio dedicado para nuestras gallinas y otro ambiente aparte para la incubadora. Alimentamos a las aves con comida especial y les aplicamos sus vacunas correspondientes.
+                Contamos con un espacio dedicado para nuestras gallinas y otro ambiente aparte para la incubadora, donde también brindamos el servicio de incubación. Alimentamos a las aves con comida especial y aplicamos sus vacunas correspondientes.
               </p>
             </div>
           </Reveal>
@@ -132,7 +132,7 @@ export default function NosotrosPage() {
             <div className="bg-forest-900 rounded-2xl p-8 sm:p-10 text-center space-y-5">
               <div className="space-y-1.5 max-w-xl mx-auto">
                 <h2 className="text-xl sm:text-2xl font-serif text-white">
-                  ¿Tienes alguna duda sobre nuestros productos?
+                  ¿Tienes alguna duda sobre nuestros productos o envíos?
                 </h2>
                 <p className="text-sm text-sage-100/85">
                   Escríbenos y te respondemos directamente.

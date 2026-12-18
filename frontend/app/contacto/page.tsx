@@ -1,18 +1,19 @@
 import type { Metadata } from 'next';
-import { MessageCircle, Mail, Clock, MapPin } from 'lucide-react';
+import { MessageCircle, Mail, Clock, MapPin, Truck } from 'lucide-react';
 import ContactoForm from '@/components/contacto/ContactoForm';
+import Reveal from '@/components/ui/Reveal';
 import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 import { PRODUCTOS } from '@/data/productos';
 
 export const metadata: Metadata = {
-  title: 'Contacto',
+  title: 'Contacto y Envíos',
   description:
-    'Comuníquese con Granja Jara por WhatsApp o correo para consultar disponibilidad semanal de huevos y aves Brahma.',
+    'Comuníquese con Granja Jara por WhatsApp. Entregas en Amazonas (establecimiento y ETSA) y envíos a Lima por empresa Framel.',
 };
 
 export default function ContactoPage() {
   const whatsappDirecto = getWhatsAppUrl(
-    'Hola Granja Jara, quisiera recibir información sobre precios y entregas.'
+    'Hola Granja Jara, quisiera recibir información sobre precios, disponibilidad y envíos.'
   );
 
   return (
@@ -24,15 +25,48 @@ export default function ContactoPage() {
             Atención directa
           </p>
           <h1 className="text-3xl sm:text-5xl font-serif text-white">
-            Contacto
+            Contacto y envíos
           </h1>
           <p className="text-sm sm:text-base text-sage-100/90">
-            Escríbenos para consultar disponibilidad de huevos o reservas de aves Brahma.
+            Escríbenos para consultar disponibilidad de huevos, pollos o el servicio de incubación.
           </p>
         </div>
       </section>
 
-      {/* Contenido */}
+      {/* Modalidades de envío */}
+      <section className="pt-10 sm:pt-14 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="text-center space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600 inline-flex items-center gap-1.5">
+              <Truck size={14} />
+              <span>Entregas y envíos</span>
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-serif text-forest-900">
+              Amazonas y Lima
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+            {SITE_CONFIG.envios.map((item, idx) => (
+              <Reveal key={item.id} delay={idx * 80} className="h-full">
+                <div className="h-full bg-white rounded-2xl border border-stone-200/90 p-5 sm:p-6 text-center space-y-1.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-yolk-600">
+                    {item.zona}
+                  </p>
+                  <h3 className="font-serif text-lg text-forest-900">
+                    {item.modalidad}
+                  </h3>
+                  <p className="text-sm text-stone-600 leading-relaxed">
+                    {item.detalle}
+                  </p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Contenido contacto */}
       <main className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
           <div className="lg:col-span-5">
@@ -40,7 +74,7 @@ export default function ContactoPage() {
               <div className="space-y-1.5">
                 <h2 className="text-2xl font-serif">Hablemos por WhatsApp</h2>
                 <p className="text-sage-100/85 text-sm leading-relaxed">
-                  Coordinamos pedidos y entregas de manera directa.
+                  Coordinamos pedidos, incubación y envíos de manera directa.
                 </p>
               </div>
 

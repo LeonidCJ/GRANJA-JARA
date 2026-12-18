@@ -1,7 +1,7 @@
 import React from 'react';
-import { Egg, Bird, Sparkles, Sprout } from 'lucide-react';
+import { Egg, Bird, Sparkles, Sprout, Thermometer } from 'lucide-react';
 
-export type ProductIconType = 'huevo-fertil' | 'huevo-consumo' | 'pollito' | 'gallina';
+export type ProductIconType = 'huevo-fertil' | 'huevo-consumo' | 'pollito' | 'gallina' | 'incubadora';
 
 interface ProductIllustrationProps {
   type: ProductIconType;
@@ -41,6 +41,19 @@ export function ProductIllustration({ type, size = 'md' }: ProductIllustrationPr
     return (
       <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-yolk-500/20 border border-yolk-500/40 flex items-center justify-center shadow-inner">
         <Bird size={iconSize} strokeWidth={1.5} className="text-forest-900" />
+      </div>
+    );
+  }
+
+  if (type === 'incubadora') {
+    return (
+      <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-yolk-500/15 border border-yolk-500/40 flex items-center justify-center shadow-inner">
+        <div className="relative">
+          <Thermometer size={iconSize} strokeWidth={1.5} className="text-forest-900" />
+          <span className="absolute -bottom-1 -right-2 w-7 h-7 rounded-full bg-yolk-500 text-forest-900 flex items-center justify-center shadow-sm">
+            <Egg size={14} strokeWidth={2.2} />
+          </span>
+        </div>
       </div>
     );
   }
@@ -126,7 +139,7 @@ export function BrahmaBirdEmblem({ dark = true }: { dark?: boolean }) {
             dark ? 'text-yolk-500' : 'text-yolk-600'
           }`}
         >
-          Línea Gigante
+          5 líneas de color
         </p>
         <p
           className={`font-serif text-xl sm:text-2xl ${

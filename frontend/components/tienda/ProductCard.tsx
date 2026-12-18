@@ -26,9 +26,12 @@ export default function ProductCard({ product }: ProductCardProps) {
   const isOutOfStock = product.disponibilidad === 'AGOTADO';
   const badge = DISPONIBILIDAD_UI[product.disponibilidad];
 
-  const whatsappUrl = getWhatsAppUrl(
-    `Hola Granja Jara, me interesa consultar por: ${product.nombre} (Ref. S/ ${product.precioReferencial.toFixed(2)} / ${product.unidadMedida}). ¿Tienen disponibilidad?`
-  );
+  const hasPrice = typeof product.precioReferencial === 'number';
+  const whatsappText = hasPrice
+    ? `Hola Granja Jara, me interesa consultar por: ${product.nombre} (Ref. S/ ${product.precioReferencial!.toFixed(2)} / ${product.unidadMedida}). ¿Tienen disponibilidad?`
+    : `Hola Granja Jara, quisiera consultar precio y disponibilidad de: ${product.nombre}.`;
+
+  const whatsappUrl = getWhatsAppUrl(whatsappText);
 
   return (
     <article className="group bg-white rounded-2xl overflow-hidden border border-stone-200/90 hover:border-forest-300 hover:shadow-soft hover:-translate-y-1.5 transition-all duration-300 flex flex-col h-full text-center">
@@ -58,7 +61,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       <div className="p-5 sm:p-6 flex flex-col items-center flex-1 gap-4">
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-stone-500">
-            {product.categoriaEtiqueta} · Raza {product.raza}
+            {product.categoriaEtiqueta} · {product.subtitulo}
           </p>
           <h3 className="text-xl font-serif text-forest-900 leading-snug">
             {product.nombre}
@@ -72,19 +75,30 @@ export default function ProductCard({ product }: ProductCardProps) {
           {product.datoClave}
         </p>
 
-        {/* Precio y botón siempre alineados al mismo nivel */}
+        {/* Precio / consulta y botón siempre alineados al mismo nivel */}
         <div className="mt-auto w-full pt-4 border-t border-stone-100 space-y-3">
-          <div className="space-y-0.5">
-            <span className="block text-[11px] uppercase tracking-wider text-stone-500">
-              Precio referencial
-            </span>
-            <p className="text-2xl font-serif text-forest-900 font-bold">
-              S/ {product.precioReferencial.toFixed(2)}
-              <span className="text-xs font-sans text-stone-500 font-normal ml-1">
-                /{product.unidadMedida}
+          {hasPrice ? (
+            <div className="space-y-0.5">
+              <span className="block text-[11px] uppercase tracking-wider text-stone-500">
+                Precio referencial
               </span>
-            </p>
-          </div>
+              <p className="text-2xl font-serif text-forest-900 font-bold">
+                S/ {product.precioReferencial!.toFixed(2)}
+                <span className="text-xs font-sans text-stone-500 font-normal ml-1">
+                  /{product.unidadMedida}
+                </span>
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-0.5">
+              <span className="block text-[11px] uppercase tracking-wider text-stone-500">
+                Precio
+              </span>
+              <p className="text-base font-serif text-forest-900 font-semibold">
+                Consultar según raza o cantidad
+              </p>
+            </div>
+          )}
 
           <a
             href={whatsappUrl}

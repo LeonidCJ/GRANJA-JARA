@@ -30,7 +30,7 @@ export default function Footer() {
               </span>
             </Link>
             <p className="text-sage-200/85 text-sm max-w-md">
-              Crianza avícola familiar de raza Brahma · Huevos fértiles, huevos de consumo y ejemplares con trato directo.
+              Crianza avícola familiar en Amazonas · Venta de huevos, pollos de raza y servicio de incubación.
             </p>
           </div>
 
@@ -94,10 +94,10 @@ export default function Footer() {
           </a>
         </div>
 
-        {/* Ubicación en una sola línea limpia */}
-        <p className="inline-flex items-center justify-center gap-2 text-xs sm:text-sm text-sage-200/80">
+        {/* Ubicación y envíos en una sola línea limpia */}
+        <p className="inline-flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-sage-200/80">
           <MapPin size={15} className="text-yolk-500 shrink-0" />
-          <span>{SITE_CONFIG.ubicacion}</span>
+          <span>{SITE_CONFIG.enviosResumen}</span>
         </p>
 
         {/* 3. Barra inferior */}

@@ -7,14 +7,14 @@ import { PRODUCTOS } from '@/data/productos';
 import { getWhatsAppUrl } from '@/data/site';
 
 export const metadata: Metadata = {
-  title: 'Productos',
+  title: 'Productos y Servicios',
   description:
-    'Catálogo de huevos fértiles Brahma, huevos de consumo y aves de raza de nuestra granja familiar.',
+    'Venta de huevos, pollos de raza y servicio de incubación en Granja Jara. Envíos en Amazonas (establecimiento y ETSA) y Lima (Framel).',
 };
 
 export default function CatalogoPage() {
   const whatsappMayoristaUrl = getWhatsAppUrl(
-    'Hola Granja Jara, quisiera consultar por pedidos por cantidad o reservas.'
+    'Hola Granja Jara, quisiera consultar por pedidos por cantidad o servicio de incubación.'
   );
 
   return (
@@ -26,10 +26,10 @@ export default function CatalogoPage() {
             Catálogo
           </p>
           <h1 className="text-3xl sm:text-5xl font-serif text-white">
-            Nuestros productos
+            Productos y servicios
           </h1>
           <p className="text-sm sm:text-base text-sage-100/90">
-            Consulta precios referenciales y coordina disponibilidad directamente por WhatsApp.
+            Huevos, pollos de raza y servicio de incubación. Consulta disponibilidad y precios por WhatsApp.
           </p>
         </div>
       </section>
@@ -48,10 +48,10 @@ export default function CatalogoPage() {
             <div className="bg-white rounded-2xl border border-stone-200 p-7 sm:p-10 text-center space-y-5 shadow-xs">
               <div className="space-y-1.5 max-w-xl mx-auto">
                 <h2 className="font-serif text-xl sm:text-2xl text-forest-900">
-                  ¿Buscas pedidos por cantidad o reservas?
+                  ¿Buscas una raza específica o servicio de incubación?
                 </h2>
                 <p className="text-sm text-stone-600">
-                  Consúltanos para reservar huevos fértiles para incubación o ejemplares Brahma.
+                  Escríbenos para consultar precios según raza y cantidad. Envíos en Amazonas (establecimiento y ETSA) y a Lima por Framel.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row justify-center gap-3">
@@ -68,7 +68,7 @@ export default function CatalogoPage() {
                   href="/contacto"
                   className="btn-sheen min-h-[44px] inline-flex items-center justify-center border border-stone-300 hover:border-forest-900 text-forest-900 px-6 py-2.5 rounded-xl font-medium text-sm"
                 >
-                  Ir a contacto
+                  Ver envíos y contacto
                 </Link>
               </div>
             </div>

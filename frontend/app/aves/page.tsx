@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Bird } from 'lucide-react';
 import { BrahmaBirdEmblem } from '@/components/ui/FarmIcons';
 import Reveal from '@/components/ui/Reveal';
 import RecorridoGranja from '@/components/interactivo/RecorridoGranja';
+import { LINEAS_BRAHMA, OTRAS_RAZAS } from '@/data/productos';
 
 export const metadata: Metadata = {
   title: 'Nuestras Aves',
   description:
-    'Conozca la raza Brahma, nuestras áreas separadas para gallinas e incubadora, el alimento especial y la vacunación en Granja Jara.',
+    'Raza Brahma (armiñado negro, perdiz dorado, buff, moteado, salmón), Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie en Granja Jara.',
 };
 
 export default function AvesInformativaPage() {
@@ -24,12 +25,12 @@ export default function AvesInformativaPage() {
             Nuestras aves
           </h1>
           <p className="text-sm sm:text-base text-sage-100/90">
-            Conoce la raza Brahma que criamos y cómo organizamos nuestras áreas de crianza e incubación.
+            Conoce las razas que criamos en Granja Jara y cómo organizamos nuestras áreas de crianza e incubación.
           </p>
         </div>
       </section>
 
-      {/* Ficha Raza Brahma centrada */}
+      {/* Ficha Raza Brahma y sus 5 líneas */}
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-white border-b border-stone-200/70">
         <div className="max-w-3xl mx-auto text-center space-y-8">
           <Reveal>
@@ -41,40 +42,64 @@ export default function AvesInformativaPage() {
           <Reveal delay={80}>
             <div className="space-y-3">
               <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
-                Especialidad
+                Raza principal
               </p>
               <h2 className="text-2xl sm:text-4xl font-serif text-forest-900">
                 Raza Brahma
               </h2>
               <p className="text-base text-stone-600 leading-relaxed max-w-2xl mx-auto">
-                Reconocida por su buen porte, plumaje abundante y temperamento dócil. Trabajamos con esta raza tanto para la venta de huevos como para la crianza de pollitos y ejemplares jóvenes.
+                Reconocida por su buen porte, plumaje abundante y temperamento dócil. Contamos con cinco líneas de color:
               </p>
             </div>
           </Reveal>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Reveal delay={120}>
-              <div className="p-5 rounded-xl bg-cream-100 border border-stone-200/80 hover:border-forest-300 transition-colors space-y-1 text-center h-full">
-                <h3 className="font-serif text-base text-forest-900">Doble propósito</h3>
-                <p className="text-sm text-stone-600">
-                  Valorada por su tamaño y su producción de huevos.
-                </p>
-              </div>
-            </Reveal>
-            <Reveal delay={180}>
-              <div className="p-5 rounded-xl bg-cream-100 border border-stone-200/80 hover:border-forest-300 transition-colors space-y-1 text-center h-full">
-                <h3 className="font-serif text-base text-forest-900">Carácter dócil</h3>
-                <p className="text-sm text-stone-600">
-                  De manejo tranquilo y fácil adaptación a distintos corrales.
-                </p>
-              </div>
-            </Reveal>
+          <Reveal delay={120}>
+            <div className="flex flex-wrap justify-center gap-2.5">
+              {LINEAS_BRAHMA.map((linea) => (
+                <span
+                  key={linea}
+                  className="px-4 py-2 rounded-full bg-cream-100 border border-stone-200 text-sm font-medium text-forest-900 hover:border-yolk-500 transition-colors"
+                >
+                  {linea}
+                </span>
+              ))}
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Otras razas */}
+      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto space-y-8">
+          <Reveal>
+            <div className="text-center max-w-xl mx-auto space-y-1.5">
+              <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
+                Variedad en granja
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-serif text-forest-900">
+                Otras razas que criamos
+              </h2>
+            </div>
+          </Reveal>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {OTRAS_RAZAS.map((raza, idx) => (
+              <Reveal key={raza.nombre} delay={idx * 70} className="h-full">
+                <div className="h-full bg-white p-6 rounded-2xl border border-stone-200/90 hover:border-forest-300 hover:shadow-soft transition-all duration-300 flex flex-col items-center text-center space-y-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-forest-50 border border-forest-100 flex items-center justify-center text-forest-900">
+                    <Bird size={20} strokeWidth={1.8} />
+                  </div>
+                  <h3 className="font-serif text-lg text-forest-900">{raza.nombre}</h3>
+                  <p className="text-sm text-stone-600 leading-relaxed max-w-xs">{raza.resumen}</p>
+                </div>
+              </Reveal>
+            ))}
           </div>
         </div>
       </section>
 
       {/* Recorrido interactivo de áreas */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-white border-y border-stone-200/70">
         <div className="max-w-6xl mx-auto space-y-8">
           <Reveal>
             <div className="text-center max-w-xl mx-auto space-y-1.5">
@@ -94,16 +119,16 @@ export default function AvesInformativaPage() {
       </section>
 
       {/* CTA centrado */}
-      <section className="pb-14 sm:pb-16 px-4 sm:px-6 lg:px-8">
+      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto">
           <Reveal>
             <div className="bg-forest-900 rounded-2xl p-8 sm:p-10 text-center space-y-5">
               <div className="space-y-1.5 max-w-xl mx-auto">
                 <h2 className="text-xl sm:text-2xl font-serif text-white">
-                  ¿Quieres ver qué tenemos disponible?
+                  ¿Buscas huevos o pollos de alguna de estas razas?
                 </h2>
                 <p className="text-sm text-sage-100/85">
-                  Revisa los huevos y ejemplares disponibles en nuestro catálogo.
+                  Revisa nuestro catálogo o consúltanos disponibilidad directamente.
                 </p>
               </div>
               <Link

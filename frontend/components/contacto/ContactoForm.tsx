@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Send } from 'lucide-react';
-import { getWhatsAppUrl } from '@/data/site';
+import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 import type { Producto } from '@/data/productos';
 
 interface ContactoFormProps {
@@ -13,6 +13,7 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
   const [form, setForm] = useState({
     nombre: '',
     producto: 'Consulta general',
+    entrega: `${SITE_CONFIG.envios[0].modalidad} (${SITE_CONFIG.envios[0].zona})`,
     cantidad: '',
     mensaje: '',
   });
@@ -22,6 +23,7 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
     const partes = [
       `Hola Granja Jara, soy ${form.nombre}.`,
       `Motivo: ${form.producto}.`,
+      `Entrega: ${form.entrega}.`,
       form.cantidad ? `Cantidad aproximada: ${form.cantidad}.` : '',
       form.mensaje ? `Consulta: ${form.mensaje}` : '',
     ].filter(Boolean);
@@ -59,7 +61,7 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-forest-900">
-              Producto
+              Producto o servicio
             </label>
             <select
               value={form.producto}
@@ -77,21 +79,41 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
 
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-forest-900">
-              Cantidad (opcional)
+              Entrega / envío
             </label>
-            <input
-              type="text"
-              placeholder="Ej: 1 docena, 20 unidades"
-              value={form.cantidad}
-              onChange={(e) => setForm({ ...form, cantidad: e.target.value })}
+            <select
+              value={form.entrega}
+              onChange={(e) => setForm({ ...form, entrega: e.target.value })}
               className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl focus:border-forest-900 outline-none transition-colors text-stone-800 text-sm sm:text-base"
-            />
+            >
+              {SITE_CONFIG.envios.map((e) => {
+                const label = `${e.modalidad} (${e.zona})`;
+                return (
+                  <option key={e.id} value={label}>
+                    {label}
+                  </option>
+                );
+              })}
+            </select>
           </div>
         </div>
 
         <div className="space-y-1.5">
           <label className="block text-xs font-semibold text-forest-900">
-            Mensaje o zona de entrega
+            Raza o cantidad (opcional)
+          </label>
+          <input
+            type="text"
+            placeholder="Ej: Brahma buff, 12 huevos"
+            value={form.cantidad}
+            onChange={(e) => setForm({ ...form, cantidad: e.target.value })}
+            className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl focus:border-forest-900 outline-none transition-colors text-stone-800 text-sm sm:text-base"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold text-forest-900">
+            Mensaje adicional
           </label>
           <textarea
             rows={3}

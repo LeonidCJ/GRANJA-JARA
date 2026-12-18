@@ -9,7 +9,7 @@ const AREAS = [
     tab: 'Área de gallinas',
     titulo: 'Espacio de crianza y postura',
     descripcion:
-      'Aquí viven nuestras gallinas y reproductores Brahma. Reciben comida especial formulada para su desarrollo y cuentan con sus vacunas aplicadas.',
+      'Aquí viven nuestras aves de distintas razas. Reciben comida especial formulada para su desarrollo y cuentan con sus vacunas aplicadas.',
     icon: Home,
     destacados: [
       { icon: Wheat, texto: 'Comida especial para aves' },
@@ -19,25 +19,25 @@ const AREAS = [
   {
     id: 'incubadora',
     tab: 'Incubadora',
-    titulo: 'Ambiente aparte para incubación',
+    titulo: 'Ambiente aparte y servicio de incubación',
     descripcion:
-      'Contamos con un espacio separado exclusivamente para la incubadora, donde seleccionamos huevos fértiles y acompañamos el nacimiento de pollitos.',
+      'Contamos con un espacio separado exclusivamente para la incubadora, donde acompañamos el nacimiento de nuestros pollos y también brindamos el servicio de incubación.',
     icon: Thermometer,
     destacados: [
-      { icon: ShieldCheck, texto: 'Huevos fértiles seleccionados' },
-      { icon: Stethoscope, texto: 'Vacuna inicial en pollitos' },
+      { icon: ShieldCheck, texto: 'Servicio de incubación' },
+      { icon: Stethoscope, texto: 'Vacuna inicial en pollos' },
     ],
   },
   {
     id: 'entorno',
     tab: 'Entorno',
-    titulo: 'Pueblo tranquilo con poca contaminación',
+    titulo: 'Pueblo tranquilo en Amazonas',
     descripcion:
-      'Nuestra granja familiar está ubicada en un pueblo calmado, lejos del ruido urbano, lo que permite un manejo diario tranquilo y directo.',
+      'Nuestra granja familiar está ubicada en un pueblo de Amazonas con poca contaminación, lejos del ruido urbano, con atención directa.',
     icon: Wind,
     destacados: [
-      { icon: Wind, texto: 'Baja contaminación ambiental' },
-      { icon: Home, texto: 'Atención familiar directa' },
+      { icon: Wind, texto: 'Poca contaminación' },
+      { icon: Home, texto: 'Amazonas · Atención familiar' },
     ],
   },
 ] as const;

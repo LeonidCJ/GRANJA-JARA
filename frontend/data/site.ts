@@ -2,12 +2,33 @@ export const SITE_CONFIG = {
   nombre: 'Granja Jara',
   eslogan: 'Crianza Familiar Avícola',
   descripcion:
-    'Crianza avícola familiar en un entorno tranquilo con poca contaminación. Huevos fértiles, huevos de consumo y aves de raza Brahma con alimento especial y vacunación.',
+    'Crianza avícola familiar en Amazonas. Venta de huevos y pollos de raza (Brahma, Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie) y servicio de incubación.',
   // Reemplazar con el número real de WhatsApp en formato internacional (sin + ni espacios)
   whatsappNumero: '51999999999',
   telefonoMostrar: '+51 999 999 999',
   email: 'contacto@granjajara.com',
-  ubicacion: 'Pueblo tranquilo · Envíos locales y coordinaciones a nivel nacional',
+  ubicacion: 'Amazonas, Perú',
+  enviosResumen: 'Amazonas (establecimiento y ETSA) · Lima (empresa Framel)',
+  envios: [
+    {
+      id: 'establecimiento',
+      zona: 'Amazonas',
+      modalidad: 'Retiro en el establecimiento',
+      detalle: 'Entrega directa en nuestro establecimiento previa coordinación.',
+    },
+    {
+      id: 'etsa',
+      zona: 'Amazonas',
+      modalidad: 'Envíos por ETSA',
+      detalle: 'Coordinamos envíos dentro de Amazonas a través de ETSA.',
+    },
+    {
+      id: 'framel',
+      zona: 'Lima',
+      modalidad: 'Envíos por empresa Framel',
+      detalle: 'Realizamos envíos hacia Lima mediante la empresa Framel.',
+    },
+  ],
   horario: 'Lunes a Sábado: 8:00 a.m. – 6:00 p.m.',
   redes: {
     facebook: 'https://facebook.com',

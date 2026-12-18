@@ -5,24 +5,24 @@ import { ChevronDown } from 'lucide-react';
 
 const PREGUNTAS = [
   {
-    pregunta: '¿Cómo puedo consultar disponibilidad o reservar?',
+    pregunta: '¿Cómo realizan las entregas y envíos?',
     respuesta:
-      'Todo se coordina directamente por WhatsApp. Nos indicas qué producto y cantidad buscas y te confirmamos disponibilidad y fecha de entrega.',
+      'En Amazonas hacemos entregas en el establecimiento y envíos a través de ETSA. Para Lima realizamos los envíos mediante la empresa Framel, siempre previa coordinación por WhatsApp.',
   },
   {
-    pregunta: '¿Los pollitos y gallinas cuentan con vacunas?',
+    pregunta: '¿Ofrecen servicio de incubación?',
     respuesta:
-      'Sí, nuestras aves reciben sus vacunas preventivas correspondientes y se crían con comida especial para aves.',
+      'Sí, contamos con un área aparte para nuestra incubadora y brindamos el servicio de incubación. Escríbenos por WhatsApp para coordinar cupos, fechas y precio.',
   },
   {
-    pregunta: '¿Los huevos fértiles siempre están disponibles?',
+    pregunta: '¿Qué razas tienen disponibles?',
     respuesta:
-      'Depende de la postura semanal de nuestras gallinas Brahma. Para pedidos por cantidad recomendamos consultar con anticipación.',
+      'Criamos raza Brahma (en líneas armiñado negro, perdiz dorado, buff, moteado y salmón), además de Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie.',
   },
   {
-    pregunta: '¿Cómo funciona la entrega?',
+    pregunta: '¿Las aves cuentan con vacunas?',
     respuesta:
-      'Coordinamos entregas locales y envíos según la ubicación del cliente. Al escribirnos por WhatsApp te indicamos las opciones disponibles para tu zona.',
+      'Sí, nuestras aves reciben sus vacunas preventivas correspondientes y se alimentan con comida especial para aves.',
   },
 ];
 

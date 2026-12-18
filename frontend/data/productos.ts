@@ -1,18 +1,55 @@
 import type { ProductIconType } from '@/components/ui/FarmIcons';
 
-export type CategoriaProducto = 'HUEVOS_FERTILES' | 'HUEVOS_CONSUMO' | 'AVES';
+export type CategoriaProducto = 'HUEVOS' | 'POLLOS' | 'SERVICIOS';
 
 export type EstadoDisponibilidad = 'DISPONIBLE' | 'BAJO_PEDIDO' | 'AGOTADO';
+
+export const LINEAS_BRAHMA = [
+  'Armiñado negro',
+  'Perdiz dorado',
+  'Buff',
+  'Moteado',
+  'Salmón',
+] as const;
+
+export const OTRAS_RAZAS = [
+  {
+    nombre: 'Colombiano Gigante',
+    resumen: 'Ave de gran porte y buena presencia en corral.',
+  },
+  {
+    nombre: 'Orpington',
+    resumen: 'Raza de plumaje abundante y temperamento dócil.',
+  },
+  {
+    nombre: 'Plymouth Rock',
+    resumen: 'Aves resistentes y de buen manejo familiar.',
+  },
+  {
+    nombre: 'Cochinchino',
+    resumen: 'Destaca por su plumaje frondoso y carácter tranquilo.',
+  },
+  {
+    nombre: 'Silkie',
+    resumen: 'Reconocida por su plumaje sedoso y tamaño compacto.',
+  },
+] as const;
+
+export const TODAS_LAS_RAZAS_CONSULTA = [
+  'Brahma',
+  ...OTRAS_RAZAS.map((r) => r.nombre),
+] as const;
 
 export interface Producto {
   id: string;
   nombre: string;
   categoria: CategoriaProducto;
   categoriaEtiqueta: string;
-  raza: string;
+  subtitulo: string;
   resumen: string;
   datoClave: string;
-  precioReferencial: number;
+  /** Opcional: cuando no se define, se muestra "Consultar precio" */
+  precioReferencial?: number;
   unidadMedida: string;
   disponibilidad: EstadoDisponibilidad;
   destacado?: boolean;
@@ -23,66 +60,75 @@ export interface Producto {
 
 export const CATEGORIAS_FILTRO: Array<{ id: 'TODOS' | CategoriaProducto; label: string }> = [
   { id: 'TODOS', label: 'Todos' },
-  { id: 'HUEVOS_FERTILES', label: 'Huevos fértiles' },
-  { id: 'HUEVOS_CONSUMO', label: 'Huevos de consumo' },
-  { id: 'AVES', label: 'Aves de raza' },
+  { id: 'HUEVOS', label: 'Huevos' },
+  { id: 'POLLOS', label: 'Pollos' },
+  { id: 'SERVICIOS', label: 'Servicios' },
 ];
 
 export const PRODUCTOS: Producto[] = [
   {
-    id: 'huevo-fertil-brahma',
-    nombre: 'Huevo fértil Brahma',
-    categoria: 'HUEVOS_FERTILES',
-    categoriaEtiqueta: 'Huevos fértiles',
-    raza: 'Brahma',
+    id: 'huevos-fertiles',
+    nombre: 'Huevos fértiles',
+    categoria: 'HUEVOS',
+    categoriaEtiqueta: 'Huevos',
+    subtitulo: 'Varias razas disponibles',
     resumen: 'Seleccionados de nuestros reproductores y separados para incubación.',
-    datoClave: 'Recolección reciente',
-    precioReferencial: 5.0,
+    datoClave: 'Consultar raza y disponibilidad',
     unidadMedida: 'unidad',
     disponibilidad: 'DISPONIBLE',
     destacado: true,
     icono: 'huevo-fertil',
   },
   {
-    id: 'huevo-consumo-brahma',
-    nombre: 'Huevo de consumo',
-    categoria: 'HUEVOS_CONSUMO',
-    categoriaEtiqueta: 'Huevos de consumo',
-    raza: 'Brahma',
+    id: 'huevos-consumo',
+    nombre: 'Huevos de consumo',
+    categoria: 'HUEVOS',
+    categoriaEtiqueta: 'Huevos',
+    subtitulo: 'Venta directa',
     resumen: 'Huevos frescos de gallinas alimentadas con comida especial.',
-    datoClave: 'Venta directa',
-    precioReferencial: 0.8,
+    datoClave: 'Recolección frecuente',
     unidadMedida: 'unidad',
     disponibilidad: 'DISPONIBLE',
-    destacado: true,
+    destacado: false,
     icono: 'huevo-consumo',
   },
   {
-    id: 'pollitos-brahma-1-dia',
-    nombre: 'Pollitos Brahma (1 día)',
-    categoria: 'AVES',
-    categoriaEtiqueta: 'Aves de raza',
-    raza: 'Brahma',
-    resumen: 'Nacidos en nuestra incubadora y listos para iniciar crianza.',
-    datoClave: 'Edad: 1 día · Vacuna inicial',
-    precioReferencial: 15.0,
+    id: 'pollos-brahma',
+    nombre: 'Pollos Brahma',
+    categoria: 'POLLOS',
+    categoriaEtiqueta: 'Pollos',
+    subtitulo: '5 líneas de color',
+    resumen: 'Armiñado negro, perdiz dorado, buff, moteado y salmón.',
+    datoClave: 'Criados con alimento especial y vacunas',
     unidadMedida: 'unidad',
     disponibilidad: 'BAJO_PEDIDO',
     destacado: true,
     icono: 'pollito',
   },
   {
-    id: 'gallina-brahma-joven',
-    nombre: 'Gallina Brahma joven',
-    categoria: 'AVES',
-    categoriaEtiqueta: 'Aves de raza',
-    raza: 'Brahma',
-    resumen: 'Ejemplares jóvenes criados con alimento especial y carácter dócil.',
-    datoClave: 'Edad: 16 semanas · Vacunadas',
-    precioReferencial: 85.0,
+    id: 'pollos-otras-razas',
+    nombre: 'Pollos de otras razas',
+    categoria: 'POLLOS',
+    categoriaEtiqueta: 'Pollos',
+    subtitulo: '5 razas adicionales',
+    resumen: 'Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie.',
+    datoClave: 'Consultar edad y disponibilidad',
     unidadMedida: 'unidad',
     disponibilidad: 'BAJO_PEDIDO',
     destacado: false,
     icono: 'gallina',
+  },
+  {
+    id: 'servicio-incubacion',
+    nombre: 'Servicio de incubación',
+    categoria: 'SERVICIOS',
+    categoriaEtiqueta: 'Servicios',
+    subtitulo: 'Incubadora propia',
+    resumen: 'Realizamos el servicio de incubación en un ambiente separado dedicado.',
+    datoClave: 'Coordinación previa por WhatsApp',
+    unidadMedida: 'huevo',
+    disponibilidad: 'DISPONIBLE',
+    destacado: true,
+    icono: 'incubadora',
   },
 ];

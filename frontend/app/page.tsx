@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { MessageCircle, Home as HomeIcon, ShieldCheck, Wind, ArrowRight, Sprout } from 'lucide-react';
+import { MessageCircle, Home as HomeIcon, ShieldCheck, Truck, ArrowRight, Sprout } from 'lucide-react';
 import ProductCard from '@/components/tienda/ProductCard';
 import Reveal from '@/components/ui/Reveal';
 import CotizadorRapido from '@/components/interactivo/CotizadorRapido';
@@ -9,14 +9,14 @@ import { getWhatsAppUrl } from '@/data/site';
 export default function Home() {
   const destacados = PRODUCTOS.filter((p) => p.destacado);
   const whatsappUrl = getWhatsAppUrl(
-    'Hola Granja Jara, quisiera consultar por los productos disponibles esta semana.'
+    'Hola Granja Jara, quisiera consultar por huevos, pollos o el servicio de incubación.'
   );
 
   const pilares = [
     {
       icon: HomeIcon,
       title: 'Espacios separados',
-      desc: 'Un ambiente dedicado para nuestras gallinas y otro aparte para la incubadora.',
+      desc: 'Un ambiente para nuestras gallinas y otro aparte para la incubadora.',
     },
     {
       icon: ShieldCheck,
@@ -24,15 +24,15 @@ export default function Home() {
       desc: 'Comida formulada para aves y aplicación de sus vacunas correspondientes.',
     },
     {
-      icon: Wind,
-      title: 'Entorno tranquilo',
-      desc: 'Ubicados en un pueblo con poca contaminación y atención familiar directa.',
+      icon: Truck,
+      title: 'Envíos Amazonas y Lima',
+      desc: 'En Amazonas en el establecimiento y por ETSA; a Lima por empresa Framel.',
     },
   ];
 
   return (
     <div className="bg-cream-100 min-h-screen">
-      {/* 1. HERO CENTRADO CON LUZ CÁLIDA SUTIL */}
+      {/* 1. HERO CENTRADO */}
       <section className="relative bg-forest-900 pt-28 pb-16 sm:pt-36 sm:pb-24 px-4 sm:px-6 lg:px-8 text-center overflow-hidden">
         <div
           aria-hidden="true"
@@ -42,16 +42,16 @@ export default function Home() {
         <div className="max-w-3xl mx-auto space-y-6 relative z-10 animate-slide-up">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-yolk-500 text-xs font-semibold uppercase tracking-widest">
             <Sprout size={14} />
-            <span>Crianza avícola familiar</span>
+            <span>Crianza avícola familiar · Amazonas</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif text-white leading-[1.12]">
-            Aves Brahma y huevos frescos de nuestra{' '}
-            <span className="text-yolk-500 italic">granja</span>.
+            Aves de raza, huevos y servicio de{' '}
+            <span className="text-yolk-500 italic">incubación</span>.
           </h1>
 
           <p className="text-base sm:text-lg text-sage-100/90 max-w-xl mx-auto leading-relaxed">
-            Huevos fértiles, huevos de consumo y ejemplares criados con alimento especial, vacunación y trato directo.
+            Criamos Brahma en 5 líneas y otras razas selectas. Venta de huevos y pollos con atención directa y envíos a Amazonas y Lima.
           </p>
 
           <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
@@ -59,23 +59,20 @@ export default function Home() {
               href="/catalogo"
               className="btn-sheen group min-h-[46px] inline-flex items-center justify-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-7 py-3 rounded-xl font-semibold text-sm shadow-vibrant"
             >
-              <span>Ver productos</span>
+              <span>Ver productos y servicios</span>
               <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/aves"
               className="btn-sheen min-h-[46px] inline-flex items-center justify-center gap-2 border border-white/25 hover:border-yolk-500 hover:bg-white/5 text-white px-7 py-3 rounded-xl font-medium text-sm"
             >
-              <MessageCircle size={16} />
-              <span>Consultar por WhatsApp</span>
-            </a>
+              <span>Conocer las razas</span>
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* 2. PRODUCTOS DESTACADOS */}
+      {/* 2. PRODUCTOS Y SERVICIOS DESTACADOS */}
       <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto space-y-10">
           <Reveal>
@@ -84,7 +81,7 @@ export default function Home() {
                 Catálogo
               </p>
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif text-forest-900">
-                Lo que vendemos
+                Qué ofrecemos
               </h2>
             </div>
           </Reveal>
@@ -103,7 +100,7 @@ export default function Home() {
                 href="/catalogo"
                 className="group inline-flex items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-yolk-600 transition-colors border-b-2 border-yolk-500 pb-0.5"
               >
-                <span>Ver todos los productos ({PRODUCTOS.length})</span>
+                <span>Ver catálogo completo ({PRODUCTOS.length})</span>
                 <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
             </div>
@@ -111,7 +108,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 3. CÓMO TRABAJAMOS */}
+      {/* 3. CÓMO TRABAJAMOS Y ENVÍOS */}
       <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8 bg-white border-y border-stone-200/70">
         <div className="max-w-6xl mx-auto space-y-10">
           <Reveal>
@@ -148,23 +145,25 @@ export default function Home() {
 
           <Reveal delay={120}>
             <div className="text-center">
-              <Link
-                href="/aves"
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="group inline-flex items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-yolk-600 transition-colors border-b-2 border-yolk-500 pb-0.5"
               >
-                <span>Conoce nuestras aves</span>
-                <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-1" />
-              </Link>
+                <MessageCircle size={15} />
+                <span>Consultar directamente por WhatsApp</span>
+              </a>
             </div>
           </Reveal>
         </div>
       </section>
 
-      {/* 4. COTIZADOR RÁPIDO INTERACTIVO */}
+      {/* 4. ARMADOR RÁPIDO DE CONSULTA */}
       <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto">
           <Reveal>
-            <CotizadorRapido productos={PRODUCTOS} />
+            <CotizadorRapido />
           </Reveal>
         </div>
       </section>
