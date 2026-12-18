@@ -32,8 +32,8 @@ export const SITE_CONFIG = {
   ],
   horario: 'Domingo a Viernes: 8:00 a.m. – 8:00 p.m.',
   redes: {
-    facebook: 'https://facebook.com',
-    instagram: 'https://instagram.com',
+    facebook: 'https://www.facebook.com/profile.php?id=61560428322138',
+    tiktok: 'https://www.tiktok.com/@granja_jara_jumbilla',
   },
 } as const;
 

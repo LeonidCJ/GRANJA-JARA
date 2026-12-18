@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { MessageCircle, Mail, Clock, MapPin, Sprout } from 'lucide-react';
+import { FacebookIcon, TikTokIcon } from '@/components/ui/SocialIcons';
 import { NAV_LINKS, SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 
 export default function Footer() {
@@ -96,30 +97,36 @@ export default function Footer() {
         {/* 3. Barra inferior */}
         <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-sage-300/80">
           <p>© {currentYear} Granja Jara. Todos los derechos reservados.</p>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             <a
               href={SITE_CONFIG.redes.facebook}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-yolk-500 transition-colors"
+              aria-label="Seguir a Granja Jara en Facebook"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-sage-100 hover:text-forest-900 font-medium transition-colors"
             >
-              Facebook
+              <FacebookIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>Facebook</span>
             </a>
             <a
-              href={SITE_CONFIG.redes.instagram}
+              href={SITE_CONFIG.redes.tiktok}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-yolk-500 transition-colors"
+              aria-label="Seguir a Granja Jara en TikTok"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-sage-100 hover:text-forest-900 font-medium transition-colors"
             >
-              Instagram
+              <TikTokIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>TikTok</span>
             </a>
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-yolk-500 transition-colors"
+              aria-label="Escribir a Granja Jara por WhatsApp"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-sage-100 hover:text-forest-900 font-medium transition-colors"
             >
-              WhatsApp
+              <MessageCircle size={14} aria-hidden="true" className="shrink-0" />
+              <span>WhatsApp</span>
             </a>
           </div>
         </div>

@@ -18,6 +18,7 @@ import WaveDivider from '@/components/ui/WaveDivider';
 import PageHeader from '@/components/ui/PageHeader';
 import SectionHeading from '@/components/ui/SectionHeading';
 import StampBadge from '@/components/ui/StampBadge';
+import { FacebookIcon, TikTokIcon } from '@/components/ui/SocialIcons';
 import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 import { PRODUCTOS } from '@/data/productos';
 
@@ -198,7 +199,30 @@ export default function ContactoPage() {
                     className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-white hover:text-yolk-500 transition-colors border-b border-yolk-500/70 pb-0.5"
                   >
                     <span>Ver Jumbilla en Google Maps</span>
-                    <ExternalLink size={13} />
+                    <ExternalLink size={13} aria-hidden="true" />
+                  </a>
+                </div>
+
+                <div className="flex items-center justify-center gap-2.5 pt-3">
+                  <a
+                    href={SITE_CONFIG.redes.facebook}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Seguir a Granja Jara en Facebook"
+                    className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-xs font-medium text-sage-100 hover:text-forest-900 transition-colors"
+                  >
+                    <FacebookIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>Facebook</span>
+                  </a>
+                  <a
+                    href={SITE_CONFIG.redes.tiktok}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Seguir a Granja Jara en TikTok"
+                    className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-xs font-medium text-sage-100 hover:text-forest-900 transition-colors"
+                  >
+                    <TikTokIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>TikTok</span>
                   </a>
                 </div>
               </div>
