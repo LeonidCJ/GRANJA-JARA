@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import CatalogoGrid from '@/components/tienda/CatalogoGrid';
 import Reveal from '@/components/ui/Reveal';
 import BannerConsulta from '@/components/ui/BannerConsulta';
+import WaveDivider from '@/components/ui/WaveDivider';
 import { PRODUCTOS } from '@/data/productos';
 
 export const metadata: Metadata = {
@@ -13,9 +14,9 @@ export const metadata: Metadata = {
 export default function CatalogoPage() {
   return (
     <div className="min-h-screen bg-cream-100">
-      {/* Encabezado centrado */}
-      <section className="relative bg-forest-900 pt-24 pb-10 sm:pt-28 sm:pb-12 px-4 sm:px-6 lg:px-8 text-center overflow-hidden">
-        <div className="max-w-2xl mx-auto space-y-2 animate-slide-up">
+      {/* Encabezado centrado con separador orgánico */}
+      <section className="relative bg-forest-900 pt-24 pb-16 sm:pt-28 sm:pb-20 px-4 sm:px-6 lg:px-8 text-center overflow-hidden">
+        <div className="max-w-2xl mx-auto space-y-2 animate-slide-up relative z-10">
           <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
             Catálogo
           </p>
@@ -26,6 +27,7 @@ export default function CatalogoPage() {
             Pollos de 6 razas, huevos fértiles, huevos de consumo y servicio de incubación. Consulta disponibilidad y precios por WhatsApp.
           </p>
         </div>
+        <WaveDivider fillClass="fill-cream-100" className="absolute bottom-0 left-0 right-0 -mb-px" />
       </section>
 
       {/* Catálogo */}

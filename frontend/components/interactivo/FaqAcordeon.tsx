@@ -40,23 +40,29 @@ export default function FaqAcordeon() {
         return (
           <div
             key={item.pregunta}
-            className={`bg-white rounded-2xl border transition-colors duration-200 ${
-              isOpen ? 'border-forest-300 shadow-soft' : 'border-stone-200/90 hover:border-stone-300'
+            className={`bg-white rounded-2xl border overflow-hidden transition-all duration-200 ${
+              isOpen
+                ? 'border-forest-900 shadow-soft'
+                : 'border-stone-200/90 hover:border-forest-300'
             }`}
           >
             <button
               type="button"
               onClick={() => toggle(idx)}
               aria-expanded={isOpen}
-              className="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left cursor-pointer"
+              className={`w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left cursor-pointer transition-colors duration-200 ${
+                isOpen
+                  ? 'bg-forest-900 text-white'
+                  : 'bg-white text-forest-900 hover:bg-cream-100/70'
+              }`}
             >
-              <span className="font-serif text-base sm:text-lg text-forest-900">
+              <span className="font-serif text-base sm:text-lg">
                 {item.pregunta}
               </span>
               <ChevronDown
                 size={18}
-                className={`text-forest-800 shrink-0 transition-transform duration-300 ${
-                  isOpen ? 'rotate-180 text-yolk-600' : ''
+                className={`shrink-0 transition-transform duration-300 ${
+                  isOpen ? 'rotate-180 text-yolk-500' : 'text-forest-800'
                 }`}
               />
             </button>
@@ -67,7 +73,7 @@ export default function FaqAcordeon() {
               }`}
             >
               <div className="overflow-hidden">
-                <p className="px-5 sm:px-6 pb-5 text-sm sm:text-base text-stone-600 leading-relaxed">
+                <p className="px-5 sm:px-6 py-4 text-sm sm:text-base text-stone-600 leading-relaxed">
                   {item.respuesta}
                 </p>
               </div>

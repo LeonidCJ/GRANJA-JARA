@@ -4,6 +4,7 @@ import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import WhatsAppFloat from "@/components/layout/WhatsAppFloat";
+import ScrollToTop from "@/components/layout/ScrollToTop";
 import { SITE_CONFIG } from "@/data/site";
 
 const lora = Lora({
@@ -46,6 +47,7 @@ export default function RootLayout({
           {children}
         </div>
         <Footer />
+        <ScrollToTop />
         <WhatsAppFloat />
       </body>
     </html>

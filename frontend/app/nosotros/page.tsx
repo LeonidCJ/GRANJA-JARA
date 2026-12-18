@@ -5,6 +5,8 @@ import Reveal from '@/components/ui/Reveal';
 import RecorridoGranja from '@/components/interactivo/RecorridoGranja';
 import FaqAcordeon from '@/components/interactivo/FaqAcordeon';
 import BannerConsulta from '@/components/ui/BannerConsulta';
+import WaveDivider from '@/components/ui/WaveDivider';
+import SectionHeading, { BurstStrokes } from '@/components/ui/SectionHeading';
 
 export const metadata: Metadata = {
   title: 'Nosotros',
@@ -33,9 +35,9 @@ export default function NosotrosPage() {
 
   return (
     <div className="bg-cream-100 min-h-screen">
-      {/* Encabezado centrado */}
-      <section className="bg-forest-900 pt-24 pb-10 sm:pt-28 sm:pb-12 px-4 sm:px-6 lg:px-8 text-center">
-        <div className="max-w-2xl mx-auto space-y-2 animate-slide-up">
+      {/* Encabezado centrado con separador orgánico */}
+      <section className="relative bg-forest-900 pt-24 pb-16 sm:pt-28 sm:pb-20 px-4 sm:px-6 lg:px-8 text-center overflow-hidden">
+        <div className="max-w-2xl mx-auto space-y-2 animate-slide-up relative z-10">
           <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
             Quiénes somos
           </p>
@@ -46,14 +48,18 @@ export default function NosotrosPage() {
             Un proyecto familiar en Amazonas dedicado a la crianza de aves de raza, venta de huevos y servicio de incubación.
           </p>
         </div>
+        <WaveDivider fillClass="fill-white" className="absolute bottom-0 left-0 right-0 -mb-px" />
       </section>
 
       {/* Historia centrada */}
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-white border-b border-stone-200/70">
         <div className="max-w-3xl mx-auto text-center space-y-8">
           <Reveal>
-            <div className="w-64 sm:w-72 mx-auto aspect-square rounded-2xl overflow-hidden shadow-soft">
-              <FarmHouseEmblem />
+            <div className="relative w-64 sm:w-72 mx-auto">
+              <BurstStrokes className="absolute -top-4 -left-4 z-10 w-8 h-8" />
+              <div className="w-full aspect-square rounded-full overflow-hidden shadow-soft border-4 border-yolk-500/70">
+                <FarmHouseEmblem />
+              </div>
             </div>
           </Reveal>
 
@@ -77,14 +83,7 @@ export default function NosotrosPage() {
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto space-y-8">
           <Reveal>
-            <div className="text-center max-w-xl mx-auto space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
-                Recorrido interactivo
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-serif text-forest-900">
-                Conoce nuestras áreas
-              </h2>
-            </div>
+            <SectionHeading eyebrow="Recorrido interactivo" title="Conoce nuestras áreas" watermark />
           </Reveal>
 
           <Reveal delay={80}>
@@ -130,14 +129,7 @@ export default function NosotrosPage() {
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-t border-stone-200/70">
         <div className="max-w-6xl mx-auto space-y-8">
           <Reveal>
-            <div className="text-center max-w-xl mx-auto space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
-                Dudas comunes
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-serif text-forest-900">
-                Preguntas frecuentes
-              </h2>
-            </div>
+            <SectionHeading eyebrow="Dudas comunes" title="Preguntas frecuentes" watermark />
           </Reveal>
 
           <Reveal delay={80}>

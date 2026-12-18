@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { MessageCircle, Mail, Clock, MapPin, Truck } from 'lucide-react';
 import ContactoForm from '@/components/contacto/ContactoForm';
 import Reveal from '@/components/ui/Reveal';
+import WaveDivider from '@/components/ui/WaveDivider';
 import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 import { PRODUCTOS } from '@/data/productos';
 
@@ -18,9 +19,9 @@ export default function ContactoPage() {
 
   return (
     <div className="bg-cream-100 min-h-screen">
-      {/* Encabezado centrado */}
-      <section className="bg-forest-900 pt-24 pb-10 sm:pt-28 sm:pb-12 px-4 sm:px-6 lg:px-8 text-center">
-        <div className="max-w-2xl mx-auto space-y-2 animate-slide-up">
+      {/* Encabezado centrado con separador orgánico */}
+      <section className="relative bg-forest-900 pt-24 pb-16 sm:pt-28 sm:pb-20 px-4 sm:px-6 lg:px-8 text-center overflow-hidden">
+        <div className="max-w-2xl mx-auto space-y-2 animate-slide-up relative z-10">
           <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
             Atención directa
           </p>
@@ -31,6 +32,7 @@ export default function ContactoPage() {
             Escríbenos para consultar disponibilidad de huevos, pollos o el servicio de incubación.
           </p>
         </div>
+        <WaveDivider fillClass="fill-cream-100" className="absolute bottom-0 left-0 right-0 -mb-px" />
       </section>
 
       {/* Modalidades de envío */}

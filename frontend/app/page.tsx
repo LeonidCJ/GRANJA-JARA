@@ -1,7 +1,11 @@
 import Link from 'next/link';
-import { MessageCircle, Home as HomeIcon, ShieldCheck, Truck, ArrowRight, Sprout } from 'lucide-react';
+import { MessageCircle, Home as HomeIcon, ShieldCheck, Truck, ArrowRight } from 'lucide-react';
 import ProductCard from '@/components/tienda/ProductCard';
 import Reveal from '@/components/ui/Reveal';
+import SectionHeading from '@/components/ui/SectionHeading';
+import HeroCarrusel from '@/components/interactivo/HeroCarrusel';
+import EggStats from '@/components/interactivo/EggStats';
+import FranjaFotos from '@/components/interactivo/FranjaFotos';
 import CotizadorRapido from '@/components/interactivo/CotizadorRapido';
 import { PRODUCTOS } from '@/data/productos';
 import { getWhatsAppUrl } from '@/data/site';
@@ -32,58 +36,14 @@ export default function Home() {
 
   return (
     <div className="bg-cream-100 min-h-screen">
-      {/* 1. HERO CENTRADO */}
-      <section className="relative bg-forest-900 pt-28 pb-16 sm:pt-36 sm:pb-24 px-4 sm:px-6 lg:px-8 text-center overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[28rem] h-[28rem] rounded-full bg-yolk-500/10 blur-3xl"
-        />
-
-        <div className="max-w-3xl mx-auto space-y-6 relative z-10 animate-slide-up">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-yolk-500 text-xs font-semibold uppercase tracking-widest">
-            <Sprout size={14} />
-            <span>Crianza avícola familiar · Amazonas</span>
-          </div>
-
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif text-white leading-[1.12]">
-            Aves de raza, huevos y servicio de{' '}
-            <span className="text-yolk-500 italic">incubación</span>.
-          </h1>
-
-          <p className="text-base sm:text-lg text-sage-100/90 max-w-xl mx-auto leading-relaxed">
-            Criamos Brahma en 5 líneas y otras razas selectas. Venta de huevos y pollos con atención directa y envíos a Amazonas y Lima.
-          </p>
-
-          <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
-            <Link
-              href="/catalogo"
-              className="btn-sheen group min-h-[46px] inline-flex items-center justify-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-7 py-3 rounded-xl font-semibold text-sm shadow-vibrant"
-            >
-              <span>Ver productos y servicios</span>
-              <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
-            </Link>
-            <Link
-              href="/nosotros"
-              className="btn-sheen min-h-[46px] inline-flex items-center justify-center gap-2 border border-white/25 hover:border-yolk-500 hover:bg-white/5 text-white px-7 py-3 rounded-xl font-medium text-sm"
-            >
-              <span>Cómo trabajamos</span>
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* 1. HERO CON FOTO DE FONDO, VELO VERDE Y SEPARADOR ORGÁNICO */}
+      <HeroCarrusel />
 
       {/* 2. PRODUCTOS Y SERVICIOS DESTACADOS */}
       <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto space-y-10">
           <Reveal>
-            <div className="text-center max-w-xl mx-auto space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
-                Catálogo
-              </p>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif text-forest-900">
-                Qué ofrecemos
-              </h2>
-            </div>
+            <SectionHeading eyebrow="Catálogo" title="Qué ofrecemos" watermark />
           </Reveal>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -108,19 +68,14 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 3. CÓMO TRABAJAMOS Y ENVÍOS */}
+      {/* 3. TARJETAS EN FORMA DE HUEVO (CIFRAS REALES) + CÓMO TRABAJAMOS */}
       <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8 bg-white border-y border-stone-200/70">
-        <div className="max-w-6xl mx-auto space-y-10">
+        <div className="max-w-6xl mx-auto space-y-12">
           <Reveal>
-            <div className="text-center max-w-xl mx-auto space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
-                Nuestra granja
-              </p>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif text-forest-900">
-                Cómo trabajamos
-              </h2>
-            </div>
+            <SectionHeading eyebrow="Nuestra granja" title="Cómo trabajamos" watermark />
           </Reveal>
+
+          <EggStats />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {pilares.map((item, idx) => {
@@ -159,7 +114,10 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 4. ARMADOR RÁPIDO DE CONSULTA */}
+      {/* 4. FRANJA FOTOGRÁFICA DE BORDE A BORDE */}
+      <FranjaFotos />
+
+      {/* 5. ARMADOR RÁPIDO DE CONSULTA */}
       <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto">
           <Reveal>
