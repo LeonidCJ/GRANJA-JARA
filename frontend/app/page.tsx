@@ -42,7 +42,7 @@ export default function Home() {
 
       {/* 2. PRODUCTOS Y SERVICIOS DESTACADOS */}
       <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-6xl mx-auto space-y-10">
+        <div className="max-w-7xl mx-auto space-y-10">
           <Reveal>
             <SectionHeading eyebrow="Catálogo" title="Qué" accent="ofrecemos" watermark />
           </Reveal>
@@ -71,7 +71,7 @@ export default function Home() {
 
       {/* 3. TARJETAS EN FORMA DE HUEVO (CIFRAS REALES) + CÓMO TRABAJAMOS */}
       <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8 bg-white border-y border-stone-200/70">
-        <div className="max-w-6xl mx-auto space-y-12">
+        <div className="max-w-7xl mx-auto space-y-12">
           <Reveal>
             <SectionHeading eyebrow="Nuestra granja" title="Cómo" accent="trabajamos" watermark />
           </Reveal>
@@ -87,10 +87,10 @@ export default function Home() {
                     <div className="w-12 h-12 rounded-xl bg-white border border-stone-200 group-hover:bg-yolk-500 group-hover:border-yolk-500 flex items-center justify-center text-forest-900 transition-colors duration-300">
                       <Icon size={22} strokeWidth={1.8} />
                     </div>
-                    <h3 className="text-lg font-serif text-forest-900">
+                    <h3 className="text-lg lg:text-xl font-serif font-bold text-forest-900">
                       {item.title}
                     </h3>
-                    <p className="text-sm text-stone-600 leading-relaxed max-w-xs">
+                    <p className="text-sm lg:text-base text-stone-600 leading-relaxed max-w-sm">
                       {item.desc}
                     </p>
                   </div>
@@ -120,7 +120,7 @@ export default function Home() {
 
       {/* 5. ARMADOR RÁPIDO DE CONSULTA (ancho completo de la grilla max-w-6xl) */}
       <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8 bg-cream-100">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-7xl mx-auto">
           <Reveal>
             <CotizadorRapido />
           </Reveal>

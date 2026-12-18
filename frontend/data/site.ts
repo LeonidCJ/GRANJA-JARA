@@ -2,12 +2,12 @@ export const SITE_CONFIG = {
   nombre: 'Granja Jara',
   eslogan: 'Crianza Familiar Avícola',
   descripcion:
-    'Crianza avícola familiar en Amazonas. Venta de huevos y pollos de raza (Brahma, Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie) y servicio de incubación.',
+    'Crianza avícola familiar en Jumbilla, Bongará, Amazonas. Venta de huevos y pollos de raza (Brahma, Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie) y servicio de incubación.',
   // Reemplazar con el número real de WhatsApp en formato internacional (sin + ni espacios)
   whatsappNumero: '51999999999',
   telefonoMostrar: '+51 999 999 999',
   email: 'contacto@granjajara.com',
-  ubicacion: 'Amazonas, Perú',
+  ubicacion: 'Jumbilla, Bongará, Amazonas, Perú',
   enviosResumen: 'Amazonas (establecimiento y ETSA) · Lima (empresa Framel)',
   envios: [
     {

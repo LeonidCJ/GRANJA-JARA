@@ -38,7 +38,7 @@ export default function HeroCarrusel() {
   }, []);
 
   return (
-    <section className="relative bg-forest-900 pt-28 pb-20 sm:pt-36 sm:pb-28 px-4 sm:px-6 lg:px-8 text-center overflow-hidden">
+    <section className="relative bg-forest-900 pt-28 pb-20 sm:pt-36 sm:pb-28 lg:pt-44 lg:pb-36 px-4 sm:px-6 lg:px-8 text-center overflow-hidden">
       {/* Fotografías de fondo con transición suave */}
       <div aria-hidden="true" className="absolute inset-0">
         {SLIDES.map((slide, idx) => (
@@ -59,18 +59,18 @@ export default function HeroCarrusel() {
       </div>
 
       {/* Contenido centrado */}
-      <div className="max-w-3xl mx-auto space-y-6 relative z-10 animate-slide-up">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-forest-900/60 backdrop-blur-xs border border-yolk-500/35 text-yolk-500 text-xs font-semibold uppercase tracking-widest">
+      <div className="max-w-4xl mx-auto space-y-6 lg:space-y-7 relative z-10 animate-slide-up">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-forest-900/60 backdrop-blur-xs border border-yolk-500/35 text-yolk-500 text-xs sm:text-sm font-semibold uppercase tracking-widest">
           <Sprout size={14} />
-          <span>Crianza avícola familiar · Amazonas</span>
+          <span>Crianza avícola familiar · Jumbilla, Amazonas</span>
         </div>
 
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif text-white leading-[1.12] drop-shadow-xs">
+        <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-serif text-white leading-[1.1] drop-shadow-xs">
           Aves de raza, huevos y servicio de{' '}
           <span className="text-yolk-500 italic">incubación</span>.
         </h1>
 
-        <p className="text-base sm:text-lg text-sage-100 max-w-xl mx-auto leading-relaxed">
+        <p className="text-base sm:text-lg lg:text-xl text-sage-100 max-w-2xl mx-auto leading-relaxed">
           Criamos Brahma en 5 líneas y otras razas selectas. Venta de huevos y pollos con atención directa y envíos a Amazonas y Lima.
         </p>
 

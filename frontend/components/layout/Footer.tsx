@@ -16,7 +16,7 @@ export default function Footer() {
 
   return (
     <footer className="bg-forest-900 text-white pt-14 pb-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-10 text-center">
+      <div className="max-w-7xl mx-auto space-y-10 text-center">
         {/* 1. Marca + Navegación horizontal */}
         <div className="space-y-6">
           <div className="flex flex-col items-center space-y-2.5">
@@ -28,8 +28,8 @@ export default function Footer() {
                 {SITE_CONFIG.nombre}
               </span>
             </Link>
-            <p className="text-sage-200/85 text-sm max-w-md">
-              Crianza avícola familiar en Amazonas · Venta de huevos, pollos de raza y servicio de incubación.
+            <p className="text-sage-200/85 text-sm lg:text-base max-w-xl">
+              Crianza avícola familiar en Jumbilla, Bongará, Amazonas · Venta de huevos, pollos de raza y servicio de incubación.
             </p>
           </div>
 
@@ -47,7 +47,7 @@ export default function Footer() {
         </div>
 
         {/* 2. Tarjetas simétricas de contacto (icono arriba, cero desalineación) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-4xl mx-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-5 max-w-6xl mx-auto">
           <a
             href={whatsappUrl}
             target="_blank"

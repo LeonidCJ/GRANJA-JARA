@@ -14,26 +14,22 @@ export const metadata: Metadata = {
 export default function CatalogoPage() {
   return (
     <div className="min-h-screen bg-cream-100">
-      {/* Encabezado fotográfico centrado con separador orgánico */}
-      <section className="relative bg-forest-900 pt-28 pb-20 sm:pt-32 sm:pb-24 px-4 sm:px-6 lg:px-8 text-center overflow-hidden">
-        <div aria-hidden="true" className="absolute inset-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/hero/hero-granja.jpg"
-            alt=""
-            className="w-full h-full object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-forest-900/88 via-forest-900/78 to-forest-900/94" />
+      {/* Encabezado editorial limpio (sin repetir fotos del catálogo) */}
+      <section className="relative bg-gradient-to-b from-forest-900 via-forest-900 to-[#1f3f29] pt-28 pb-20 sm:pt-32 sm:pb-24 lg:pt-36 lg:pb-28 px-4 sm:px-6 lg:px-8 text-center overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[38rem] h-[20rem] rounded-full bg-yolk-500/10 blur-3xl" />
+          <div className="hidden md:block absolute -left-24 top-1/2 -translate-y-1/2 w-72 h-72 rounded-full border border-yolk-500/12" />
+          <div className="hidden md:block absolute -right-24 top-1/2 -translate-y-1/2 w-72 h-72 rounded-full border border-yolk-500/12" />
         </div>
-        <div className="max-w-2xl mx-auto space-y-3 animate-slide-up relative z-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-900/60 backdrop-blur-xs border border-yolk-500/35 text-yolk-500 text-xs font-semibold uppercase tracking-widest">
-            <ShoppingBag size={13} />
+        <div className="max-w-3xl mx-auto space-y-3.5 animate-slide-up relative z-10">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/8 border border-yolk-500/35 text-yolk-500 text-xs sm:text-sm font-semibold uppercase tracking-widest">
+            <ShoppingBag size={14} />
             <span>Catálogo</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-serif text-white">
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-serif text-white">
             Productos y servicios
           </h1>
-          <p className="text-sm sm:text-base text-sage-100/95 text-balance">
+          <p className="text-sm sm:text-base lg:text-lg text-sage-100/90 text-balance max-w-2xl mx-auto">
             Pollos de 6 razas, huevos fértiles, huevos de consumo y servicio de incubación. Consulta disponibilidad y precios por WhatsApp.
           </p>
         </div>
@@ -41,8 +37,8 @@ export default function CatalogoPage() {
       </section>
 
       {/* Catálogo */}
-      <main className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-6xl mx-auto">
+      <main className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
           <CatalogoGrid productos={PRODUCTOS} />
         </div>
       </main>

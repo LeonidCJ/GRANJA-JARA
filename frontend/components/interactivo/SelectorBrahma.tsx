@@ -14,7 +14,7 @@ export default function SelectorBrahma() {
   );
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 text-center">
+    <div className="w-full max-w-7xl mx-auto space-y-6 text-center">
       {/* Selector de líneas con muestra de color */}
       <div
         role="tablist"
@@ -55,7 +55,7 @@ export default function SelectorBrahma() {
         key={actual.id}
         className="bg-cream-100 rounded-3xl border border-stone-200/90 overflow-hidden shadow-soft grid grid-cols-1 md:grid-cols-12 animate-tab-in"
       >
-        <div className="md:col-span-7 relative aspect-[4/3] md:aspect-auto md:h-[380px] bg-stone-200 overflow-hidden">
+        <div className="md:col-span-7 relative aspect-[4/3] md:aspect-auto md:h-[420px] lg:h-[480px] bg-stone-200 overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={actual.imagen}
@@ -67,15 +67,15 @@ export default function SelectorBrahma() {
           </span>
         </div>
 
-        <div className="md:col-span-5 p-6 sm:p-8 flex flex-col items-center justify-center text-center space-y-5 bg-white">
-          <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
+        <div className="md:col-span-5 p-6 sm:p-10 lg:p-12 flex flex-col items-center justify-center text-center space-y-6 bg-white">
+          <div className="space-y-2">
+            <p className="text-xs sm:text-sm font-semibold uppercase tracking-widest text-yolk-600">
               Raza Brahma
             </p>
-            <h3 className="text-2xl sm:text-3xl font-serif text-forest-900">
+            <h3 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-forest-900">
               {actual.nombre}
             </h3>
-            <p className="text-sm text-stone-600 leading-relaxed max-w-xs mx-auto">
+            <p className="text-sm sm:text-base text-stone-600 leading-relaxed max-w-sm mx-auto">
               {actual.plumaje}
             </p>
           </div>

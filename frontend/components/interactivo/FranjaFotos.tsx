@@ -3,19 +3,19 @@ import { ArrowRight } from 'lucide-react';
 
 const PANELES = [
   {
-    src: '/images/razas/brahma-arminado-negro.jpg',
-    nombre: 'Brahma armiñado negro',
-    pos: 'object-[center_12%]',
-  },
-  {
-    src: '/images/razas/brahma-perdiz-dorado.jpg',
-    nombre: 'Brahma perdiz dorado',
+    src: '/images/razas/brahma-salmon.jpg',
+    nombre: 'Brahma salmón',
     pos: 'object-[center_20%]',
   },
   {
-    src: '/images/razas/plymouth-rock.jpg',
-    nombre: 'Plymouth Rock',
-    pos: 'object-[center_22%]',
+    src: '/images/razas/colombiano-gigante.jpg',
+    nombre: 'Colombiano Gigante',
+    pos: 'object-[center_12%]',
+  },
+  {
+    src: '/images/razas/orpington.jpg',
+    nombre: 'Orpington',
+    pos: 'object-[center_35%]',
   },
   {
     src: '/images/razas/silkie.jpg',
@@ -32,7 +32,7 @@ export default function FranjaFotos() {
           <Link
             key={panel.nombre}
             href="/catalogo"
-            className="group relative aspect-[4/3] sm:aspect-square overflow-hidden bg-forest-900 block"
+            className="group relative aspect-[4/3] sm:aspect-square lg:aspect-auto lg:h-[360px] xl:h-[420px] overflow-hidden bg-forest-900 block"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -43,7 +43,7 @@ export default function FranjaFotos() {
 
             {/* Tarjetita flotante estilo Zoom Caption Reveal */}
             <div className="absolute inset-x-3 bottom-3 sm:inset-x-4 sm:bottom-4 flex justify-center">
-              <div className="w-full max-w-[230px] bg-white/95 backdrop-blur-xs border border-stone-200/80 rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 shadow-lg text-center transition-all duration-300 group-hover:-translate-y-1 group-hover:border-yolk-500">
+              <div className="w-full max-w-[260px] bg-white/95 backdrop-blur-xs border border-stone-200/80 rounded-xl px-4 py-3 shadow-lg text-center transition-all duration-300 group-hover:-translate-y-1 group-hover:border-yolk-500">
                 <span className="block font-serif text-xs sm:text-sm font-bold text-forest-900 leading-tight">
                   {panel.nombre}
                 </span>

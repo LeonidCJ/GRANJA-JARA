@@ -45,15 +45,15 @@ export default function SectionHeading({
   subtitle,
 }: SectionHeadingProps) {
   return (
-    <div className="relative text-center max-w-xl mx-auto space-y-2 py-2">
-      <div className="inline-flex items-center justify-center gap-2.5">
-        <span aria-hidden="true" className="w-6 h-px bg-yolk-500/80 rounded-full" />
-        <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
+    <div className="relative text-center max-w-3xl mx-auto space-y-2.5 py-2">
+      <div className="inline-flex items-center justify-center gap-3">
+        <span aria-hidden="true" className="w-8 h-px bg-yolk-500/80 rounded-full" />
+        <p className="text-xs sm:text-sm font-semibold uppercase tracking-widest text-yolk-600">
           {eyebrow}
         </p>
-        <span aria-hidden="true" className="w-6 h-px bg-yolk-500/80 rounded-full" />
+        <span aria-hidden="true" className="w-8 h-px bg-yolk-500/80 rounded-full" />
       </div>
-      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-forest-900">
+      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-forest-900">
         {title}
         {accent && (
           <>

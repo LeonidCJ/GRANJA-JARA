@@ -47,7 +47,7 @@ export default function Navbar() {
           : 'bg-forest-900 border-b border-white/5'
       }`}
     >
-      <div className="max-w-6xl mx-auto h-16 flex justify-between items-center gap-4">
+      <div className="max-w-7xl mx-auto h-16 lg:h-18 flex justify-between items-center gap-4">
         {/* Logo */}
         <Link
           href="/"

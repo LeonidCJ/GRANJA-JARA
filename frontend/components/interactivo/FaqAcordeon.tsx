@@ -5,6 +5,11 @@ import { ChevronDown } from 'lucide-react';
 
 const PREGUNTAS = [
   {
+    pregunta: '¿Dónde están ubicados exactamente?',
+    respuesta:
+      'Nuestra granja familiar se encuentra en Jumbilla, provincia de Bongará, región Amazonas, Perú. Al coordinar tu visita o retiro por WhatsApp te compartimos la ubicación exacta.',
+  },
+  {
     pregunta: '¿Cómo realizan las entregas y envíos?',
     respuesta:
       'En Amazonas hacemos entregas en el establecimiento y envíos a través de ETSA. Para Lima realizamos los envíos mediante la empresa Framel, siempre previa coordinación por WhatsApp.',
@@ -24,6 +29,11 @@ const PREGUNTAS = [
     respuesta:
       'Sí, nuestras aves reciben sus vacunas preventivas correspondientes y se alimentan con comida especial para aves.',
   },
+  {
+    pregunta: '¿Cómo consulto precios y fotos reales?',
+    respuesta:
+      'Los precios varían según la raza y la cantidad. Escríbenos por WhatsApp y te enviamos la disponibilidad semanal junto con fotos reales actuales de nuestros ejemplares.',
+  },
 ];
 
 export default function FaqAcordeon() {
@@ -34,7 +44,7 @@ export default function FaqAcordeon() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-3">
+    <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
       {PREGUNTAS.map((item, idx) => {
         const isOpen = openIndex === idx;
         return (
