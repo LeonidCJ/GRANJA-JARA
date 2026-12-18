@@ -3,6 +3,8 @@ import { Bird } from 'lucide-react';
 interface SectionHeadingProps {
   eyebrow: string;
   title: string;
+  /** Palabra(s) en cursiva con contraste de peso */
+  accent?: string;
   subtitle?: string;
   watermark?: boolean;
 }
@@ -40,6 +42,7 @@ export function BurstStrokes({ className = '' }: { className?: string }) {
 export default function SectionHeading({
   eyebrow,
   title,
+  accent,
   subtitle,
   watermark = false,
 }: SectionHeadingProps) {
@@ -61,8 +64,14 @@ export default function SectionHeading({
       <p className="relative z-10 text-xs font-semibold uppercase tracking-widest text-yolk-600">
         {eyebrow}
       </p>
-      <h2 className="relative z-10 text-2xl sm:text-3xl lg:text-4xl font-serif text-forest-900">
+      <h2 className="relative z-10 text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-forest-900">
         {title}
+        {accent && (
+          <>
+            {' '}
+            <span className="font-medium italic text-forest-700">{accent}</span>
+          </>
+        )}
       </h2>
       {subtitle && (
         <p className="relative z-10 text-sm sm:text-base text-stone-600 pt-0.5">

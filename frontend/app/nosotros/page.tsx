@@ -7,6 +7,7 @@ import FaqAcordeon from '@/components/interactivo/FaqAcordeon';
 import BannerConsulta from '@/components/ui/BannerConsulta';
 import WaveDivider from '@/components/ui/WaveDivider';
 import SectionHeading, { BurstStrokes } from '@/components/ui/SectionHeading';
+import StampBadge from '@/components/ui/StampBadge';
 
 export const metadata: Metadata = {
   title: 'Nosotros',
@@ -60,6 +61,10 @@ export default function NosotrosPage() {
               <div className="w-full aspect-square rounded-full overflow-hidden shadow-soft border-4 border-yolk-500/70">
                 <FarmHouseEmblem />
               </div>
+              <StampBadge
+                variant="light"
+                className="absolute -bottom-4 -right-4 sm:-bottom-5 sm:-right-5 z-20"
+              />
             </div>
           </Reveal>
 
@@ -80,10 +85,10 @@ export default function NosotrosPage() {
       </section>
 
       {/* Recorrido interactivo de áreas */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-topo-pattern">
         <div className="max-w-6xl mx-auto space-y-8">
           <Reveal>
-            <SectionHeading eyebrow="Recorrido interactivo" title="Conoce nuestras áreas" watermark />
+            <SectionHeading eyebrow="Recorrido interactivo" title="Conoce" accent="nuestras áreas" watermark />
           </Reveal>
 
           <Reveal delay={80}>
@@ -96,14 +101,7 @@ export default function NosotrosPage() {
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-white border-t border-stone-200/70">
         <div className="max-w-6xl mx-auto space-y-8">
           <Reveal>
-            <div className="text-center max-w-xl mx-auto space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
-                Forma de trabajo
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-serif text-forest-900">
-                Lo que priorizamos
-              </h2>
-            </div>
+            <SectionHeading eyebrow="Forma de trabajo" title="Lo que" accent="priorizamos" watermark />
           </Reveal>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -129,7 +127,7 @@ export default function NosotrosPage() {
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-t border-stone-200/70">
         <div className="max-w-6xl mx-auto space-y-8">
           <Reveal>
-            <SectionHeading eyebrow="Dudas comunes" title="Preguntas frecuentes" watermark />
+            <SectionHeading eyebrow="Dudas comunes" title="Preguntas" accent="frecuentes" watermark />
           </Reveal>
 
           <Reveal delay={80}>

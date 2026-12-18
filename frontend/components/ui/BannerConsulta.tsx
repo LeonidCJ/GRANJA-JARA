@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { MessageCircle, Truck, MapPin, Thermometer, ArrowRight } from 'lucide-react';
+import StampBadge from '@/components/ui/StampBadge';
 import { getWhatsAppUrl } from '@/data/site';
 
 interface BannerConsultaProps {
@@ -70,6 +71,12 @@ export default function BannerConsulta({
       <div
         aria-hidden="true"
         className="pointer-events-none hidden sm:block absolute -right-16 top-1/2 -translate-y-1/2 w-56 h-56 rounded-full border border-white/10"
+      />
+
+      {/* Sello circular artesanal en escritorio */}
+      <StampBadge
+        variant="dark"
+        className="hidden md:flex absolute top-6 right-6 z-10 opacity-90"
       />
 
       {/* Contenido centrado */}
