@@ -259,23 +259,39 @@ export default function NosotrosPage() {
           </Reveal>
 
           <Reveal delay={100}>
-            <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4 text-center">
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-sheen min-h-[46px] inline-flex items-center justify-center gap-2 bg-forest-900 hover:bg-forest-800 text-white px-7 py-3 rounded-xl font-semibold text-sm shadow-soft"
-              >
-                <MessageCircle size={16} className="text-yolk-500" aria-hidden="true" />
-                <span>¿Tienes otra pregunta? Escríbenos</span>
-              </a>
-              <Link
-                href="/catalogo"
-                className="group inline-flex items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-yolk-700 transition-colors border-b-2 border-yolk-500 pb-0.5"
-              >
-                <span>Ver catálogo completo</span>
-                <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-1" />
-              </Link>
+            <div className="max-w-6xl mx-auto mt-2 bg-white rounded-3xl border border-stone-200/90 shadow-soft p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6 text-center lg:text-left">
+              <div className="flex flex-col sm:flex-row items-center gap-4">
+                <span className="w-12 h-12 rounded-2xl bg-yolk-500/15 border border-yolk-500/35 text-forest-900 flex items-center justify-center shrink-0">
+                  <MessageCircle size={22} aria-hidden="true" />
+                </span>
+                <div className="space-y-0.5">
+                  <h3 className="font-serif text-xl sm:text-2xl font-bold text-forest-900">
+                    ¿No encontraste tu respuesta?
+                  </h3>
+                  <p className="text-sm text-stone-600">
+                    Consúltanos directamente o revisa las opciones disponibles.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto shrink-0">
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-sheen w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 bg-forest-900 hover:bg-forest-800 text-white px-6 py-3 rounded-xl font-semibold text-sm shadow-xs"
+                >
+                  <MessageCircle size={16} className="text-yolk-500" aria-hidden="true" />
+                  <span>Escríbenos</span>
+                </a>
+                <Link
+                  href="/catalogo"
+                  className="btn-sheen group w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 bg-cream-100 hover:bg-cream-200 border border-stone-300 text-forest-900 px-6 py-3 rounded-xl font-semibold text-sm"
+                >
+                  <span>Ver catálogo</span>
+                  <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </div>
             </div>
           </Reveal>
         </div>
