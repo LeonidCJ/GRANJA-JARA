@@ -1,11 +1,10 @@
-import { Bird } from 'lucide-react';
-
 interface SectionHeadingProps {
   eyebrow: string;
   title: string;
   /** Palabra(s) en cursiva con contraste de peso */
   accent?: string;
   subtitle?: string;
+  /** @deprecated Reservado por compatibilidad; ahora se usa un acento lineal limpio */
   watermark?: boolean;
 }
 
@@ -44,27 +43,17 @@ export default function SectionHeading({
   title,
   accent,
   subtitle,
-  watermark = false,
 }: SectionHeadingProps) {
   return (
-    <div className="relative text-center max-w-xl mx-auto space-y-1.5 py-2">
-      {watermark && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center -z-0"
-        >
-          <Bird
-            size={104}
-            strokeWidth={1}
-            className="text-forest-900/[0.06] -translate-y-1"
-          />
-        </div>
-      )}
-
-      <p className="relative z-10 text-xs font-semibold uppercase tracking-widest text-yolk-600">
-        {eyebrow}
-      </p>
-      <h2 className="relative z-10 text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-forest-900">
+    <div className="relative text-center max-w-xl mx-auto space-y-2 py-2">
+      <div className="inline-flex items-center justify-center gap-2.5">
+        <span aria-hidden="true" className="w-6 h-px bg-yolk-500/80 rounded-full" />
+        <p className="text-xs font-semibold uppercase tracking-widest text-yolk-600">
+          {eyebrow}
+        </p>
+        <span aria-hidden="true" className="w-6 h-px bg-yolk-500/80 rounded-full" />
+      </div>
+      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-forest-900">
         {title}
         {accent && (
           <>
@@ -74,7 +63,7 @@ export default function SectionHeading({
         )}
       </h2>
       {subtitle && (
-        <p className="relative z-10 text-sm sm:text-base text-stone-600 pt-0.5">
+        <p className="text-sm sm:text-base text-stone-600 pt-0.5 text-balance">
           {subtitle}
         </p>
       )}

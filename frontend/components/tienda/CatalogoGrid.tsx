@@ -108,12 +108,12 @@ export default function CatalogoGrid({ productos }: CatalogoGridProps) {
       )}
 
       {/* Nota de transparencia en cápsula limpia */}
-      {showBrahmaShowcase && (
+      {totalCount > 0 && (
         <div className="flex justify-center pt-2">
           <p className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl sm:rounded-full bg-white border border-stone-200/90 shadow-2xs text-xs text-stone-600 text-center max-w-md sm:max-w-3xl text-balance">
             <Camera size={14} className="shrink-0 text-yolk-600" />
             <span>
-              Fotos referenciales de cada raza · Solicita fotos actuales de nuestros ejemplares por WhatsApp.
+              Fotos referenciales de productos y razas · Solicita fotos actuales por WhatsApp.
             </span>
           </p>
         </div>

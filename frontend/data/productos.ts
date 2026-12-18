@@ -114,6 +114,8 @@ export const PRODUCTOS: Producto[] = [
     unidadMedida: 'unidad',
     disponibilidad: 'DISPONIBLE',
     destacado: true,
+    imagen: '/images/productos/huevos-fertiles.jpg',
+    objectPosition: 'object-center',
     icono: 'huevo-fertil',
   },
   {
@@ -143,6 +145,8 @@ export const PRODUCTOS: Producto[] = [
     unidadMedida: 'huevo',
     disponibilidad: 'DISPONIBLE',
     destacado: true,
+    imagen: '/images/productos/servicio-incubacion.jpg',
+    objectPosition: 'object-center',
     icono: 'incubadora',
   },
   {
@@ -225,6 +229,8 @@ export const PRODUCTOS: Producto[] = [
     datoClave: 'Recolección frecuente',
     unidadMedida: 'unidad',
     disponibilidad: 'DISPONIBLE',
+    imagen: '/images/productos/huevos-consumo.jpg',
+    objectPosition: 'object-center',
     icono: 'huevo-consumo',
   },
 ];

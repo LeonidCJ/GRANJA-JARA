@@ -1,43 +1,55 @@
 'use client';
 
 import { useState } from 'react';
-import { Home, Thermometer, Wind, Wheat, Stethoscope, ShieldCheck } from 'lucide-react';
+import { Home, Thermometer, Wind, Wheat, Stethoscope, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 const AREAS = [
   {
     id: 'gallinas',
     tab: 'Área de gallinas',
+    etiqueta: 'Crianza y postura',
     titulo: 'Espacio de crianza y postura',
     descripcion:
-      'Aquí viven nuestras aves de distintas razas. Reciben comida especial formulada para su desarrollo y cuentan con sus vacunas aplicadas.',
+      'Aquí viven nuestras aves de distintas razas en un ambiente propio. Reciben comida especial formulada para su desarrollo y cuentan con sus vacunas aplicadas.',
+    imagen: '/images/hero/hero-granja.jpg',
+    imagenAlt: 'Interior referencial del espacio dedicado a las gallinas',
     icon: Home,
     destacados: [
       { icon: Wheat, texto: 'Comida especial para aves' },
       { icon: Stethoscope, texto: 'Vacunación aplicada' },
+      { icon: CheckCircle2, texto: '6 razas criadas con trato directo' },
     ],
   },
   {
     id: 'incubadora',
     tab: 'Incubadora',
-    titulo: 'Ambiente aparte y servicio de incubación',
+    etiqueta: 'Ambiente aparte',
+    titulo: 'Espacio dedicado a la incubación',
     descripcion:
-      'Contamos con un espacio separado exclusivamente para la incubadora, donde acompañamos el nacimiento de nuestros pollos y también brindamos el servicio de incubación.',
+      'Contamos con un ambiente separado exclusivamente para la incubadora, donde acompañamos el nacimiento de nuestros pollos y también brindamos el servicio de incubación.',
+    imagen: '/images/productos/servicio-incubacion.jpg',
+    imagenAlt: 'Imagen referencial de incubadora con huevos',
     icon: Thermometer,
     destacados: [
-      { icon: ShieldCheck, texto: 'Servicio de incubación' },
+      { icon: ShieldCheck, texto: 'Servicio de incubación disponible' },
       { icon: Stethoscope, texto: 'Vacuna inicial en pollos' },
+      { icon: CheckCircle2, texto: 'Coordinación previa por WhatsApp' },
     ],
   },
   {
     id: 'entorno',
     tab: 'Entorno',
+    etiqueta: 'Amazonas, Perú',
     titulo: 'Pueblo tranquilo en Amazonas',
     descripcion:
-      'Nuestra granja familiar está ubicada en un pueblo de Amazonas con poca contaminación, lejos del ruido urbano, con atención directa.',
+      'Nuestra granja familiar está ubicada en un pueblo de Amazonas con poca contaminación, lejos del ruido urbano y con atención personalizada.',
+    imagen: '/images/hero/hero-amazonas.jpg',
+    imagenAlt: 'Paisaje referencial de un pueblo tranquilo en Amazonas',
     icon: Wind,
     destacados: [
-      { icon: Wind, texto: 'Poca contaminación' },
-      { icon: Home, texto: 'Amazonas · Atención familiar' },
+      { icon: Wind, texto: 'Poca contaminación ambiental' },
+      { icon: Home, texto: 'Proyecto familiar en Amazonas' },
+      { icon: CheckCircle2, texto: 'Retiro local y envíos por ETSA / Framel' },
     ],
   },
 ] as const;
@@ -48,61 +60,83 @@ export default function RecorridoGranja() {
   const MainIcon = activeArea.icon;
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 text-center">
+    <div className="max-w-5xl mx-auto space-y-6 text-center">
       {/* Pestañas interactivas */}
       <div className="inline-flex flex-wrap justify-center bg-white p-1.5 rounded-2xl border border-stone-200 gap-1.5 shadow-xs">
         {AREAS.map((area) => {
           const active = area.id === activeId;
+          const TabIcon = area.icon;
           return (
             <button
               key={area.id}
               type="button"
               onClick={() => setActiveId(area.id)}
-              className={`px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
                 active
                   ? 'bg-forest-900 text-white shadow-sm'
                   : 'text-stone-600 hover:text-forest-900 hover:bg-stone-50'
               }`}
             >
-              {area.tab}
+              <TabIcon size={15} className={active ? 'text-yolk-500' : 'text-stone-400'} />
+              <span>{area.tab}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Tarjeta animada */}
+      {/* Tarjeta fotográfica en 2 columnas */}
       <div
         key={activeArea.id}
-        className="bg-white rounded-3xl border border-stone-200/90 shadow-soft p-6 sm:p-10 space-y-6 animate-tab-in"
+        className="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch animate-tab-in"
       >
-        <div className="w-16 h-16 mx-auto rounded-2xl bg-forest-900 text-yolk-500 flex items-center justify-center shadow-md animate-float-slow">
-          <MainIcon size={30} strokeWidth={1.7} />
+        <div className="lg:col-span-6 relative aspect-[4/3] lg:aspect-auto lg:min-h-[340px] bg-forest-900 overflow-hidden group">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={activeArea.imagen}
+            alt={activeArea.imagenAlt}
+            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-forest-900/55 via-transparent to-transparent" />
+          <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-900/85 backdrop-blur-xs border border-yolk-500/40 text-yolk-500 text-[11px] font-semibold uppercase tracking-wider shadow-sm">
+            <MainIcon size={13} />
+            <span>{activeArea.etiqueta}</span>
+          </span>
         </div>
 
-        <div className="space-y-2 max-w-xl mx-auto">
-          <h3 className="text-xl sm:text-2xl font-serif text-forest-900">
-            {activeArea.titulo}
-          </h3>
-          <p className="text-sm sm:text-base text-stone-600 leading-relaxed">
-            {activeArea.descripcion}
-          </p>
-        </div>
+        <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col items-center justify-center text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-forest-900 text-yolk-500 flex items-center justify-center shadow-md">
+            <MainIcon size={26} strokeWidth={1.7} />
+          </div>
 
-        <div className="flex flex-wrap justify-center gap-3 pt-1">
-          {activeArea.destacados.map((item) => {
-            const ChipIcon = item.icon;
-            return (
-              <span
-                key={item.texto}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-cream-100 border border-stone-200/80 text-xs sm:text-sm font-medium text-forest-900"
-              >
-                <ChipIcon size={15} className="text-yolk-600 shrink-0" />
-                <span>{item.texto}</span>
-              </span>
-            );
-          })}
+          <div className="space-y-2 max-w-md mx-auto">
+            <h3 className="text-xl sm:text-2xl font-serif font-bold text-forest-900">
+              {activeArea.titulo}
+            </h3>
+            <p className="text-sm sm:text-base text-stone-600 leading-relaxed text-balance">
+              {activeArea.descripcion}
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row lg:flex-col items-center gap-2 w-full max-w-xs pt-1">
+            {activeArea.destacados.map((item) => {
+              const ChipIcon = item.icon;
+              return (
+                <span
+                  key={item.texto}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-cream-100 border border-stone-200/80 text-xs sm:text-sm font-medium text-forest-900"
+                >
+                  <ChipIcon size={15} className="text-yolk-600 shrink-0" />
+                  <span>{item.texto}</span>
+                </span>
+              );
+            })}
+          </div>
         </div>
       </div>
+
+      <p className="text-xs text-stone-500">
+        Imágenes referenciales del entorno y tipo de instalaciones.
+      </p>
     </div>
   );
 }
