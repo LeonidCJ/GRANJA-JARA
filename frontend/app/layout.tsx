@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   description: SITE_CONFIG.descripcion,
   keywords: [
     "Granja Jara",
-    "aves de raza",
+    "aves ornamentales",
     "gallinas Brahma",
     "huevos fértiles",
     "servicio de incubación",

@@ -75,7 +75,7 @@ export default function NosotrosPage() {
         eyebrow="Quiénes somos · Jumbilla, Amazonas"
         icon={<Sprout size={14} aria-hidden="true" />}
         title="Nosotros"
-        description={`Un proyecto familiar en ${SITE_CONFIG.ubicacion} dedicado a la crianza de aves de raza, venta de huevos y servicio de incubación.`}
+        description={`Un proyecto familiar en ${SITE_CONFIG.ubicacion} dedicado a la crianza de aves ornamentales, venta de huevos y servicio de incubación.`}
         waveFillClass="fill-white"
       >
         <div className="flex flex-wrap justify-center gap-2.5 pt-2">
@@ -118,7 +118,7 @@ export default function NosotrosPage() {
                   <span className="font-medium italic text-forest-700">Jumbilla, Bongará</span>
                 </h2>
                 <p className="text-base lg:text-lg text-stone-600 leading-relaxed text-balance">
-                  Granja Jara funciona en un pueblo tranquilo de Amazonas con poca contaminación. Criamos aves de raza Brahma (en 5 líneas de color), Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie.
+                  Granja Jara funciona en un pueblo tranquilo de Amazonas con poca contaminación. Criamos aves ornamentales Brahma (en 5 líneas de color), Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie.
                 </p>
                 <p className="text-base lg:text-lg text-stone-600 leading-relaxed text-balance">
                   Contamos con un espacio dedicado para nuestras gallinas y otro ambiente aparte para la incubadora, donde también brindamos el servicio de incubación. Alimentamos a las aves con comida especial y aplicamos sus vacunas correspondientes.

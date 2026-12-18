@@ -87,7 +87,7 @@ export default function HeroCarrusel() {
         </div>
 
         <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-serif text-white leading-[1.1] drop-shadow-xs">
-          Aves de raza, huevos y servicio de{' '}
+          Aves ornamentales, huevos y servicio de{' '}
           <span className="text-yolk-500 italic">incubación</span>.
         </h1>
 
