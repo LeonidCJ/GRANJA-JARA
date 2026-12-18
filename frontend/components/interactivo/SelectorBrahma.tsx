@@ -55,7 +55,7 @@ export default function SelectorBrahma() {
         key={actual.id}
         className="bg-cream-100 rounded-3xl border border-stone-200/90 overflow-hidden shadow-soft grid grid-cols-1 md:grid-cols-12 animate-tab-in"
       >
-        <div className="md:col-span-7 relative aspect-[4/3] md:aspect-auto md:min-h-[340px] bg-stone-200 overflow-hidden">
+        <div className="md:col-span-7 relative aspect-[4/3] md:aspect-auto md:h-[380px] bg-stone-200 overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={actual.imagen}
