@@ -53,7 +53,7 @@ export default function AdminLogin({
           onSuccess(res.session);
         } else if (res.needsEmailConfirmation) {
           setInfo(
-            'Te enviamos un correo de confirmación. Revisa tu bandeja de entrada, confirma el enlace y luego inicia sesión aquí.'
+            'Te enviamos un correo de confirmación. Revisa tu bandeja de entrada (o Spam), confirma el enlace y luego inicia sesión aquí.'
           );
           setMode('login');
         }
@@ -67,29 +67,32 @@ export default function AdminLogin({
 
   return (
     <div className="min-h-screen bg-cream-100 flex flex-col justify-between relative overflow-hidden">
-      {/* Banda curva superior */}
-      <div className="bg-forest-900 pt-10 pb-24 px-4 text-center relative">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-44 rounded-full bg-yolk-500/12 blur-3xl"
-        />
-        <div className="relative z-10 max-w-md mx-auto space-y-3">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-yolk-500 text-forest-900 flex items-center justify-center shadow-vibrant">
-            <Sprout size={32} strokeWidth={2.2} aria-hidden="true" />
+      {/* Contenido principal limpio estilo app */}
+      <main className="flex-1 flex flex-col items-center justify-center px-5 pt-10 pb-8 relative z-20">
+        <div className="w-full max-w-[400px] sm:bg-white sm:rounded-[32px] sm:border sm:border-stone-200/90 sm:shadow-soft sm:p-8 space-y-6">
+          {/* Emblema de marca centrado */}
+          <div className="text-center space-y-2.5">
+            <div className="relative inline-flex items-center justify-center">
+              <span
+                aria-hidden="true"
+                className="absolute -inset-2.5 rounded-full bg-yolk-500/20 blur-md"
+              />
+              <div className="relative w-20 h-20 rounded-3xl bg-forest-900 text-yolk-500 flex items-center justify-center shadow-soft border-4 border-white">
+                <Sprout size={38} strokeWidth={2.2} aria-hidden="true" />
+              </div>
+            </div>
+            <div>
+              <h1 className="font-serif text-3xl font-bold text-forest-900 leading-tight">
+                Granja Jara
+              </h1>
+              <p className="text-xs font-semibold text-stone-500 tracking-wide mt-0.5">
+                Panel Administrativo
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="font-serif text-3xl font-bold text-white">Granja Jara</h1>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-yolk-500 mt-0.5">
-              Panel del Negocio · /admin
-            </p>
-          </div>
-        </div>
-      </div>
 
-      {/* Tarjeta de acceso */}
-      <main className="flex-1 px-4 -mt-14 pb-10 relative z-20 flex items-start justify-center">
-        <div className="w-full max-w-md bg-white rounded-3xl border border-stone-200/90 shadow-soft p-6 sm:p-8 space-y-6">
-          <div className="grid grid-cols-2 bg-cream-100 p-1 rounded-xl border border-stone-200 gap-1">
+          {/* Selector Ingresar / Primera vez */}
+          <div className="grid grid-cols-2 bg-cream-200/80 p-1 rounded-2xl border border-stone-200/80 gap-1">
             <button
               type="button"
               onClick={() => {
@@ -97,7 +100,7 @@ export default function AdminLogin({
                 setError(null);
                 setInfo(null);
               }}
-              className={`py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+              className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 mode === 'login'
                   ? 'bg-forest-900 text-white shadow-2xs'
                   : 'text-stone-600 hover:text-forest-900'
@@ -112,7 +115,7 @@ export default function AdminLogin({
                 setError(null);
                 setInfo(null);
               }}
-              className={`py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+              className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 mode === 'activate'
                   ? 'bg-forest-900 text-white shadow-2xs'
                   : 'text-stone-600 hover:text-forest-900'
@@ -122,103 +125,99 @@ export default function AdminLogin({
             </button>
           </div>
 
-          <div className="text-center space-y-1">
+          <div className="text-center space-y-0.5">
             <h2 className="font-serif text-2xl font-bold text-forest-900">
-              {mode === 'login' ? 'Bienvenido' : 'Activar acceso admin'}
+              {mode === 'login' ? 'Bienvenido' : 'Activar cuenta'}
             </h2>
-            <p className="text-xs sm:text-sm text-stone-600">
+            <p className="text-xs text-stone-500">
               {mode === 'login'
-                ? 'Gestiona pedidos, comprobantes Yape, mensajes y ventas desde celular o PC.'
-                : 'Crea tu contraseña con un correo autorizado como administrador.'}
+                ? 'Ingresa a tu cuenta'
+                : 'Crea tu contraseña con un correo autorizado'}
             </p>
           </div>
 
           {error && (
-            <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
+            <div className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
               <AlertCircle size={15} className="shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
           {info && (
-            <div className="rounded-xl bg-forest-50 border border-forest-200 p-3 text-xs text-forest-900 flex items-start gap-2">
+            <div className="rounded-2xl bg-forest-50 border border-forest-200 p-3 text-xs text-forest-900 flex items-start gap-2">
               <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-forest-800" />
               <span>{info}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor={`${baseId}-email`} className="block text-xs font-semibold text-forest-900">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <div className="relative">
+              <label htmlFor={`${baseId}-email`} className="sr-only">
                 Correo electrónico
               </label>
-              <div className="relative">
-                <Mail
-                  size={16}
-                  aria-hidden="true"
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
-                />
-                <input
-                  id={`${baseId}-email`}
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@correo.com"
-                  className="w-full min-h-[46px] bg-cream-100 border border-stone-200 pl-10 pr-4 py-2.5 rounded-xl text-sm text-stone-800 outline-none focus:border-forest-900 focus:bg-white"
-                />
-              </div>
+              <Mail
+                size={17}
+                aria-hidden="true"
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
+              />
+              <input
+                id={`${baseId}-email`}
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Usuario o correo"
+                className="w-full min-h-[50px] bg-white sm:bg-cream-100 border border-stone-200/90 pl-11 pr-4 py-3 rounded-2xl text-sm text-stone-800 outline-none focus:border-forest-900 focus:bg-white shadow-2xs"
+              />
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor={`${baseId}-pass`} className="block text-xs font-semibold text-forest-900">
-                Contraseña {mode === 'activate' && '(mín. 6 caracteres)'}
+            <div className="relative">
+              <label htmlFor={`${baseId}-pass`} className="sr-only">
+                Contraseña
               </label>
-              <div className="relative">
-                <Lock
-                  size={16}
-                  aria-hidden="true"
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
-                />
-                <input
-                  id={`${baseId}-pass`}
-                  type={showPass ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full min-h-[46px] bg-cream-100 border border-stone-200 pl-10 pr-11 py-2.5 rounded-xl text-sm text-stone-800 outline-none focus:border-forest-900 focus:bg-white"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPass((p) => !p)}
-                  aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg text-stone-500 hover:text-forest-900 flex items-center justify-center cursor-pointer"
-                >
-                  {showPass ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
-              </div>
+              <Lock
+                size={17}
+                aria-hidden="true"
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
+              />
+              <input
+                id={`${baseId}-pass`}
+                type={showPass ? 'text' : 'password'}
+                required
+                minLength={6}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={mode === 'login' ? 'Contraseña' : 'Nueva contraseña (mín. 6)'}
+                className="w-full min-h-[50px] bg-white sm:bg-cream-100 border border-stone-200/90 pl-11 pr-12 py-3 rounded-2xl text-sm text-stone-800 outline-none focus:border-forest-900 focus:bg-white shadow-2xs"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPass((p) => !p)}
+                aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl text-stone-500 hover:text-forest-900 flex items-center justify-center cursor-pointer"
+              >
+                {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="btn-sheen w-full min-h-[48px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-soft"
+              className="btn-sheen w-full min-h-[52px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-2xl font-bold text-base flex items-center justify-center gap-2 cursor-pointer shadow-soft mt-1"
             >
               {mode === 'login' ? (
-                <LogIn size={17} className="text-yolk-500" />
+                <LogIn size={18} className="text-yolk-500" />
               ) : (
-                <UserPlus size={17} className="text-yolk-500" />
+                <UserPlus size={18} className="text-yolk-500" />
               )}
               <span>
                 {loading
                   ? 'Verificando...'
                   : mode === 'login'
-                  ? 'Ingresar al panel'
-                  : 'Crear contraseña de acceso'}
+                  ? 'Ingresar'
+                  : 'Crear contraseña'}
               </span>
             </button>
           </form>
@@ -227,14 +226,14 @@ export default function AdminLogin({
             <button
               type="button"
               onClick={onInstallPwa}
-              className="w-full min-h-[42px] bg-forest-50 hover:bg-forest-100 border border-forest-200 text-forest-900 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              className="w-full min-h-[42px] bg-forest-50 hover:bg-forest-100 border border-forest-200 text-forest-900 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
               <Smartphone size={15} />
-              <span>Instalar app en tu celular o PC (PWA)</span>
+              <span>Instalar app en tu celular o PC</span>
             </button>
           )}
 
-          <div className="pt-2 border-t border-stone-100 text-center">
+          <div className="pt-1 text-center">
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-forest-900 transition-colors"
@@ -245,6 +244,35 @@ export default function AdminLogin({
           </div>
         </div>
       </main>
+
+      {/* Pie curvo campestre inspirado en el diseño de referencia */}
+      <footer className="relative w-full mt-auto select-none">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 150"
+          preserveAspectRatio="none"
+          className="w-full h-24 sm:h-28 block"
+        >
+          {/* Colina suave de fondo */}
+          <path
+            d="M0,90 C280,25 560,120 920,65 C1150,30 1320,55 1440,80 L1440,150 L0,150 Z"
+            fill="#d9e8dc"
+          />
+          {/* Colina principal verde bosque */}
+          <path
+            d="M0,105 C360,55 720,125 1100,82 C1260,64 1360,72 1440,86 L1440,150 L0,150 Z"
+            fill="#264d32"
+          />
+        </svg>
+        <div className="bg-forest-900 pb-6 pt-1 text-center px-4">
+          <p className="text-sm font-medium text-white/95 tracking-wide">
+            Tu negocio, en tus manos
+          </p>
+          <p className="text-[11px] text-yolk-500/90 mt-0.5">
+            Granja Jara · Jumbilla, Amazonas
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }

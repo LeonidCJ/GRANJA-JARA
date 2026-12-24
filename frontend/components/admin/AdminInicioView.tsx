@@ -1,16 +1,14 @@
 'use client';
 
 import {
-  ShoppingBag,
-  Wallet,
-  TrendingUp,
-  AlertTriangle,
+  ShoppingCart,
+  CreditCard,
+  BarChart2,
+  Package,
   MessageSquare,
   ChevronRight,
-  Truck,
 } from 'lucide-react';
 import {
-  DELIVERY_LABELS,
   formatPEN,
   formatRelativeTime,
   type DbProduct,
@@ -22,7 +20,11 @@ interface AdminInicioViewProps {
   orders: OrderRecord[];
   products: DbProduct[];
   ledger: LedgerEntryRecord[];
-  onNavigateTab: (tab: 'pedidos' | 'pagos' | 'catalogo' | 'finanzas', orderId?: string) => void;
+  onNavigateTab: (
+    tab: 'pedidos' | 'pagos' | 'catalogo' | 'finanzas',
+    orderId?: string,
+    mode?: 'pedidos' | 'mensajes'
+  ) => void;
 }
 
 export default function AdminInicioView({
@@ -35,11 +37,6 @@ export default function AdminInicioView({
   const pendingPaymentsCount = orders.filter(
     (o) => o.payment_status === 'pending' && Boolean(o.voucher_path)
   ).length;
-  const unreadMessagesCount = orders.reduce(
-    (sum, o) =>
-      sum + (o.order_messages ?? []).filter((m) => m.sender === 'client' && !m.read_by_admin).length,
-    0
-  );
   const lowStockProducts = products.filter(
     (p) => p.disponibilidad === 'AGOTADO' || p.stock_cantidad <= 5
   );
@@ -49,194 +46,294 @@ export default function AdminInicioView({
     .filter((e) => e.entry_type === 'venta' && e.entry_date === todayIso)
     .reduce((sum, e) => sum + Number(e.amount), 0);
 
+  const todaySalesCount = ledger.filter(
+    (e) => e.entry_type === 'venta' && e.entry_date === todayIso
+  ).length;
+
   const todayLabel = new Date().toLocaleDateString('es-PE', {
-    weekday: 'long',
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   });
 
-  // Actividad reciente combinada
-  const recentOrders = orders.slice(0, 6);
+  // Hilos con mensajes de clientes (tarjeta estilo "Mensajes" del mockup)
+  const ordersWithMessages = orders
+    .filter((o) => (o.order_messages?.length ?? 0) > 0)
+    .slice(0, 4);
+  const unreadMessagesCount = orders.filter((o) =>
+    (o.order_messages ?? []).some((m) => m.sender === 'client' && !m.read_by_admin)
+  ).length;
+
+  const recentOrders = orders.slice(0, 5);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-forest-900">
-            Resumen del negocio
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-500 capitalize">{todayLabel}</p>
-        </div>
-        {unreadMessagesCount > 0 && (
-          <button
-            type="button"
-            onClick={() => onNavigateTab('pedidos')}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-yolk-500/20 border border-yolk-500/60 text-forest-900 text-xs font-bold cursor-pointer hover:bg-yolk-500/30 transition-colors"
-          >
-            <MessageSquare size={14} className="text-yolk-700" />
-            <span>
-              {unreadMessagesCount}{' '}
-              {unreadMessagesCount === 1 ? 'mensaje sin leer' : 'mensajes sin leer'}
-            </span>
-          </button>
-        )}
+    <div className="space-y-5">
+      {/* Encabezado estilo Resumen del Negocio */}
+      <div>
+        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-forest-900 leading-tight">
+          Resumen del Negocio
+        </h1>
+        <p className="text-xs sm:text-sm text-stone-500 mt-0.5">Hoy, {todayLabel}</p>
       </div>
 
-      {/* 4 tarjetas KPI (2x2 en móvil, 4 en PC) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+      {/* 4 tarjetas KPI (2x2 exacto en móvil, 4 en PC) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {/* Pedidos nuevos */}
         <button
           type="button"
           onClick={() => onNavigateTab('pedidos')}
-          className="bg-white rounded-2xl border border-stone-200/90 hover:border-forest-300 shadow-2xs p-4 sm:p-5 text-left flex items-center gap-3.5 transition-colors cursor-pointer"
+          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-forest-400 shadow-2xs p-4 text-left space-y-2.5 transition-all cursor-pointer"
         >
-          <span className="w-11 h-11 rounded-xl bg-forest-50 text-forest-900 flex items-center justify-center shrink-0">
-            <ShoppingBag size={20} />
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs text-stone-500 font-medium truncate">Pedidos nuevos</p>
-            <p className="font-serif text-2xl sm:text-3xl font-bold text-forest-900 tabular-nums">
-              {newOrdersCount}
+          <div className="flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-xl bg-forest-50 text-forest-900 flex items-center justify-center shrink-0">
+              <ShoppingCart size={18} />
+            </span>
+            <p className="text-xs font-semibold text-stone-600 leading-tight">
+              Pedidos nuevos
             </p>
+          </div>
+          <div className="flex items-center gap-2 pl-0.5">
+            <span className="font-serif text-3xl font-bold text-forest-900 tabular-nums leading-none">
+              {newOrdersCount}
+            </span>
+            {newOrdersCount > 0 && (
+              <span className="w-2.5 h-2.5 rounded-full bg-red-500 shrink-0" />
+            )}
           </div>
         </button>
 
+        {/* Pagos pendientes */}
         <button
           type="button"
           onClick={() => onNavigateTab('pagos')}
-          className="bg-white rounded-2xl border border-stone-200/90 hover:border-yolk-500 shadow-2xs p-4 sm:p-5 text-left flex items-center gap-3.5 transition-colors cursor-pointer"
+          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-yolk-500 shadow-2xs p-4 text-left space-y-2.5 transition-all cursor-pointer"
         >
-          <span className="w-11 h-11 rounded-xl bg-yolk-500/20 text-yolk-700 flex items-center justify-center shrink-0">
-            <Wallet size={20} />
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs text-stone-500 font-medium truncate">Por validar</p>
-            <p className="font-serif text-2xl sm:text-3xl font-bold text-yolk-700 tabular-nums">
-              {pendingPaymentsCount}
+          <div className="flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
+              <CreditCard size={18} />
+            </span>
+            <p className="text-xs font-semibold text-stone-600 leading-tight">
+              Pagos pendientes
             </p>
+          </div>
+          <div className="flex items-center gap-2 pl-0.5">
+            <span className="font-serif text-3xl font-bold text-forest-900 tabular-nums leading-none">
+              {pendingPaymentsCount}
+            </span>
+            {pendingPaymentsCount > 0 && (
+              <span className="w-2.5 h-2.5 rounded-full bg-red-500 shrink-0" />
+            )}
           </div>
         </button>
 
+        {/* Ventas hoy */}
         <button
           type="button"
           onClick={() => onNavigateTab('finanzas')}
-          className="bg-white rounded-2xl border border-stone-200/90 hover:border-forest-300 shadow-2xs p-4 sm:p-5 text-left flex items-center gap-3.5 transition-colors cursor-pointer"
+          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-forest-400 shadow-2xs p-4 text-left space-y-2 transition-all cursor-pointer"
         >
-          <span className="w-11 h-11 rounded-xl bg-forest-50 text-forest-800 flex items-center justify-center shrink-0">
-            <TrendingUp size={20} />
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs text-stone-500 font-medium truncate">Ventas hoy</p>
-            <p className="font-serif text-xl sm:text-2xl font-bold text-forest-900 tabular-nums truncate">
+          <div className="flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-xl bg-forest-50 text-forest-800 flex items-center justify-center shrink-0">
+              <BarChart2 size={18} />
+            </span>
+            <p className="text-xs font-semibold text-stone-600 leading-tight">Ventas hoy</p>
+          </div>
+          <div className="pl-0.5">
+            <p className="font-serif text-2xl sm:text-[26px] font-bold text-forest-900 tabular-nums leading-tight truncate">
               {formatPEN(salesToday)}
+            </p>
+            <p className="text-[11px] font-bold text-forest-700 mt-0.5">
+              {todaySalesCount > 0
+                ? `${todaySalesCount} ${todaySalesCount === 1 ? 'venta' : 'ventas'} hoy`
+                : 'Sin ventas hoy'}
             </p>
           </div>
         </button>
 
+        {/* Stock bajo */}
         <button
           type="button"
           onClick={() => onNavigateTab('catalogo')}
-          className="bg-white rounded-2xl border border-stone-200/90 hover:border-amber-400 shadow-2xs p-4 sm:p-5 text-left flex items-center gap-3.5 transition-colors cursor-pointer"
+          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-amber-400 shadow-2xs p-4 text-left space-y-2.5 transition-all cursor-pointer"
         >
-          <span className="w-11 h-11 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center shrink-0">
-            <AlertTriangle size={20} />
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs text-stone-500 font-medium truncate">Stock bajo</p>
-            <p className="font-serif text-xl sm:text-2xl font-bold text-amber-800 tabular-nums">
-              {lowStockProducts.length}{' '}
-              <span className="text-xs font-sans font-semibold">
-                {lowStockProducts.length === 1 ? 'ítem' : 'ítems'}
-              </span>
-            </p>
+          <div className="flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-xl bg-yolk-500/20 text-yolk-700 flex items-center justify-center shrink-0">
+              <Package size={18} />
+            </span>
+            <p className="text-xs font-semibold text-stone-600 leading-tight">Stock bajo</p>
           </div>
+          <p className="pl-0.5 text-sm font-bold text-amber-800">
+            <span className="font-serif text-2xl font-bold tabular-nums mr-1">
+              {lowStockProducts.length}
+            </span>
+            {lowStockProducts.length === 1 ? 'producto' : 'productos'}
+          </p>
         </button>
       </div>
 
-      {/* Actividad reciente */}
-      <div className="bg-forest-50/70 rounded-3xl border border-forest-100 p-4 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-serif text-lg sm:text-xl font-bold text-forest-900">
-            Actividad reciente
-          </h2>
-          <button
-            type="button"
-            onClick={() => onNavigateTab('pedidos')}
-            className="text-xs font-bold text-forest-900 hover:text-yolk-700 inline-flex items-center gap-0.5 cursor-pointer"
-          >
-            <span>Ver bandeja</span>
-            <ChevronRight size={14} />
-          </button>
-        </div>
-
-        {recentOrders.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-stone-200/80 p-8 text-center space-y-2">
-            <p className="font-serif text-lg font-bold text-forest-900">
-              Aún no hay pedidos registrados
-            </p>
-            <p className="text-xs sm:text-sm text-stone-600 max-w-md mx-auto">
-              Cuando un cliente haga un pedido desde el carrito de la web o suba un comprobante de Yape, aparecerá aquí automáticamente.
-            </p>
+      {/* En PC: 2 columnas (Actividad reciente + Mensajes recientes). En móvil: apilado */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Tarjeta suave verde "Actividad reciente" (idéntica al mockup) */}
+        <section className="lg:col-span-7 bg-forest-50/90 rounded-[26px] border border-forest-100 p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="font-serif text-lg font-bold text-forest-900">
+              Actividad reciente
+            </h2>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('pedidos')}
+              className="text-xs font-bold text-forest-800 hover:text-forest-900 inline-flex items-center gap-0.5 cursor-pointer"
+            >
+              <span>Ver todo</span>
+              <ChevronRight size={14} />
+            </button>
           </div>
-        ) : (
-          <div className="space-y-2.5">
-            {recentOrders.map((order) => {
-              const unread = (order.order_messages ?? []).some(
-                (m) => m.sender === 'client' && !m.read_by_admin
-              );
-              const needsVoucherCheck =
-                order.payment_status === 'pending' && Boolean(order.voucher_path);
 
-              return (
-                <button
-                  key={order.id}
-                  type="button"
-                  onClick={() =>
-                    onNavigateTab(needsVoucherCheck ? 'pagos' : 'pedidos', order.id)
-                  }
-                  className="w-full bg-white hover:border-forest-400 rounded-2xl border border-stone-200/90 p-3.5 sm:p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                        needsVoucherCheck
-                          ? 'bg-yolk-500/25 text-yolk-700'
-                          : unread
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-forest-50 text-forest-900'
-                      }`}
-                    >
-                      {needsVoucherCheck ? (
-                        <Wallet size={18} />
-                      ) : unread ? (
-                        <MessageSquare size={18} />
-                      ) : (
-                        <Truck size={18} />
-                      )}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-forest-900 truncate">
-                        {needsVoucherCheck
-                          ? `Comprobante ${order.payment_method} por validar`
-                          : unread
-                          ? `Mensaje de ${order.client_name}`
-                          : `Pedido #${order.code} · ${DELIVERY_LABELS[order.delivery_method].short}`}
-                      </p>
-                      <p className="text-xs text-stone-500 truncate">
-                        #{order.code} · {order.client_name} · {formatPEN(order.total_amount)}
-                      </p>
+          {recentOrders.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-stone-200/70 p-7 text-center space-y-1.5">
+              <p className="font-serif text-base font-bold text-forest-900">
+                Sin actividad todavía
+              </p>
+              <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                Cuando ingrese un pedido desde la web, un pago Yape o un mensaje de cliente, aparecerá aquí al instante.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {recentOrders.map((order) => {
+                const hasUnread = (order.order_messages ?? []).some(
+                  (m) => m.sender === 'client' && !m.read_by_admin
+                );
+                const needsVoucher =
+                  order.payment_status === 'pending' && Boolean(order.voucher_path);
+
+                const rowIcon = needsVoucher ? (
+                  <CreditCard size={17} />
+                ) : hasUnread ? (
+                  <MessageSquare size={17} />
+                ) : (
+                  <ShoppingCart size={17} />
+                );
+
+                const rowColor = needsVoucher
+                  ? 'bg-sky-50 text-sky-700'
+                  : hasUnread
+                  ? 'bg-yolk-500/20 text-yolk-700'
+                  : 'bg-forest-50 text-forest-800';
+
+                const rowTitle = needsVoucher
+                  ? `Pago recibido (${order.payment_method})`
+                  : hasUnread
+                  ? 'Mensaje de cliente'
+                  : `Nuevo pedido #${order.code}`;
+
+                return (
+                  <button
+                    key={order.id}
+                    type="button"
+                    onClick={() =>
+                      onNavigateTab(
+                        needsVoucher ? 'pagos' : 'pedidos',
+                        order.id,
+                        hasUnread ? 'mensajes' : 'pedidos'
+                      )
+                    }
+                    className="w-full bg-white hover:border-forest-300 rounded-2xl border border-stone-200/70 px-3.5 py-3 flex items-center justify-between gap-3 text-left shadow-2xs transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${rowColor}`}
+                      >
+                        {rowIcon}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-forest-900 truncate">
+                          {rowTitle}
+                        </p>
+                        <p className="text-xs text-stone-500 truncate">
+                          {order.client_name} · {formatPEN(order.total_amount)}
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                    <div className="flex items-center gap-1 text-xs text-stone-400 shrink-0">
+                      <span>{formatRelativeTime(order.created_at)}</span>
+                      <ChevronRight size={15} />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
-                  <div className="flex items-center gap-1.5 text-xs text-stone-400 shrink-0">
-                    <span>{formatRelativeTime(order.created_at)}</span>
-                    <ChevronRight size={15} />
-                  </div>
-                </button>
-              );
-            })}
+        {/* Tarjeta "Mensajes" estilo bandeja WhatsApp del mockup */}
+        <section className="lg:col-span-5 bg-white rounded-[26px] border border-stone-200/90 shadow-2xs overflow-hidden">
+          <div className="bg-forest-900 text-white px-5 py-3.5 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <MessageSquare size={17} className="text-yolk-500" />
+              <h2 className="font-serif text-base font-bold">Mensajes</h2>
+            </div>
+            <div className="flex items-center gap-2">
+              {unreadMessagesCount > 0 && (
+                <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold flex items-center justify-center">
+                  {unreadMessagesCount}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => onNavigateTab('pedidos', undefined, 'mensajes')}
+                className="text-xs font-semibold text-yolk-500 hover:underline cursor-pointer"
+              >
+                Abrir
+              </button>
+            </div>
           </div>
-        )}
+
+          {ordersWithMessages.length === 0 ? (
+            <div className="p-6 text-center text-xs text-stone-500">
+              Aún no hay mensajes de clientes en tus pedidos.
+            </div>
+          ) : (
+            <div className="divide-y divide-stone-100">
+              {ordersWithMessages.map((order) => {
+                const msgs = order.order_messages ?? [];
+                const last = msgs[msgs.length - 1];
+                const unread = msgs.some((m) => m.sender === 'client' && !m.read_by_admin);
+                const initial = (order.client_name.trim()[0] || 'C').toUpperCase();
+
+                return (
+                  <button
+                    key={order.id}
+                    type="button"
+                    onClick={() => onNavigateTab('pedidos', order.id, 'mensajes')}
+                    className="w-full px-4 py-3.5 hover:bg-cream-100/70 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-10 h-10 rounded-full bg-forest-100 text-forest-900 font-bold text-sm flex items-center justify-center shrink-0">
+                        {initial}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-forest-900 truncate">
+                          {order.client_name}
+                        </p>
+                        <p className="text-xs text-stone-500 truncate">
+                          {last?.sender === 'admin' ? 'Tú: ' : ''}
+                          {last?.body ?? `Pedido #${order.code}`}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span className="text-[11px] text-stone-400">
+                        {last ? formatRelativeTime(last.created_at) : ''}
+                      </span>
+                      {unread && <span className="w-2.5 h-2.5 rounded-full bg-red-500" />}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

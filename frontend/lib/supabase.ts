@@ -100,6 +100,24 @@ export function saveStoredSession(session: AuthSession | null): void {
   window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
 }
 
+function translateAuthError(raw: string | undefined, fallback: string): string {
+  if (!raw) return fallback;
+  const lower = raw.toLowerCase();
+  if (lower.includes('email not confirmed')) {
+    return 'Tu correo aún no está confirmado. Abre el enlace de confirmación que Supabase envió a tu bandeja (revisa también Spam) y vuelve a intentar.';
+  }
+  if (lower.includes('invalid login credentials')) {
+    return 'Correo o contraseña incorrectos.';
+  }
+  if (lower.includes('user already registered')) {
+    return 'Este correo ya fue registrado. Usa la pestaña "Ingresar".';
+  }
+  if (lower.includes('rate limit')) {
+    return 'Demasiados intentos en poco tiempo. Espera un minuto y vuelve a intentar.';
+  }
+  return raw;
+}
+
 export async function signInWithPassword(email: string, password: string): Promise<AuthSession> {
   const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
     method: 'POST',
@@ -121,7 +139,7 @@ export async function signInWithPassword(email: string, password: string): Promi
 
   if (!res.ok || !data.access_token || !data.user?.email) {
     throw new Error(
-      data.error_description || data.msg || 'Correo o contraseña incorrectos.'
+      translateAuthError(data.error_description || data.msg, 'Correo o contraseña incorrectos.')
     );
   }
 
@@ -165,7 +183,9 @@ export async function signUpAdminAccount(
   };
 
   if (!res.ok) {
-    throw new Error(data.error_description || data.msg || 'No se pudo registrar la cuenta.');
+    throw new Error(
+      translateAuthError(data.error_description || data.msg, 'No se pudo registrar la cuenta.')
+    );
   }
 
   if (data.access_token && data.user?.email) {

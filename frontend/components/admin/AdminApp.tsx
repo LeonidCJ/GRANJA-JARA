@@ -14,6 +14,8 @@ import {
   ExternalLink,
   Smartphone,
   Bell,
+  Menu,
+  X,
 } from 'lucide-react';
 import AdminLogin from '@/components/admin/AdminLogin';
 import AdminInicioView from '@/components/admin/AdminInicioView';
@@ -49,13 +51,14 @@ interface BeforeInstallPromptEvent extends Event {
 const NAV_ITEMS: Array<{
   id: AdminTab;
   label: string;
+  headerTitle: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
 }> = [
-  { id: 'inicio', label: 'Inicio', icon: Home },
-  { id: 'pedidos', label: 'Pedidos', icon: ShoppingCart },
-  { id: 'pagos', label: 'Pagos', icon: Wallet },
-  { id: 'catalogo', label: 'Catálogo', icon: Package },
-  { id: 'finanzas', label: 'Finanzas', icon: BarChart3 },
+  { id: 'inicio', label: 'Inicio', headerTitle: 'Granja Jara', icon: Home },
+  { id: 'pedidos', label: 'Pedidos', headerTitle: 'Pedidos', icon: ShoppingCart },
+  { id: 'pagos', label: 'Pagos', headerTitle: 'Validación de Pagos', icon: Wallet },
+  { id: 'catalogo', label: 'Catálogo', headerTitle: 'Catálogo', icon: Package },
+  { id: 'finanzas', label: 'Finanzas', headerTitle: 'Finanzas', icon: BarChart3 },
 ];
 
 export default function AdminApp() {
@@ -63,6 +66,8 @@ export default function AdminApp() {
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [activeTab, setActiveTab] = useState<AdminTab>('inicio');
   const [focusedOrderId, setFocusedOrderId] = useState<string | null>(null);
+  const [pedidosInitialMode, setPedidosInitialMode] = useState<'pedidos' | 'mensajes'>('pedidos');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [products, setProducts] = useState<DbProduct[]>([]);
@@ -72,7 +77,6 @@ export default function AdminApp() {
 
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
-  // Captura evento de instalación PWA (Android Chrome / Desktop Chrome / Edge)
   useEffect(() => {
     const handler = (e: Event) => {
       e.preventDefault();
@@ -88,7 +92,6 @@ export default function AdminApp() {
     setInstallPrompt(null);
   };
 
-  // Validar sesión guardada al montar
   useEffect(() => {
     let mounted = true;
     const bootstrapAuth = async () => {
@@ -123,26 +126,29 @@ export default function AdminApp() {
     };
   }, []);
 
-  const refreshAll = useCallback(async (showSpinner = true) => {
-    if (!session) return;
-    if (showSpinner) setRefreshing(true);
-    try {
-      const [ord, prods, led, cfg] = await Promise.all([
-        adminFetchOrders(),
-        fetchProducts(),
-        adminFetchLedger(),
-        fetchBusinessSettings(),
-      ]);
-      setOrders(ord);
-      setProducts(prods);
-      setLedger(led);
-      setSettings(cfg);
-    } catch {
-      // Si falla por sesión expirada, el usuario podrá reintentar o cerrar sesión
-    } finally {
-      if (showSpinner) setRefreshing(false);
-    }
-  }, [session]);
+  const refreshAll = useCallback(
+    async (showSpinner = true) => {
+      if (!session) return;
+      if (showSpinner) setRefreshing(true);
+      try {
+        const [ord, prods, led, cfg] = await Promise.all([
+          adminFetchOrders(),
+          fetchProducts(),
+          adminFetchLedger(),
+          fetchBusinessSettings(),
+        ]);
+        setOrders(ord);
+        setProducts(prods);
+        setLedger(led);
+        setSettings(cfg);
+      } catch {
+        // Silencioso en auto-refresh
+      } finally {
+        if (showSpinner) setRefreshing(false);
+      }
+    },
+    [session]
+  );
 
   useEffect(() => {
     if (!session) return;
@@ -168,16 +174,17 @@ export default function AdminApp() {
     setSession(null);
     setOrders([]);
     setLedger([]);
+    setMobileMenuOpen(false);
   };
 
   if (checkingAuth) {
     return (
       <div className="min-h-screen bg-forest-900 flex flex-col items-center justify-center gap-3 text-white">
-        <span className="w-14 h-14 rounded-2xl bg-yolk-500 text-forest-900 flex items-center justify-center">
-          <Sprout size={28} strokeWidth={2.2} />
+        <span className="w-16 h-16 rounded-2xl bg-yolk-500 text-forest-900 flex items-center justify-center shadow-vibrant">
+          <Sprout size={30} strokeWidth={2.2} />
         </span>
         <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
-          Verificando acceso...
+          Cargando panel...
         </p>
       </div>
     );
@@ -203,10 +210,18 @@ export default function AdminApp() {
   ).length;
   const totalAlerts = pendingPaymentsCount + unreadInboxCount;
 
-  const openTab = (tab: AdminTab, orderId?: string) => {
+  const openTab = (
+    tab: AdminTab,
+    orderId?: string,
+    mode: 'pedidos' | 'mensajes' = 'pedidos'
+  ) => {
     setActiveTab(tab);
     setFocusedOrderId(orderId ?? null);
+    setPedidosInitialMode(mode);
+    setMobileMenuOpen(false);
   };
+
+  const currentNav = NAV_ITEMS.find((n) => n.id === activeTab) ?? NAV_ITEMS[0];
 
   return (
     <div className="min-h-screen bg-cream-100 text-earth-900 flex flex-col lg:flex-row">
@@ -215,14 +230,14 @@ export default function AdminApp() {
       ======================================================= */}
       <aside className="hidden lg:flex lg:w-64 xl:w-72 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-forest-900 text-white border-r border-white/10">
         <div className="px-6 py-6 border-b border-white/12 flex items-center gap-3">
-          <span className="w-11 h-11 rounded-xl bg-yolk-500 text-forest-900 flex items-center justify-center shrink-0">
-            <Sprout size={22} strokeWidth={2.2} />
+          <span className="w-11 h-11 rounded-2xl bg-yolk-500 text-forest-900 flex items-center justify-center shrink-0 shadow-xs">
+            <Sprout size={22} strokeWidth={2.3} />
           </span>
           <div className="min-w-0">
             <p className="font-serif text-xl font-bold leading-tight truncate">Granja Jara</p>
             <p className="text-[11px] font-semibold text-yolk-500 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-[#25D366]" />
-              <span>En vivo · Panel PC</span>
+              <span>Panel Administrativo</span>
             </p>
           </div>
         </div>
@@ -243,7 +258,7 @@ export default function AdminApp() {
                 key={item.id}
                 type="button"
                 onClick={() => openTab(item.id)}
-                className={`w-full min-h-[46px] px-4 py-2.5 rounded-xl flex items-center justify-between gap-3 text-sm font-semibold transition-colors cursor-pointer ${
+                className={`w-full min-h-[46px] px-4 py-2.5 rounded-2xl flex items-center justify-between gap-3 text-sm font-semibold transition-all cursor-pointer ${
                   active
                     ? 'bg-yolk-500 text-forest-900 shadow-xs'
                     : 'text-sage-100 hover:bg-white/10 hover:text-white'
@@ -256,7 +271,7 @@ export default function AdminApp() {
                 {badge > 0 && (
                   <span
                     className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums ${
-                      active ? 'bg-forest-900 text-yolk-500' : 'bg-yolk-500 text-forest-900'
+                      active ? 'bg-forest-900 text-yolk-500' : 'bg-red-500 text-white'
                     }`}
                   >
                     {badge}
@@ -302,83 +317,193 @@ export default function AdminApp() {
       </aside>
 
       {/* =======================================================
-          CABECERA CURVA MÓVIL (< lg)
+          CABECERA CURVA MÓVIL (< lg) — estilo mockup nativo
       ======================================================= */}
-      <header className="lg:hidden sticky top-0 z-30 bg-forest-900 text-white px-4 py-3.5 rounded-b-3xl shadow-md flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-10 h-10 rounded-xl bg-yolk-500 text-forest-900 flex items-center justify-center shrink-0">
-            <Sprout size={20} strokeWidth={2.2} />
-          </span>
-          <div className="min-w-0">
-            <p className="font-serif text-lg font-bold leading-tight truncate">Granja Jara</p>
-            <p className="text-[11px] text-yolk-500 font-semibold flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#25D366]" />
-              <span>En vivo · /admin</span>
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
+      <header className="lg:hidden sticky top-0 z-30 bg-forest-900 text-white px-4 pt-3.5 pb-4 rounded-b-[26px] shadow-md">
+        <div className="flex items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => openTab(pendingPaymentsCount > 0 ? 'pagos' : 'pedidos')}
-            aria-label={`Notificaciones (${totalAlerts})`}
-            className="relative w-10 h-10 rounded-full bg-white/10 flex items-center justify-center cursor-pointer"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Abrir menú"
+            className="w-10 h-10 rounded-full hover:bg-white/10 flex items-center justify-center cursor-pointer"
           >
-            <Bell size={18} />
-            {totalAlerts > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold flex items-center justify-center">
-                {totalAlerts}
+            <Menu size={22} />
+          </button>
+
+          <div className="flex items-center gap-2 min-w-0">
+            {activeTab === 'inicio' && (
+              <span className="w-8 h-8 rounded-xl bg-yolk-500 text-forest-900 flex items-center justify-center shrink-0">
+                <Sprout size={17} strokeWidth={2.4} />
               </span>
             )}
-          </button>
+            <span className="font-serif text-xl font-bold tracking-tight truncate">
+              {currentNav.headerTitle}
+            </span>
+          </div>
+
           <button
             type="button"
-            onClick={handleLogout}
-            aria-label="Cerrar sesión"
-            className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center cursor-pointer"
+            onClick={() =>
+              activeTab === 'pagos'
+                ? void refreshAll(true)
+                : openTab(pendingPaymentsCount > 0 ? 'pagos' : 'pedidos', undefined, 'mensajes')
+            }
+            aria-label={activeTab === 'pagos' ? 'Actualizar comprobantes' : `Notificaciones (${totalAlerts})`}
+            className="relative w-10 h-10 rounded-full hover:bg-white/10 flex items-center justify-center cursor-pointer"
           >
-            <LogOut size={16} />
+            {activeTab === 'pagos' ? (
+              <RefreshCw size={19} className={refreshing ? 'animate-spin' : ''} />
+            ) : (
+              <>
+                <Bell size={20} />
+                {totalAlerts > 0 && (
+                  <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-forest-900">
+                    {totalAlerts}
+                  </span>
+                )}
+              </>
+            )}
           </button>
         </div>
       </header>
+
+      {/* Drawer lateral móvil desde el icono hamburguesa */}
+      {mobileMenuOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menú del panel"
+          onClick={() => setMobileMenuOpen(false)}
+          className="lg:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-72 max-w-[82vw] bg-forest-900 text-white h-full p-5 flex flex-col justify-between shadow-2xl"
+          >
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-10 h-10 rounded-xl bg-yolk-500 text-forest-900 flex items-center justify-center">
+                    <Sprout size={20} strokeWidth={2.3} />
+                  </span>
+                  <div>
+                    <p className="font-serif text-lg font-bold leading-tight">Granja Jara</p>
+                    <p className="text-[11px] text-yolk-500 truncate max-w-[140px]">
+                      {session.user.email}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Cerrar menú"
+                  className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void refreshAll(true);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/10 text-left text-sm font-semibold flex items-center gap-2.5 cursor-pointer"
+                >
+                  <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
+                  <span>Actualizar datos ahora</span>
+                </button>
+
+                {installPrompt && (
+                  <button
+                    type="button"
+                    onClick={handleInstallPwa}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-yolk-500 text-forest-900 text-left text-sm font-bold flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Smartphone size={16} />
+                    <span>Instalar en inicio (PWA)</span>
+                  </button>
+                )}
+
+                <Link
+                  href="/"
+                  target="_blank"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/8 text-sm font-semibold text-sage-100 flex items-center gap-2.5"
+                >
+                  <ExternalLink size={16} />
+                  <span>Abrir tienda pública</span>
+                </Link>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full px-3.5 py-3 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-100 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <LogOut size={16} />
+              <span>Cerrar sesión</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* =======================================================
           ÁREA PRINCIPAL (Móvil + PC)
       ======================================================= */}
       <div className="flex-1 lg:pl-64 xl:pl-72 flex flex-col min-w-0">
-        {/* Barra superior sutil en PC */}
+        {/* Barra superior PC */}
         <div className="hidden lg:flex items-center justify-between gap-4 px-8 py-4 bg-white border-b border-stone-200/80 sticky top-0 z-20">
-          <p className="text-xs font-bold uppercase tracking-widest text-yolk-700">
-            Panel Administrativo · Jumbilla, Amazonas
-          </p>
           <div className="flex items-center gap-3">
+            <span className="text-xs font-bold uppercase tracking-widest text-yolk-700">
+              {currentNav.headerTitle}
+            </span>
+            <span className="text-stone-300">·</span>
+            <span className="text-xs text-stone-500">Jumbilla, Bongará, Amazonas</span>
+          </div>
+          <div className="flex items-center gap-3">
+            {totalAlerts > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  openTab(pendingPaymentsCount > 0 ? 'pagos' : 'pedidos', undefined, 'mensajes')
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-bold cursor-pointer"
+              >
+                <Bell size={13} />
+                <span>{totalAlerts} pendientes</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => refreshAll()}
+              onClick={() => void refreshAll(true)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-xs font-semibold text-forest-900 cursor-pointer"
             >
               <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
-              <span>{refreshing ? 'Actualizando...' : 'Actualizar datos'}</span>
+              <span>{refreshing ? 'Actualizando...' : 'Actualizar'}</span>
             </button>
           </div>
         </div>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-24 lg:pb-10 max-w-7xl w-full mx-auto">
           {activeTab === 'inicio' && (
             <AdminInicioView
               orders={orders}
               products={products}
               ledger={ledger}
-              onNavigateTab={(tab, orderId) => openTab(tab, orderId)}
+              onNavigateTab={(tab, orderId, mode) => openTab(tab, orderId, mode)}
             />
           )}
 
           {activeTab === 'pedidos' && (
             <AdminPedidosView
-              key={focusedOrderId ?? 'pedidos'}
+              key={`${focusedOrderId ?? 'pedidos'}-${pedidosInitialMode}`}
               orders={orders}
+              products={products}
               initialOrderId={focusedOrderId}
+              initialMode={pedidosInitialMode}
               onRefresh={refreshAll}
               onOpenPayment={(orderId) => openTab('pagos', orderId)}
             />
@@ -408,11 +533,11 @@ export default function AdminApp() {
       </div>
 
       {/* =======================================================
-          BARRA INFERIOR FIJA MÓVIL (< lg) — 5 pestañas
+          BARRA INFERIOR FIJA MÓVIL (< lg) — 5 pestañas estilo mockup
       ======================================================= */}
       <nav
         aria-label="Navegación inferior"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-stone-200 px-2 py-1.5 shadow-lg"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-stone-200/90 px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
       >
         <div className="grid grid-cols-5 gap-1 max-w-lg mx-auto">
           {NAV_ITEMS.map((item) => {
@@ -430,14 +555,22 @@ export default function AdminApp() {
                 key={item.id}
                 type="button"
                 onClick={() => openTab(item.id)}
-                className={`relative min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                  active ? 'bg-forest-50 text-forest-900 font-bold' : 'text-stone-500'
+                className={`relative min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] transition-colors cursor-pointer ${
+                  active
+                    ? 'text-forest-900 font-bold'
+                    : 'text-stone-400 font-medium hover:text-stone-600'
                 }`}
               >
-                <Icon size={19} className={active ? 'text-forest-900' : 'text-stone-500'} />
+                <span
+                  className={`w-9 h-7 rounded-full flex items-center justify-center transition-colors ${
+                    active ? 'bg-forest-50 text-forest-900' : ''
+                  }`}
+                >
+                  <Icon size={19} />
+                </span>
                 <span>{item.label}</span>
                 {badge > 0 && (
-                  <span className="absolute top-1 right-2 min-w-[16px] h-4 px-1 rounded-full bg-yolk-500 text-forest-900 text-[10px] font-extrabold flex items-center justify-center">
+                  <span className="absolute top-1 right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center">
                     {badge}
                   </span>
                 )}

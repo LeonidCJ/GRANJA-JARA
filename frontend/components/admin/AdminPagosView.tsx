@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import {
-  CheckCircle2,
-  AlertTriangle,
+  Check,
+  Search,
   ZoomIn,
   X,
   Wallet,
@@ -85,7 +85,6 @@ export default function AdminPagosView({
         unread_admin: false,
       });
 
-      // Registrar venta automáticamente en Finanzas si tiene monto definido
       if (activeOrder.total_amount && Number(activeOrder.total_amount) > 0) {
         await adminCreateLedgerEntry({
           entry_type: 'venta',
@@ -134,14 +133,15 @@ export default function AdminPagosView({
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4">
+      {/* Encabezado PC */}
+      <div className="hidden lg:flex items-center justify-between gap-3">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-forest-900">
-            Validación de pagos
+          <h1 className="font-serif text-3xl font-bold text-forest-900">
+            Validación de Pagos
           </h1>
-          <p className="text-xs sm:text-sm text-stone-600">
-            Revisa cada comprobante de Yape o transferencia antes de aprobar el envío.
+          <p className="text-xs text-stone-500">
+            Verifica que el dinero haya llegado a tu Yape o banco antes de aprobar.
           </p>
         </div>
         <button
@@ -154,26 +154,36 @@ export default function AdminPagosView({
         </button>
       </div>
 
+      {/* Aviso superior verde suave (idéntico al mockup) */}
+      <div className="rounded-2xl bg-forest-50 border border-forest-200/80 px-4 py-3 flex items-center gap-3 text-xs sm:text-sm text-forest-900">
+        <span className="w-6 h-6 rounded-full bg-forest-900 text-white flex items-center justify-center shrink-0">
+          <Info size={14} />
+        </span>
+        <span>
+          Verifica que el pago haya llegado y luego aprueba o solicita otra captura.
+        </span>
+      </div>
+
       {feedback && (
-        <div className="rounded-2xl bg-forest-50 border border-forest-200 px-4 py-3 text-xs sm:text-sm font-semibold text-forest-900">
+        <div className="rounded-2xl bg-yolk-500/20 border border-yolk-500/50 px-4 py-3 text-xs sm:text-sm font-bold text-forest-900">
           {feedback}
         </div>
       )}
 
       {queue.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-stone-200/90 p-10 text-center space-y-2 shadow-2xs">
-          <Wallet size={32} className="mx-auto text-forest-700/60" />
+        <div className="bg-white rounded-[26px] border border-stone-200/90 p-10 text-center space-y-2 shadow-2xs">
+          <Wallet size={32} className="mx-auto text-forest-700/50" />
           <p className="font-serif text-xl font-bold text-forest-900">
             No hay comprobantes pendientes
           </p>
-          <p className="text-sm text-stone-600">
+          <p className="text-xs sm:text-sm text-stone-500 max-w-sm mx-auto">
             Cuando un cliente suba una captura de Yape o transferencia, aparecerá aquí lista para aprobar u observar.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Lista de pagos */}
-          <div className="lg:col-span-5 space-y-2.5">
+          {/* Selector horizontal en móvil / Lista lateral en PC */}
+          <div className="lg:col-span-5 flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
             {queue.map((order) => {
               const active = order.id === activeOrder?.id;
               const badge = PAYMENT_STATUS_META[order.payment_status];
@@ -186,7 +196,7 @@ export default function AdminPagosView({
                     setShowObserveForm(false);
                     setObserveReason('');
                   }}
-                  className={`w-full rounded-2xl border p-4 text-left transition-colors cursor-pointer ${
+                  className={`min-w-[220px] lg:min-w-0 lg:w-full rounded-[22px] border p-3.5 text-left transition-all cursor-pointer shrink-0 ${
                     active
                       ? 'bg-forest-900 text-white border-forest-900 shadow-soft'
                       : 'bg-white text-forest-900 border-stone-200/90 hover:border-forest-300'
@@ -200,9 +210,7 @@ export default function AdminPagosView({
                       {formatPEN(order.total_amount)}
                     </span>
                   </div>
-                  <p className={`text-sm font-semibold mt-1 truncate ${active ? 'text-white' : 'text-forest-900'}`}>
-                    {order.client_name}
-                  </p>
+                  <p className="text-sm font-semibold mt-0.5 truncate">{order.client_name}</p>
                   <div className="flex items-center justify-between gap-2 mt-2 text-[11px]">
                     <span
                       className={`px-2 py-0.5 rounded-full font-semibold ${
@@ -226,23 +234,17 @@ export default function AdminPagosView({
             })}
           </div>
 
-          {/* Visor de comprobante + botones de decisión */}
+          {/* Tarjeta central de comprobante + botones Aprobar / Observar (estilo exacto mockup) */}
           {activeOrder && (
             <div className="lg:col-span-7 space-y-4">
-              <div className="rounded-2xl bg-forest-50 border border-forest-200/80 p-3.5 flex items-start gap-2.5 text-xs text-forest-900">
-                <Info size={16} className="shrink-0 mt-0.5 text-forest-800" />
-                <span>
-                  Verifica en tu app de Yape o banco que el dinero haya llegado y luego aprueba o solicita otra captura.
-                </span>
-              </div>
-
-              <div className="bg-white rounded-3xl border border-stone-200/90 shadow-soft p-5 space-y-4">
+              <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 space-y-4">
+                {/* Encabezado limpio */}
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h2 className="font-serif text-lg font-bold text-forest-900">
-                      Comprobante · #{activeOrder.code}
-                    </h2>
-                    <p className="text-xs text-stone-500">
+                    <p className="text-xs font-bold uppercase tracking-wider text-stone-400">
+                      Pedido #{activeOrder.code} · {activeOrder.payment_method}
+                    </p>
+                    <p className="text-sm font-bold text-forest-900">
                       {activeOrder.client_name} · {activeOrder.client_phone}
                     </p>
                   </div>
@@ -250,7 +252,7 @@ export default function AdminPagosView({
                     <button
                       type="button"
                       onClick={() => setZoomOpen(true)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-forest-200 bg-forest-50 text-forest-900 text-xs font-semibold hover:bg-forest-100 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-forest-50 text-forest-900 border border-forest-200 text-xs font-bold cursor-pointer"
                     >
                       <ZoomIn size={14} />
                       <span>Ampliar</span>
@@ -258,8 +260,8 @@ export default function AdminPagosView({
                   )}
                 </div>
 
-                {/* Imagen privada firmada */}
-                <div className="rounded-2xl bg-cream-100 border border-stone-200 min-h-[260px] flex items-center justify-center overflow-hidden p-2">
+                {/* Marco central del comprobante */}
+                <div className="rounded-3xl bg-gradient-to-b from-cream-100 to-cream-200/70 border border-stone-200/90 p-4 flex flex-col items-center justify-center text-center gap-3 min-h-[260px]">
                   {loadingImg ? (
                     <p className="text-xs text-stone-500">Cargando comprobante privado...</p>
                   ) : voucherUrl ? (
@@ -268,57 +270,49 @@ export default function AdminPagosView({
                       src={voucherUrl}
                       alt={`Comprobante del pedido ${activeOrder.code}`}
                       onClick={() => setZoomOpen(true)}
-                      className="max-h-[420px] w-auto object-contain rounded-xl cursor-zoom-in"
+                      className="max-h-[360px] w-auto object-contain rounded-2xl shadow-md cursor-zoom-in"
                     />
                   ) : (
-                    <p className="text-xs text-stone-500 text-center px-6">
+                    <p className="text-xs text-stone-500 px-6">
                       El cliente aún no subió imagen de comprobante para este pedido.
                     </p>
                   )}
-                </div>
 
-                {/* Datos clave */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 border-t border-stone-100 text-xs">
-                  <div>
-                    <p className="text-stone-500">Monto pedido</p>
-                    <p className="font-serif text-xl font-bold text-forest-900 tabular-nums">
+                  {/* Resumen tipo recibo debajo de la imagen */}
+                  <div className="space-y-0.5 pt-1">
+                    <p className="text-xs font-semibold text-stone-500">Monto del pedido</p>
+                    <p className="font-serif text-3xl font-bold text-forest-900 tabular-nums">
                       {formatPEN(activeOrder.total_amount)}
                     </p>
-                  </div>
-                  <div>
-                    <p className="text-stone-500">N.º de operación</p>
-                    <p className="font-mono text-sm font-bold text-forest-900">
-                      {activeOrder.operation_number || 'No indicado'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-stone-500">Método</p>
-                    <p className="text-sm font-bold text-forest-900">
-                      {activeOrder.payment_method}
+                    <p className="text-xs text-stone-500">
+                      N.º de operación:{' '}
+                      <span className="font-mono font-bold text-forest-900">
+                        {activeOrder.operation_number || 'No indicado'}
+                      </span>
                     </p>
                   </div>
                 </div>
 
-                {/* Botones grandes Aprobar / Observar */}
+                {/* Dos botones grandes lado a lado incluso en móvil (idéntico al mockup) */}
                 {activeOrder.payment_status !== 'approved' && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  <div className="grid grid-cols-2 gap-3 pt-1">
                     <button
                       type="button"
                       disabled={busy}
                       onClick={handleApprove}
-                      className="btn-sheen min-h-[48px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-soft"
+                      className="btn-sheen min-h-[50px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-soft"
                     >
-                      <CheckCircle2 size={18} className="text-yolk-500" />
-                      <span>{busy ? 'Guardando...' : 'Aprobar pago'}</span>
+                      <Check size={18} strokeWidth={2.6} className="text-yolk-500" />
+                      <span>{busy ? 'Guardando...' : 'Aprobar Pago'}</span>
                     </button>
 
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => setShowObserveForm((v) => !v)}
-                      className="btn-sheen min-h-[48px] bg-yolk-500 hover:bg-yolk-600 disabled:opacity-60 text-forest-900 rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-vibrant"
+                      className="btn-sheen min-h-[50px] bg-yolk-500 hover:bg-yolk-600 disabled:opacity-60 text-forest-900 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-vibrant"
                     >
-                      <AlertTriangle size={18} />
+                      <Search size={17} strokeWidth={2.4} />
                       <span>Observar</span>
                     </button>
                   </div>

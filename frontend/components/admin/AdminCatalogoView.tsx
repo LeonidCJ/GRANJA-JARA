@@ -1,10 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { Save, Minus, Plus, CreditCard, CheckCircle2 } from 'lucide-react';
+import {
+  Save,
+  Minus,
+  Plus,
+  CreditCard,
+  CheckCircle2,
+  Pencil,
+  X,
+} from 'lucide-react';
 import { adminUpdateBusinessSettings, adminUpdateProduct } from '@/lib/supabase';
 import type { EstadoDisponibilidad } from '@/data/productos';
-import type { BusinessSettings, DbProduct } from '@/lib/types';
+import { formatPEN, type BusinessSettings, type DbProduct } from '@/lib/types';
 
 interface AdminCatalogoViewProps {
   products: DbProduct[];
@@ -23,12 +31,13 @@ export default function AdminCatalogoView({
   settings,
   onRefresh,
 }: AdminCatalogoViewProps) {
+  const [sectionTab, setSectionTab] = useState<'productos' | 'precios_pagos'>('productos');
   const [catFilter, setCatFilter] = useState<'TODOS' | 'POLLOS' | 'HUEVOS' | 'SERVICIOS'>('TODOS');
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, ProductDraft>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
 
-  // Datos de pago editables (overrides sobre settings actuales)
   const [settingsDraft, setSettingsDraft] = useState<Partial<BusinessSettings>>({});
   const [savingSettings, setSavingSettings] = useState(false);
   const [savedSettings, setSavedSettings] = useState(false);
@@ -69,6 +78,7 @@ export default function AdminCatalogoView({
         return copy;
       });
       setSavedId(product.id);
+      setEditingId(null);
       window.setTimeout(() => setSavedId(null), 1800);
       await onRefresh();
     } finally {
@@ -99,273 +109,424 @@ export default function AdminCatalogoView({
   };
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-forest-900">
-          Catálogo y precios
-        </h1>
-        <p className="text-xs sm:text-sm text-stone-600">
-          Lo que guardes aquí se actualiza en la web pública. Deja el precio vacío para mostrar «Consultar».
+    <div className="space-y-5">
+      <div className="hidden lg:block">
+        <h1 className="font-serif text-3xl font-bold text-forest-900">Catálogo</h1>
+        <p className="text-xs text-stone-500">
+          Edita precios, stock y datos de cobro Yape/transferencia en tiempo real.
         </p>
       </div>
 
-      {/* Filtros */}
-      <div className="flex flex-wrap gap-2">
-        {(['TODOS', 'POLLOS', 'HUEVOS', 'SERVICIOS'] as const).map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            onClick={() => setCatFilter(cat)}
-            className={`px-4 py-2 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
-              catFilter === cat
-                ? 'bg-forest-900 text-white border-forest-900'
-                : 'bg-white text-stone-700 border-stone-200 hover:border-forest-300'
-            }`}
-          >
-            {cat === 'TODOS'
-              ? `Todos (${products.length})`
-              : cat === 'POLLOS'
-              ? 'Pollos'
-              : cat === 'HUEVOS'
-              ? 'Huevos'
-              : 'Servicios'}
-          </button>
-        ))}
+      {/* 2 pestañas superiores exactas al mockup: Productos | Precios, Stock y Pagos */}
+      <div className="grid grid-cols-2 border-b border-stone-200 bg-white rounded-t-2xl px-2 pt-1">
+        <button
+          type="button"
+          onClick={() => setSectionTab('productos')}
+          className={`py-3 text-xs sm:text-sm font-bold border-b-2 transition-colors cursor-pointer ${
+            sectionTab === 'productos'
+              ? 'border-forest-900 text-forest-900'
+              : 'border-transparent text-stone-400 hover:text-stone-700'
+          }`}
+        >
+          Productos ({products.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setSectionTab('precios_pagos')}
+          className={`py-3 text-xs sm:text-sm font-bold border-b-2 transition-colors cursor-pointer ${
+            sectionTab === 'precios_pagos'
+              ? 'border-forest-900 text-forest-900'
+              : 'border-transparent text-stone-400 hover:text-stone-700'
+          }`}
+        >
+          Precios, Stock y Pagos
+        </button>
       </div>
 
-      {/* Grilla de productos reales */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filtered.map((product) => {
-          const d = getProductDraft(product);
-          const isSaving = savingId === product.id;
-          const isSaved = savedId === product.id;
+      {sectionTab === 'productos' ? (
+        <div className="space-y-4">
+          {/* Filtros de categoría */}
+          <div className="flex flex-wrap gap-2">
+            {(['TODOS', 'POLLOS', 'HUEVOS', 'SERVICIOS'] as const).map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCatFilter(cat)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-colors ${
+                  catFilter === cat
+                    ? 'bg-forest-900 text-white border-forest-900'
+                    : 'bg-white text-stone-600 border-stone-200 hover:border-forest-300'
+                }`}
+              >
+                {cat === 'TODOS'
+                  ? 'Todos'
+                  : cat === 'POLLOS'
+                  ? 'Pollos'
+                  : cat === 'HUEVOS'
+                  ? 'Huevos'
+                  : 'Servicios'}
+              </button>
+            ))}
+          </div>
 
-          return (
-            <div
-              key={product.id}
-              className="bg-white rounded-2xl border border-stone-200/90 shadow-2xs p-4 sm:p-5 space-y-4"
-            >
-              <div className="flex items-center gap-3.5">
-                <div className="w-16 h-16 rounded-xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0">
-                  {product.imagen && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={product.imagen}
-                      alt={product.nombre}
-                      className={`w-full h-full object-cover ${product.object_position}`}
-                    />
+          {/* Tarjetas limpias estilo mockup (foto + nombre + precio + píldora Stock + botón lápiz) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {filtered.map((product) => {
+              const d = getProductDraft(product);
+              const isEditing = editingId === product.id;
+              const isSaving = savingId === product.id;
+              const isSaved = savedId === product.id;
+
+              return (
+                <div
+                  key={product.id}
+                  className="bg-white rounded-[22px] border border-stone-200/90 shadow-2xs p-4 space-y-3.5 transition-all"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-16 h-16 rounded-2xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0">
+                      {product.imagen && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={product.imagen}
+                          alt={product.nombre}
+                          className={`w-full h-full object-cover ${product.object_position}`}
+                        />
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-serif text-base font-bold text-forest-900 truncate">
+                            {product.nombre}
+                          </p>
+                          <p className="text-[11px] text-stone-500">
+                            {product.categoria_etiqueta} · por {product.unidad_medida}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(isEditing ? null : product.id)}
+                          aria-label={isEditing ? 'Cerrar edición' : `Editar ${product.nombre}`}
+                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                            isEditing
+                              ? 'bg-stone-100 text-stone-600'
+                              : 'bg-forest-50 hover:bg-forest-100 text-forest-900'
+                          }`}
+                        >
+                          {isEditing ? <X size={15} /> : <Pencil size={14} />}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span className="font-serif text-lg font-bold text-forest-900 tabular-nums">
+                          {product.precio_referencial !== null
+                            ? formatPEN(product.precio_referencial)
+                            : 'A cotizar'}
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                            product.disponibilidad === 'AGOTADO'
+                              ? 'bg-red-50 text-red-700'
+                              : product.stock_cantidad <= 5
+                              ? 'bg-amber-50 text-amber-800'
+                              : 'bg-forest-50 text-forest-900'
+                          }`}
+                        >
+                          {product.disponibilidad === 'AGOTADO'
+                            ? 'Agotado'
+                            : `Stock: ${product.stock_cantidad}`}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {isSaved && !isEditing && (
+                    <p className="text-xs font-bold text-forest-800 flex items-center gap-1">
+                      <CheckCircle2 size={14} />
+                      <span>Guardado y actualizado en la web pública</span>
+                    </p>
+                  )}
+
+                  {/* Editor desplegable al tocar el lápiz */}
+                  {isEditing && (
+                    <div className="pt-3 border-t border-stone-100 space-y-3">
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase text-stone-500 mb-1">
+                            Precio S/
+                          </label>
+                          <input
+                            type="number"
+                            step="0.50"
+                            min="0"
+                            placeholder="Vacío = cotizar"
+                            value={d.priceText}
+                            onChange={(e) =>
+                              setDrafts((prev) => ({
+                                ...prev,
+                                [product.id]: { ...d, priceText: e.target.value },
+                              }))
+                            }
+                            className="w-full min-h-[38px] bg-cream-100 border border-stone-200 px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold text-forest-900"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase text-stone-500 mb-1">
+                            Stock
+                          </label>
+                          <div className="flex items-center justify-between bg-cream-100 border border-stone-200 rounded-xl p-1 min-h-[38px]">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDrafts((prev) => ({
+                                  ...prev,
+                                  [product.id]: { ...d, stock: Math.max(0, d.stock - 1) },
+                                }))
+                              }
+                              aria-label="Restar stock"
+                              className="w-6 h-6 rounded-lg bg-white flex items-center justify-center cursor-pointer"
+                            >
+                              <Minus size={11} />
+                            </button>
+                            <span className="text-xs font-bold font-mono">{d.stock}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDrafts((prev) => ({
+                                  ...prev,
+                                  [product.id]: { ...d, stock: d.stock + 1 },
+                                }))
+                              }
+                              aria-label="Sumar stock"
+                              className="w-6 h-6 rounded-lg bg-white flex items-center justify-center cursor-pointer"
+                            >
+                              <Plus size={11} />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase text-stone-500 mb-1">
+                            Estado
+                          </label>
+                          <select
+                            value={d.disponibilidad}
+                            onChange={(e) =>
+                              setDrafts((prev) => ({
+                                ...prev,
+                                [product.id]: {
+                                  ...d,
+                                  disponibilidad: e.target.value as EstadoDisponibilidad,
+                                },
+                              }))
+                            }
+                            className="w-full min-h-[38px] bg-cream-100 border border-stone-200 px-2 py-1.5 rounded-xl text-xs font-semibold text-forest-900"
+                          >
+                            <option value="DISPONIBLE">Disponible</option>
+                            <option value="BAJO_PEDIDO">Bajo pedido</option>
+                            <option value="AGOTADO">Agotado</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => handleSaveProduct(product)}
+                        className="w-full min-h-[40px] rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Save size={14} className="text-yolk-500" />
+                        <span>{isSaving ? 'Guardando...' : 'Guardar cambios'}</span>
+                      </button>
+                    </div>
                   )}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-serif text-base font-bold text-forest-900 truncate">
-                    {product.nombre}
-                  </p>
-                  <p className="text-xs text-stone-500">
-                    {product.categoria_etiqueta} · por {product.unidad_medida}
-                  </p>
-                </div>
-
-                <select
-                  aria-label={`Disponibilidad de ${product.nombre}`}
-                  value={d.disponibilidad}
-                  onChange={(e) =>
-                    setDrafts((prev) => ({
-                      ...prev,
-                      [product.id]: {
-                        ...d,
-                        disponibilidad: e.target.value as EstadoDisponibilidad,
-                      },
-                    }))
-                  }
-                  className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold border outline-none cursor-pointer ${
-                    d.disponibilidad === 'DISPONIBLE'
-                      ? 'bg-forest-50 text-forest-900 border-forest-200'
-                      : d.disponibilidad === 'BAJO_PEDIDO'
-                      ? 'bg-amber-50 text-amber-900 border-amber-200'
-                      : 'bg-red-50 text-red-700 border-red-200'
-                  }`}
-                >
-                  <option value="DISPONIBLE">Disponible</option>
-                  <option value="BAJO_PEDIDO">Bajo pedido</option>
-                  <option value="AGOTADO">Agotado</option>
-                </select>
-              </div>
-
-              <div className="grid grid-cols-12 gap-2.5 items-center pt-2 border-t border-stone-100">
-                {/* Precio S/ */}
-                <div className="col-span-5">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
-                    Precio (S/)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.50"
-                    min="0"
-                    placeholder="A cotizar"
-                    value={d.priceText}
-                    onChange={(e) =>
-                      setDrafts((prev) => ({
-                        ...prev,
-                        [product.id]: { ...d, priceText: e.target.value },
-                      }))
-                    }
-                    className="w-full min-h-[40px] bg-cream-100 border border-stone-200 px-3 py-1.5 rounded-xl text-sm font-mono font-bold text-forest-900 outline-none focus:border-forest-900 focus:bg-white"
-                  />
-                </div>
-
-                {/* Stock */}
-                <div className="col-span-4">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
-                    Stock
-                  </label>
-                  <div className="flex items-center justify-between bg-cream-100 border border-stone-200 rounded-xl p-1 min-h-[40px]">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDrafts((prev) => ({
-                          ...prev,
-                          [product.id]: { ...d, stock: Math.max(0, d.stock - 1) },
-                        }))
-                      }
-                      aria-label="Restar stock"
-                      className="w-7 h-7 rounded-lg bg-white hover:bg-forest-900 hover:text-white flex items-center justify-center cursor-pointer"
-                    >
-                      <Minus size={12} />
-                    </button>
-                    <span className="text-xs font-bold font-mono tabular-nums">{d.stock}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDrafts((prev) => ({
-                          ...prev,
-                          [product.id]: { ...d, stock: d.stock + 1 },
-                        }))
-                      }
-                      aria-label="Sumar stock"
-                      className="w-7 h-7 rounded-lg bg-white hover:bg-forest-900 hover:text-white flex items-center justify-center cursor-pointer"
-                    >
-                      <Plus size={12} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Guardar */}
-                <div className="col-span-3 flex items-end h-full">
-                  <button
-                    type="button"
-                    disabled={isSaving}
-                    onClick={() => handleSaveProduct(product)}
-                    className={`w-full min-h-[40px] mt-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors ${
-                      isSaved
-                        ? 'bg-yolk-500 text-forest-900'
-                        : 'bg-forest-900 hover:bg-forest-800 text-white'
-                    }`}
-                  >
-                    {isSaved ? <CheckCircle2 size={14} /> : <Save size={14} className="text-yolk-500" />}
-                    <span>{isSaved ? 'Listo' : 'Guardar'}</span>
-                  </button>
-                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        /* Pestaña 2: Edición rápida de precios/stock + Datos de cobro Yape y Banco */
+        <div className="space-y-6">
+          <form
+            onSubmit={handleSaveSettings}
+            className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex items-center gap-3">
+              <span className="w-10 h-10 rounded-xl bg-yolk-500/20 text-forest-900 flex items-center justify-center shrink-0">
+                <CreditCard size={19} />
+              </span>
+              <div>
+                <h2 className="font-serif text-lg sm:text-xl font-bold text-forest-900">
+                  Datos de cobro (Yape y Transferencia)
+                </h2>
+                <p className="text-xs text-stone-500">
+                  Se muestran automáticamente a los clientes al pagar en el carrito.
+                </p>
               </div>
             </div>
-          );
-        })}
-      </div>
 
-      {/* Datos de pago Yape y Banco */}
-      <form
-        onSubmit={handleSaveSettings}
-        className="bg-white rounded-3xl border border-stone-200/90 shadow-soft p-6 space-y-4"
-      >
-        <div className="flex items-center gap-2.5">
-          <span className="w-10 h-10 rounded-xl bg-yolk-500/20 text-forest-900 flex items-center justify-center">
-            <CreditCard size={19} />
-          </span>
-          <div>
-            <h2 className="font-serif text-xl font-bold text-forest-900">
-              Datos de pago (Yape y Transferencia)
-            </h2>
-            <p className="text-xs text-stone-500">
-              Se muestran automáticamente a los clientes al finalizar su carrito.
-            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-forest-900">
+                  Número de Yape
+                </label>
+                <input
+                  type="text"
+                  value={yapeNumber}
+                  onChange={(e) =>
+                    setSettingsDraft((prev) => ({ ...prev, yape_number: e.target.value }))
+                  }
+                  className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-forest-900">Titular Yape</label>
+                <input
+                  type="text"
+                  value={yapeHolder}
+                  onChange={(e) =>
+                    setSettingsDraft((prev) => ({ ...prev, yape_holder: e.target.value }))
+                  }
+                  className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-forest-900">Banco</label>
+                <input
+                  type="text"
+                  value={bankName}
+                  onChange={(e) =>
+                    setSettingsDraft((prev) => ({ ...prev, bank_name: e.target.value }))
+                  }
+                  placeholder="Ej: BCP / Interbank / BN"
+                  className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-forest-900">
+                  N.º de cuenta
+                </label>
+                <input
+                  type="text"
+                  value={bankAccount}
+                  onChange={(e) =>
+                    setSettingsDraft((prev) => ({ ...prev, bank_account: e.target.value }))
+                  }
+                  placeholder="Opcional"
+                  className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm font-mono"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-forest-900">CCI</label>
+                <input
+                  type="text"
+                  value={bankCci}
+                  onChange={(e) =>
+                    setSettingsDraft((prev) => ({ ...prev, bank_cci: e.target.value }))
+                  }
+                  placeholder="Opcional"
+                  className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm font-mono"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-forest-900">
+                  Titular de cuenta
+                </label>
+                <input
+                  type="text"
+                  value={bankHolder}
+                  onChange={(e) =>
+                    setSettingsDraft((prev) => ({ ...prev, bank_holder: e.target.value }))
+                  }
+                  className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-1">
+              {savedSettings && (
+                <span className="text-xs font-bold text-forest-800">Guardado correctamente</span>
+              )}
+              <button
+                type="submit"
+                disabled={savingSettings}
+                className="btn-sheen min-h-[44px] px-6 rounded-2xl bg-forest-900 hover:bg-forest-800 text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Save size={15} className="text-yolk-500" />
+                <span>{savingSettings ? 'Guardando...' : 'Guardar datos de cobro'}</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Tabla rápida de precios y stock */}
+          <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 space-y-3">
+            <h3 className="font-serif text-lg font-bold text-forest-900">
+              Ajuste rápido de precios y stock
+            </h3>
+            <div className="divide-y divide-stone-100">
+              {products.map((product) => {
+                const d = getProductDraft(product);
+                const isSaving = savingId === product.id;
+                const isSaved = savedId === product.id;
+                return (
+                  <div
+                    key={product.id}
+                    className="py-3 flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <p className="text-sm font-bold text-forest-900 min-w-[160px] flex-1">
+                      {product.nombre}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        step="0.50"
+                        min="0"
+                        placeholder="Cotizar"
+                        value={d.priceText}
+                        onChange={(e) =>
+                          setDrafts((prev) => ({
+                            ...prev,
+                            [product.id]: { ...d, priceText: e.target.value },
+                          }))
+                        }
+                        className="w-24 min-h-[38px] bg-cream-100 border border-stone-200 px-2.5 py-1 rounded-xl text-xs font-mono font-bold text-forest-900"
+                      />
+                      <input
+                        type="number"
+                        min="0"
+                        value={d.stock}
+                        onChange={(e) =>
+                          setDrafts((prev) => ({
+                            ...prev,
+                            [product.id]: { ...d, stock: Math.max(0, Number(e.target.value) || 0) },
+                          }))
+                        }
+                        className="w-18 min-h-[38px] bg-cream-100 border border-stone-200 px-2.5 py-1 rounded-xl text-xs font-mono font-bold text-center text-forest-900"
+                      />
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => handleSaveProduct(product)}
+                        className={`min-h-[38px] px-3 rounded-xl text-xs font-bold cursor-pointer ${
+                          isSaved
+                            ? 'bg-yolk-500 text-forest-900'
+                            : 'bg-forest-900 hover:bg-forest-800 text-white'
+                        }`}
+                      >
+                        {isSaved ? 'Listo' : 'Guardar'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-forest-900">Número de Yape</label>
-            <input
-              type="text"
-              value={yapeNumber}
-              onChange={(e) => setSettingsDraft((prev) => ({ ...prev, yape_number: e.target.value }))}
-              className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-forest-900">Titular Yape</label>
-            <input
-              type="text"
-              value={yapeHolder}
-              onChange={(e) => setSettingsDraft((prev) => ({ ...prev, yape_holder: e.target.value }))}
-              className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-forest-900">Banco</label>
-            <input
-              type="text"
-              value={bankName}
-              onChange={(e) => setSettingsDraft((prev) => ({ ...prev, bank_name: e.target.value }))}
-              placeholder="Ej: BCP / Interbank / Banco de la Nación"
-              className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-forest-900">N.º de cuenta</label>
-            <input
-              type="text"
-              value={bankAccount}
-              onChange={(e) => setSettingsDraft((prev) => ({ ...prev, bank_account: e.target.value }))}
-              placeholder="Opcional"
-              className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm font-mono"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-forest-900">CCI</label>
-            <input
-              type="text"
-              value={bankCci}
-              onChange={(e) => setSettingsDraft((prev) => ({ ...prev, bank_cci: e.target.value }))}
-              placeholder="Opcional"
-              className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm font-mono"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-forest-900">Titular de cuenta</label>
-            <input
-              type="text"
-              value={bankHolder}
-              onChange={(e) => setSettingsDraft((prev) => ({ ...prev, bank_holder: e.target.value }))}
-              className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-end gap-3 pt-2">
-          {savedSettings && (
-            <span className="text-xs font-bold text-forest-800">
-              Datos de pago guardados ✓
-            </span>
-          )}
-          <button
-            type="submit"
-            disabled={savingSettings}
-            className="btn-sheen min-h-[44px] px-6 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
-          >
-            <Save size={15} className="text-yolk-500" />
-            <span>{savingSettings ? 'Guardando...' : 'Guardar datos de pago'}</span>
-          </button>
-        </div>
-      </form>
+      )}
     </div>
   );
 }

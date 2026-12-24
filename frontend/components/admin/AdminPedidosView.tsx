@@ -1,18 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Phone,
   Truck,
   Store,
   Send,
-  Wallet,
   MessageSquare,
   ArrowLeft,
-  CheckCircle2,
   MapPin,
   Save,
   ExternalLink,
+  Search,
+  User,
+  Clock,
+  ShoppingBag,
 } from 'lucide-react';
 import {
   adminMarkMessagesRead,
@@ -25,30 +27,39 @@ import {
   PAYMENT_STATUS_META,
   formatPEN,
   formatRelativeTime,
+  type DbProduct,
   type DeliveryMethod,
   type OrderRecord,
 } from '@/lib/types';
 
 interface AdminPedidosViewProps {
   orders: OrderRecord[];
+  products: DbProduct[];
   initialOrderId?: string | null;
+  initialMode?: 'pedidos' | 'mensajes';
   onRefresh: () => Promise<void>;
   onOpenPayment: (orderId: string) => void;
 }
 
-type InboxFilter = 'todos' | 'pagos' | 'por_enviar' | 'enviados' | 'mensajes';
+type OrderTabFilter = 'nuevos' | 'proceso' | 'enviados' | 'mensajes';
 
 export default function AdminPedidosView({
   orders,
+  products,
   initialOrderId,
+  initialMode = 'pedidos',
   onRefresh,
   onOpenPayment,
 }: AdminPedidosViewProps) {
-  const [filter, setFilter] = useState<InboxFilter>('todos');
-  const [selectedId, setSelectedId] = useState<string | null>(initialOrderId ?? orders[0]?.id ?? null);
+  const [filter, setFilter] = useState<OrderTabFilter>(
+    initialMode === 'mensajes' ? 'mensajes' : 'nuevos'
+  );
+  const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(
+    initialOrderId ?? orders[0]?.id ?? null
+  );
   const [mobileDetailOpen, setMobileDetailOpen] = useState<boolean>(Boolean(initialOrderId));
 
-  // Borradores por pedido (evita setState síncrono en useEffect)
   const [orderEdits, setOrderEdits] = useState<
     Record<
       string,
@@ -59,9 +70,44 @@ export default function AdminPedidosView({
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  // Mapa rápido de imágenes de producto para mostrar miniaturas reales en cada pedido
+  const productImageMap = useMemo(() => {
+    const map = new Map<string, { imagen: string; object_position: string }>();
+    for (const p of products) {
+      if (p.imagen) {
+        map.set(p.id, { imagen: p.imagen, object_position: p.object_position });
+        map.set(p.nombre.toLowerCase(), {
+          imagen: p.imagen,
+          object_position: p.object_position,
+        });
+      }
+    }
+    return map;
+  }, [products]);
+
+  const getItemThumb = (productId: string | null, productName: string) => {
+    if (productId && productImageMap.has(productId)) {
+      return productImageMap.get(productId);
+    }
+    return productImageMap.get(productName.toLowerCase()) ?? null;
+  };
+
+  const countNuevos = orders.filter((o) => o.order_status === 'new').length;
+  const countProceso = orders.filter((o) => o.order_status === 'to_dispatch').length;
+  const countEnviados = orders.filter((o) => o.order_status === 'dispatched').length;
+  const countMensajes = orders.filter((o) => (o.order_messages?.length ?? 0) > 0).length;
+
   const filtered = orders.filter((o) => {
-    if (filter === 'pagos') return o.payment_status === 'pending' || o.payment_status === 'observed';
-    if (filter === 'por_enviar') return o.order_status === 'new' || o.order_status === 'to_dispatch';
+    const q = query.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      o.code.toLowerCase().includes(q) ||
+      o.client_name.toLowerCase().includes(q) ||
+      o.client_phone.toLowerCase().includes(q);
+    if (!matchesQuery) return false;
+
+    if (filter === 'nuevos') return o.order_status === 'new';
+    if (filter === 'proceso') return o.order_status === 'to_dispatch';
     if (filter === 'enviados') return o.order_status === 'dispatched';
     if (filter === 'mensajes') return (o.order_messages?.length ?? 0) > 0;
     return true;
@@ -183,52 +229,55 @@ export default function AdminPedidosView({
     : null;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
+    <div className="space-y-4">
+      {/* Encabezado + Buscador */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="hidden lg:block">
           <h1 className="font-serif text-2xl sm:text-3xl font-bold text-forest-900">
-            Pedidos y mensajes
+            Pedidos y Mensajes
           </h1>
-          <p className="text-xs sm:text-sm text-stone-600">
-            Bandeja privada del negocio: pedidos, despachos ETSA/Framel y chat por pedido.
+          <p className="text-xs text-stone-500">
+            Gestiona pedidos nuevos, pagos, envíos por ETSA/Framel y chat directo.
           </p>
         </div>
-        <span className="text-xs font-semibold text-stone-500">
-          {filtered.length} {filtered.length === 1 ? 'pedido' : 'pedidos'}
-        </span>
+
+        <div className="relative w-full sm:w-72">
+          <Search
+            size={16}
+            aria-hidden="true"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar cliente, teléfono o #GJ..."
+            className="w-full min-h-[42px] bg-white border border-stone-200 pl-10 pr-4 py-2 rounded-full text-xs sm:text-sm outline-none focus:border-forest-900"
+          />
+        </div>
       </div>
 
-      {/* Filtros horizontales */}
-      <div className="flex flex-wrap gap-2">
+      {/* Pestañas tipo píldora del mockup: Nuevos / En proceso / Enviados / Mensajes */}
+      <div className="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200/80 shadow-2xs">
         {(
           [
-            { id: 'todos', label: `Todos (${orders.length})` },
-            {
-              id: 'pagos',
-              label: `Pagos (${orders.filter((o) => o.payment_status === 'pending' || o.payment_status === 'observed').length})`,
-            },
-            {
-              id: 'por_enviar',
-              label: `Por enviar (${orders.filter((o) => o.order_status === 'new' || o.order_status === 'to_dispatch').length})`,
-            },
-            {
-              id: 'mensajes',
-              label: `Chat (${orders.filter((o) => (o.order_messages?.length ?? 0) > 0).length})`,
-            },
-            {
-              id: 'enviados',
-              label: `Enviados (${orders.filter((o) => o.order_status === 'dispatched').length})`,
-            },
-          ] as Array<{ id: InboxFilter; label: string }>
+            { id: 'nuevos', label: `Nuevos (${countNuevos})` },
+            { id: 'proceso', label: `En proceso (${countProceso})` },
+            { id: 'enviados', label: `Enviados (${countEnviados})` },
+            { id: 'mensajes', label: `Mensajes (${countMensajes})` },
+          ] as Array<{ id: OrderTabFilter; label: string }>
         ).map((tab) => (
           <button
             key={tab.id}
             type="button"
-            onClick={() => setFilter(tab.id)}
-            className={`px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+            onClick={() => {
+              setFilter(tab.id);
+              setMobileDetailOpen(false);
+            }}
+            className={`min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer truncate ${
               filter === tab.id
-                ? 'bg-forest-900 text-white border-forest-900'
-                : 'bg-white text-stone-700 border-stone-200 hover:border-forest-300'
+                ? 'bg-forest-900 text-white shadow-2xs'
+                : 'text-stone-600 hover:bg-cream-100'
             }`}
           >
             {tab.label}
@@ -237,94 +286,210 @@ export default function AdminPedidosView({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-stone-200/90 p-10 text-center text-sm text-stone-500">
-          No hay pedidos en esta vista por ahora.
+        <div className="bg-white rounded-[26px] border border-stone-200/90 p-10 text-center space-y-2 shadow-2xs">
+          <ShoppingBag size={28} className="mx-auto text-stone-300" />
+          <p className="font-serif text-lg font-bold text-forest-900">
+            No hay elementos en esta sección
+          </p>
+          <p className="text-xs text-stone-500">
+            Cuando recibas nuevos pedidos o mensajes en esta categoría, aparecerán aquí.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Columna izquierda: Lista de pedidos (en móvil se oculta cuando se abre un detalle) */}
+          {/* ===================================================
+              LISTA IZQUIERDA (Tarjetas fieles al mockup)
+          =================================================== */}
           <div
             className={`lg:col-span-5 space-y-3 ${
               mobileDetailOpen ? 'hidden lg:block' : 'block'
             }`}
           >
-            {filtered.map((order) => {
-              const active = order.id === activeOrder?.id;
-              const unreadMsgs = (order.order_messages ?? []).filter(
-                (m) => m.sender === 'client' && !m.read_by_admin
-              ).length;
-              const payMeta = PAYMENT_STATUS_META[order.payment_status];
-              const ordMeta = ORDER_STATUS_META[order.order_status];
-              const lastMsg = order.order_messages?.[order.order_messages.length - 1];
+            {filter === 'mensajes' ? (
+              /* Vista compacta estilo bandeja Mensajes del mockup */
+              <div className="bg-white rounded-[24px] border border-stone-200/90 shadow-2xs divide-y divide-stone-100 overflow-hidden">
+                {filtered.map((order) => {
+                  const active = order.id === activeOrder?.id;
+                  const msgs = order.order_messages ?? [];
+                  const last = msgs[msgs.length - 1];
+                  const unread = msgs.filter((m) => m.sender === 'client' && !m.read_by_admin).length;
+                  const initial = (order.client_name.trim()[0] || 'C').toUpperCase();
 
-              return (
-                <button
-                  key={order.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedId(order.id);
-                    setMobileDetailOpen(true);
-                    setFeedback(null);
-                  }}
-                  className={`w-full rounded-2xl border p-4 text-left space-y-2.5 transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-forest-900 text-white border-forest-900 shadow-soft'
-                      : 'bg-white text-forest-900 border-stone-200/90 hover:border-forest-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-xs font-bold">#{order.code}</span>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          active
-                            ? 'bg-yolk-500/20 text-yolk-500'
-                            : payMeta.tone === 'success'
-                            ? 'bg-forest-50 text-forest-800'
-                            : payMeta.tone === 'error'
-                            ? 'bg-red-50 text-red-700'
-                            : 'bg-amber-50 text-amber-800'
-                        }`}
-                      >
-                        {payMeta.label}
-                      </span>
-                    </div>
-                    <span className="font-serif text-base font-bold tabular-nums shrink-0">
-                      {formatPEN(order.total_amount)}
-                    </span>
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-bold truncate">{order.client_name}</p>
-                    <p className={`text-xs truncate ${active ? 'text-sage-200' : 'text-stone-500'}`}>
-                      {DELIVERY_LABELS[order.delivery_method].short} · {ordMeta.label} ·{' '}
-                      {formatRelativeTime(order.created_at)}
-                    </p>
-                  </div>
-
-                  {lastMsg && (
-                    <div
-                      className={`rounded-xl px-3 py-2 text-xs truncate flex items-center justify-between gap-2 ${
-                        active ? 'bg-white/10 text-sage-100' : 'bg-cream-100 text-stone-600'
+                  return (
+                    <button
+                      key={order.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedId(order.id);
+                        setMobileDetailOpen(true);
+                        setFeedback(null);
+                      }}
+                      className={`w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                        active ? 'bg-forest-50' : 'hover:bg-cream-100/70'
                       }`}
                     >
-                      <span className="truncate">
-                        {lastMsg.sender === 'admin' ? 'Tú: ' : ''}
-                        {lastMsg.body}
-                      </span>
-                      {unreadMsgs > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-yolk-500 text-forest-900 text-[10px] font-extrabold shrink-0">
-                          {unreadMsgs}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`w-11 h-11 rounded-full font-bold text-sm flex items-center justify-center shrink-0 ${
+                            active
+                              ? 'bg-forest-900 text-yolk-500'
+                              : 'bg-forest-100 text-forest-900'
+                          }`}
+                        >
+                          {initial}
                         </span>
-                      )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-sm font-bold text-forest-900 truncate">
+                              {order.client_name}
+                            </p>
+                            <span className="text-[10px] font-mono text-stone-400">
+                              #{order.code}
+                            </span>
+                          </div>
+                          <p className="text-xs text-stone-500 truncate mt-0.5">
+                            {last?.sender === 'admin' ? 'Tú: ' : ''}
+                            {last?.body}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span className="text-[11px] text-stone-400">
+                          {last ? formatRelativeTime(last.created_at) : ''}
+                        </span>
+                        {unread > 0 && (
+                          <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center">
+                            {unread}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              /* Tarjetas de Pedidos con miniatura real + 2 botones (Ver detalle / Gestionar pago) */
+              filtered.map((order) => {
+                const active = order.id === activeOrder?.id;
+                const firstItem = order.order_items?.[0];
+                const extraCount = Math.max(0, (order.order_items?.length ?? 0) - 1);
+                const thumb = firstItem
+                  ? getItemThumb(firstItem.product_id, firstItem.product_name)
+                  : null;
+                const ordMeta = ORDER_STATUS_META[order.order_status];
+
+                return (
+                  <div
+                    key={order.id}
+                    className={`bg-white rounded-[24px] border p-4 space-y-3 shadow-2xs transition-all ${
+                      active
+                        ? 'border-forest-900 ring-2 ring-forest-900/10'
+                        : 'border-stone-200/90 hover:border-forest-300'
+                    }`}
+                  >
+                    {/* Fila superior: Píldora estado + #Código + Monto */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${
+                            order.order_status === 'new'
+                              ? 'bg-forest-900 text-white'
+                              : order.order_status === 'dispatched'
+                              ? 'bg-forest-50 text-forest-800 border border-forest-200'
+                              : 'bg-yolk-500/25 text-forest-900'
+                          }`}
+                        >
+                          {ordMeta.label}
+                        </span>
+                        <span className="font-mono text-sm font-extrabold text-forest-900">
+                          #{order.code}
+                        </span>
+                      </div>
+                      <span className="font-serif text-lg font-bold text-forest-900 tabular-nums shrink-0">
+                        {formatPEN(order.total_amount)}
+                      </span>
                     </div>
-                  )}
-                </button>
-              );
-            })}
+
+                    {/* Datos rápidos del cliente */}
+                    <div className="space-y-1 text-xs text-stone-600">
+                      <p className="flex items-center gap-2 font-semibold text-stone-800">
+                        <User size={13} className="text-stone-400 shrink-0" />
+                        <span className="truncate">{order.client_name}</span>
+                      </p>
+                      <p className="flex items-center gap-2">
+                        <Phone size={13} className="text-stone-400 shrink-0" />
+                        <span>{order.client_phone}</span>
+                      </p>
+                      <p className="flex items-center gap-2 text-stone-400">
+                        <Clock size={13} className="shrink-0" />
+                        <span>
+                          {formatRelativeTime(order.created_at)} ·{' '}
+                          {DELIVERY_LABELS[order.delivery_method].short}
+                        </span>
+                      </p>
+                    </div>
+
+                    {/* Miniatura de producto + Botones Ver detalle / Gestionar pago */}
+                    <div className="flex items-center gap-3 pt-2 border-t border-stone-100">
+                      <div className="w-14 h-14 rounded-2xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0 flex items-center justify-center">
+                        {thumb ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={thumb.imagen}
+                            alt={firstItem?.product_name ?? 'Producto'}
+                            className={`w-full h-full object-cover ${thumb.object_position}`}
+                          />
+                        ) : (
+                          <ShoppingBag size={18} className="text-stone-400" />
+                        )}
+                      </div>
+
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-forest-900 truncate">
+                            {firstItem
+                              ? `${firstItem.quantity} ${firstItem.product_name}`
+                              : 'Pedido personalizado'}
+                          </p>
+                          {(firstItem?.variant_label || extraCount > 0) && (
+                            <p className="text-[11px] text-stone-500 truncate">
+                              {firstItem?.variant_label}
+                              {extraCount > 0 ? ` (+${extraCount} más)` : ''}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedId(order.id);
+                              setMobileDetailOpen(true);
+                              setFeedback(null);
+                            }}
+                            className="min-h-[34px] px-2.5 rounded-full border border-forest-900/30 bg-white hover:bg-forest-50 text-forest-900 text-[11px] font-bold cursor-pointer transition-colors"
+                          >
+                            Ver detalle
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenPayment(order.id)}
+                            className="min-h-[34px] px-2.5 rounded-full bg-forest-900 hover:bg-forest-800 text-white text-[11px] font-bold cursor-pointer transition-colors"
+                          >
+                            Gestionar pago
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
 
-          {/* Columna derecha: Detalle completo + Despacho + Chat */}
+          {/* ===================================================
+              DERECHA: DETALLE DEL PEDIDO + ENVÍO + CHAT
+          =================================================== */}
           {activeOrder && (
             <div
               className={`lg:col-span-7 space-y-4 ${
@@ -334,7 +499,7 @@ export default function AdminPedidosView({
               <button
                 type="button"
                 onClick={() => setMobileDetailOpen(false)}
-                className="lg:hidden inline-flex items-center gap-1.5 text-xs font-bold text-forest-900 mb-1 cursor-pointer"
+                className="lg:hidden inline-flex items-center gap-1.5 text-xs font-bold text-forest-900 cursor-pointer"
               >
                 <ArrowLeft size={15} />
                 <span>Volver a la lista</span>
@@ -346,81 +511,124 @@ export default function AdminPedidosView({
                 </div>
               )}
 
-              {/* Datos del cliente + monto */}
-              <div className="bg-white rounded-3xl border border-stone-200/90 shadow-soft p-5 sm:p-6 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              {/* Tarjeta principal Detalle del Pedido (estilo exacto del mockup) */}
+              <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 sm:p-6 space-y-5">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <h2 className="font-serif text-2xl font-bold text-forest-900">
                         #{activeOrder.code}
                       </h2>
-                      <span className="px-2.5 py-0.5 rounded-full bg-forest-50 text-forest-800 text-xs font-bold">
+                      <span className="px-2.5 py-0.5 rounded-full bg-forest-50 text-forest-900 border border-forest-200 text-xs font-bold">
                         {ORDER_STATUS_META[activeOrder.order_status].label}
                       </span>
                     </div>
-                    <p className="text-sm font-semibold text-stone-800 mt-1">
-                      {activeOrder.client_name} · {activeOrder.client_phone}
+                    <p className="text-xs text-stone-400 mt-0.5">
+                      {new Date(activeOrder.created_at).toLocaleString('es-PE', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
                     </p>
-                    {activeOrder.client_address && (
-                      <p className="text-xs text-stone-500 flex items-center gap-1 mt-0.5">
-                        <MapPin size={12} />
-                        <span>{activeOrder.client_address}</span>
-                      </p>
-                    )}
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    {activeOrder.voucher_path && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenPayment(activeOrder.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-yolk-500 hover:bg-yolk-600 text-forest-900 text-xs font-bold cursor-pointer"
-                      >
-                        <Wallet size={14} />
-                        <span>Ver comprobante</span>
-                      </button>
-                    )}
-                    {whatsappClientUrl && (
-                      <a
-                        href={whatsappClientUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="Contactar cliente por WhatsApp"
-                        className="w-10 h-10 rounded-xl bg-forest-900 hover:bg-forest-800 text-yolk-500 flex items-center justify-center"
-                      >
-                        <Phone size={16} />
-                      </a>
-                    )}
-                  </div>
+                  <a
+                    href={`/pedido/${activeOrder.code}?token=${activeOrder.tracking_token}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-yolk-700 hover:underline shrink-0"
+                  >
+                    <span>Vista cliente</span>
+                    <ExternalLink size={12} />
+                  </a>
                 </div>
 
-                {/* Lista de ítems */}
-                <ul className="divide-y divide-stone-100 border-y border-stone-100 py-1">
-                  {(activeOrder.order_items ?? []).map((item) => (
-                    <li key={item.id} className="py-2.5 flex items-center justify-between gap-3 text-sm">
-                      <div>
-                        <p className="font-semibold text-forest-900">
-                          {item.quantity} × {item.product_name}
-                        </p>
-                        {item.variant_label && (
-                          <p className="text-xs text-yolk-700">{item.variant_label}</p>
-                        )}
-                      </div>
-                      <span className="font-mono text-xs sm:text-sm font-semibold text-stone-700">
-                        {item.unit_price !== null
-                          ? formatPEN(Number(item.unit_price) * item.quantity)
-                          : 'A cotizar'}
+                {/* Bloque cliente con botón verde circular de llamada/WhatsApp */}
+                <div className="rounded-2xl bg-cream-100/80 border border-stone-200/80 p-4 flex items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <p className="text-sm font-bold text-forest-900 flex items-center gap-2">
+                      <User size={14} className="text-forest-800 shrink-0" />
+                      <span className="truncate">{activeOrder.client_name}</span>
+                    </p>
+                    <p className="text-xs text-stone-600 pl-5">{activeOrder.client_phone}</p>
+                    <p className="text-xs text-stone-600 flex items-center gap-1.5 pt-0.5">
+                      <MapPin size={13} className="text-forest-800 shrink-0" />
+                      <span className="truncate">
+                        {DELIVERY_LABELS[activeOrder.delivery_method].label}
+                        {activeOrder.client_address ? ` · ${activeOrder.client_address}` : ''}
                       </span>
-                    </li>
-                  ))}
-                </ul>
+                    </p>
+                  </div>
 
-                {/* Asignar o editar monto total (ideal para productos a cotizar) */}
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-cream-100 rounded-2xl p-3.5 border border-stone-200/80">
-                  <div className="space-y-0.5">
-                    <p className="text-xs font-bold text-forest-900">Monto total del pedido (S/)</p>
-                    <p className="text-[11px] text-stone-500">
-                      Si era «A cotizar», ingresa el total para que el cliente pueda yapear.
+                  {whatsappClientUrl && (
+                    <a
+                      href={whatsappClientUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Escribir por WhatsApp al cliente"
+                      className="w-11 h-11 rounded-2xl bg-forest-900 hover:bg-forest-800 text-white flex items-center justify-center shrink-0 shadow-xs"
+                    >
+                      <Phone size={18} className="text-yolk-500" />
+                    </a>
+                  )}
+                </div>
+
+                {/* Lista de productos con miniaturas */}
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                    Productos
+                  </h3>
+                  <ul className="divide-y divide-stone-100 border-y border-stone-100">
+                    {(activeOrder.order_items ?? []).map((item) => {
+                      const thumb = getItemThumb(item.product_id, item.product_name);
+                      return (
+                        <li
+                          key={item.id}
+                          className="py-3 flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-12 h-12 rounded-xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0 flex items-center justify-center">
+                              {thumb ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={thumb.imagen}
+                                  alt={item.product_name}
+                                  className={`w-full h-full object-cover ${thumb.object_position}`}
+                                />
+                              ) : (
+                                <ShoppingBag size={16} className="text-stone-400" />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-forest-900 truncate">
+                                {item.quantity} × {item.product_name}
+                              </p>
+                              {item.variant_label && (
+                                <p className="text-xs text-yolk-700 truncate">
+                                  {item.variant_label}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <span className="font-mono text-sm font-bold text-forest-900 shrink-0">
+                            {item.unit_price !== null
+                              ? formatPEN(Number(item.unit_price) * item.quantity)
+                              : 'A cotizar'}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+
+                {/* Total + edición de monto si es cotización */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold text-stone-500">Total:</p>
+                    <p className="font-serif text-3xl font-bold text-forest-900 tabular-nums">
+                      {formatPEN(activeOrder.total_amount)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -430,113 +638,123 @@ export default function AdminPedidosView({
                       min="0"
                       value={quoteInput}
                       onChange={(e) => patchCurrentEdit({ quoteInput: e.target.value })}
-                      placeholder="0.00"
-                      className="w-28 min-h-[40px] bg-white border border-stone-300 px-3 py-1.5 rounded-xl text-sm font-mono font-bold text-forest-900"
+                      placeholder="S/ monto"
+                      className="w-28 min-h-[40px] bg-cream-100 border border-stone-200 px-3 py-1.5 rounded-xl text-sm font-mono font-bold text-forest-900"
                     />
                     <button
                       type="button"
                       disabled={busy || !quoteInput}
                       onClick={handleSaveQuote}
-                      className="min-h-[40px] px-3.5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[40px] px-3.5 rounded-xl bg-forest-50 hover:bg-forest-100 border border-forest-200 text-forest-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Save size={14} className="text-yolk-500" />
-                      <span>Guardar</span>
+                      <Save size={14} />
+                      <span>Fijar S/</span>
                     </button>
                   </div>
                 </div>
+
+                {/* Estado del pedido + Botón de despacho (idéntico al pie de Detalle del mockup) */}
+                <form
+                  onSubmit={handleMarkDispatched}
+                  className="pt-4 border-t border-stone-100 space-y-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-bold text-forest-900">Estado del pedido</p>
+                      <p className="text-xs text-stone-600 flex items-center gap-1.5 mt-0.5">
+                        <span
+                          className={`w-2.5 h-2.5 rounded-full ${
+                            activeOrder.payment_status === 'approved'
+                              ? 'bg-forest-800'
+                              : activeOrder.payment_status === 'observed'
+                              ? 'bg-red-500'
+                              : 'bg-yolk-500'
+                          }`}
+                        />
+                        <span>{PAYMENT_STATUS_META[activeOrder.payment_status].label}</span>
+                      </p>
+                    </div>
+                    {activeOrder.voucher_path && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenPayment(activeOrder.id)}
+                        className="px-3 py-1.5 rounded-full bg-yolk-500 hover:bg-yolk-600 text-forest-900 text-xs font-bold cursor-pointer"
+                      >
+                        Ver comprobante
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {(['ESTABLECIMIENTO', 'ETSA', 'FRAMEL'] as DeliveryMethod[]).map((m) => {
+                      const active = agency === m;
+                      const Icon = m === 'ESTABLECIMIENTO' ? Store : Truck;
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => patchCurrentEdit({ agency: m })}
+                          className={`min-h-[40px] px-2 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-forest-900 text-white border-forest-900'
+                              : 'bg-cream-100 text-forest-900 border-stone-200'
+                          }`}
+                        >
+                          <Icon size={14} className={active ? 'text-yolk-500' : ''} />
+                          <span>{m === 'ESTABLECIMIENTO' ? 'Local' : m}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="text"
+                      value={guide}
+                      onChange={(e) => patchCurrentEdit({ guide: e.target.value })}
+                      placeholder="N.º de boleta / guía (ej: ETSA-00948)"
+                      className="w-full min-h-[40px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-mono outline-none focus:border-forest-900 focus:bg-white"
+                    />
+                    <input
+                      type="text"
+                      value={agencyNote}
+                      onChange={(e) => patchCurrentEdit({ agencyNote: e.target.value })}
+                      placeholder="Nota de entrega (opcional)"
+                      className="w-full min-h-[40px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm outline-none focus:border-forest-900 focus:bg-white"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="btn-sheen w-full min-h-[48px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-soft"
+                  >
+                    <Truck size={18} className="text-yolk-500" />
+                    <span>
+                      {activeOrder.order_status === 'dispatched'
+                        ? 'Actualizar datos de envío'
+                        : 'Marcar como Enviado'}
+                    </span>
+                  </button>
+                </form>
               </div>
 
-              {/* Despacho por agencia (Jumbilla / ETSA / Framel) */}
-              <form
-                onSubmit={handleMarkDispatched}
-                className="bg-white rounded-3xl border border-stone-200/90 shadow-soft p-5 sm:p-6 space-y-4"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-serif text-lg font-bold text-forest-900">
-                      Despacho / Entrega
+              {/* Hilo de mensajes del pedido */}
+              <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft overflow-hidden">
+                <div className="px-5 py-3.5 bg-forest-900 text-white flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <MessageSquare size={16} className="text-yolk-500" />
+                    <h3 className="font-serif text-base font-bold">
+                      Chat con {activeOrder.client_name}
                     </h3>
-                    <p className="text-xs text-stone-500">
-                      Elige modalidad, agrega guía o nota y marca como enviado.
-                    </p>
                   </div>
-                  <a
-                    href={`/pedido/${activeOrder.code}?token=${activeOrder.tracking_token}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-yolk-700 hover:underline"
-                  >
-                    <span>Vista cliente</span>
-                    <ExternalLink size={12} />
-                  </a>
+                  <span className="text-[11px] text-sage-200">#{activeOrder.code}</span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
-                  {(['ESTABLECIMIENTO', 'ETSA', 'FRAMEL'] as DeliveryMethod[]).map((m) => {
-                    const active = agency === m;
-                    const Icon = m === 'ESTABLECIMIENTO' ? Store : Truck;
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => patchCurrentEdit({ agency: m })}
-                        className={`min-h-[42px] px-2 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                          active
-                            ? 'bg-forest-900 text-white border-forest-900'
-                            : 'bg-cream-100 text-forest-900 border-stone-200 hover:border-forest-300'
-                        }`}
-                      >
-                        <Icon size={14} className={active ? 'text-yolk-500' : ''} />
-                        <span>{m === 'ESTABLECIMIENTO' ? 'Local' : m}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    value={guide}
-                    onChange={(e) => patchCurrentEdit({ guide: e.target.value })}
-                    placeholder="N.º de boleta o guía (ej: ETSA-00948)"
-                    className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm font-mono outline-none focus:border-forest-900 focus:bg-white"
-                  />
-                  <input
-                    type="text"
-                    value={agencyNote}
-                    onChange={(e) => patchCurrentEdit({ agencyNote: e.target.value })}
-                    placeholder="Nota (ej: Sale en turno 2:00 p. m.)"
-                    className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="btn-sheen w-full min-h-[46px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <CheckCircle2 size={17} className="text-yolk-500" />
-                  <span>
-                    {activeOrder.order_status === 'dispatched'
-                      ? 'Actualizar datos de envío'
-                      : 'Marcar como enviado / listo'}
-                  </span>
-                </button>
-              </form>
-
-              {/* Hilo de mensajes del negocio */}
-              <div className="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden flex flex-col">
-                <div className="px-5 py-3.5 bg-cream-200 border-b border-stone-200/80 flex items-center gap-2">
-                  <MessageSquare size={16} className="text-forest-900" />
-                  <h3 className="font-serif text-base font-bold text-forest-900">
-                    Mensajes con {activeOrder.client_name}
-                  </h3>
-                </div>
-
-                <div className="p-4 space-y-2.5 max-h-64 overflow-y-auto bg-cream-100/50">
+                <div className="p-4 space-y-2.5 max-h-64 overflow-y-auto bg-cream-100/60">
                   {(activeOrder.order_messages ?? []).length === 0 ? (
-                    <p className="text-xs text-stone-500 text-center py-6">
-                      Sin mensajes todavía. Escribe abajo para enviarle un aviso a su página de pedido.
+                    <p className="text-xs text-stone-500 text-center py-5">
+                      Sin mensajes todavía. Escribe aquí y el cliente lo verá en su enlace de seguimiento.
                     </p>
                   ) : (
                     (activeOrder.order_messages ?? []).map((msg) => {
@@ -567,7 +785,7 @@ export default function AdminPedidosView({
 
                 <form
                   onSubmit={handleSendReply}
-                  className="p-3.5 bg-white border-t border-stone-200 flex items-center gap-2"
+                  className="p-3 bg-white border-t border-stone-200 flex items-center gap-2"
                 >
                   <input
                     type="text"
