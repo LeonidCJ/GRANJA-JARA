@@ -1,0 +1,671 @@
+import type {
+  AuthSession,
+  BusinessSettings,
+  CartItem,
+  DbProduct,
+  DeliveryMethod,
+  LedgerEntryRecord,
+  LedgerType,
+  OrderMessageRecord,
+  OrderRecord,
+  PaymentMethod,
+} from '@/lib/types';
+
+const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/+$/, '');
+const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+const SESSION_STORAGE_KEY = 'gj_admin_session_v1';
+
+export function isSupabaseConfigured(): boolean {
+  return Boolean(SUPABASE_URL && SUPABASE_KEY);
+}
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  accessToken?: string;
+  orderToken?: string;
+  prefer?: string;
+}
+
+async function restFetch<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+  if (!isSupabaseConfigured()) {
+    throw new Error('Supabase no está configurado en las variables de entorno.');
+  }
+
+  const headers: Record<string, string> = {
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${opts.accessToken || SUPABASE_KEY}`,
+  };
+
+  if (opts.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (opts.orderToken) {
+    headers['x-order-token'] = opts.orderToken;
+  }
+  if (opts.prefer) {
+    headers['Prefer'] = opts.prefer;
+  }
+
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method: opts.method ?? 'GET',
+    headers,
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    cache: 'no-store',
+  });
+
+  if (!res.ok) {
+    let message = `Error ${res.status}`;
+    try {
+      const errData = (await res.json()) as { message?: string; details?: string; hint?: string };
+      message = errData.message || errData.details || message;
+    } catch {
+      // keep default
+    }
+    throw new Error(message);
+  }
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  const text = await res.text();
+  if (!text) return undefined as T;
+  return JSON.parse(text) as T;
+}
+
+// ============================================================
+// AUTENTICACIÓN DEL DUEÑO (/admin)
+// ============================================================
+
+export function getStoredSession(): AuthSession | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthSession;
+    if (!parsed?.access_token || !parsed?.user?.email) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveStoredSession(session: AuthSession | null): void {
+  if (typeof window === 'undefined') return;
+  if (!session) {
+    window.localStorage.removeItem(SESSION_STORAGE_KEY);
+    return;
+  }
+  window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+}
+
+export async function signInWithPassword(email: string, password: string): Promise<AuthSession> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+  });
+
+  const data = (await res.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user?: { id: string; email?: string };
+    error_description?: string;
+    msg?: string;
+  };
+
+  if (!res.ok || !data.access_token || !data.user?.email) {
+    throw new Error(
+      data.error_description || data.msg || 'Correo o contraseña incorrectos.'
+    );
+  }
+
+  const session: AuthSession = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token ?? '',
+    expires_at: Date.now() + (data.expires_in ?? 3600) * 1000,
+    user: { id: data.user.id, email: data.user.email },
+  };
+
+  const isAdmin = await verifyIsAdmin(session.access_token);
+  if (!isAdmin) {
+    await signOutSession(session.access_token).catch(() => {});
+    throw new Error('Esta cuenta no está autorizada como administrador de Granja Jara.');
+  }
+
+  saveStoredSession(session);
+  return session;
+}
+
+export async function signUpAdminAccount(
+  email: string,
+  password: string
+): Promise<{ session: AuthSession | null; needsEmailConfirmation: boolean }> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+  });
+
+  const data = (await res.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user?: { id: string; email?: string };
+    error_description?: string;
+    msg?: string;
+  };
+
+  if (!res.ok) {
+    throw new Error(data.error_description || data.msg || 'No se pudo registrar la cuenta.');
+  }
+
+  if (data.access_token && data.user?.email) {
+    const session: AuthSession = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token ?? '',
+      expires_at: Date.now() + (data.expires_in ?? 3600) * 1000,
+      user: { id: data.user.id, email: data.user.email },
+    };
+    const isAdmin = await verifyIsAdmin(session.access_token);
+    if (!isAdmin) {
+      await signOutSession(session.access_token).catch(() => {});
+      throw new Error('Tu correo no está en la lista de administradores autorizados.');
+    }
+    saveStoredSession(session);
+    return { session, needsEmailConfirmation: false };
+  }
+
+  return { session: null, needsEmailConfirmation: true };
+}
+
+export async function refreshAuthSession(current: AuthSession): Promise<AuthSession | null> {
+  if (!current.refresh_token) return null;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ refresh_token: current.refresh_token }),
+  });
+
+  if (!res.ok) {
+    saveStoredSession(null);
+    return null;
+  }
+
+  const data = (await res.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user?: { id: string; email?: string };
+  };
+
+  if (!data.access_token || !data.user?.email) {
+    saveStoredSession(null);
+    return null;
+  }
+
+  const next: AuthSession = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token ?? current.refresh_token,
+    expires_at: Date.now() + (data.expires_in ?? 3600) * 1000,
+    user: { id: data.user.id, email: data.user.email },
+  };
+  saveStoredSession(next);
+  return next;
+}
+
+export async function getValidAdminToken(): Promise<string> {
+  const session = getStoredSession();
+  if (!session) throw new Error('Sesión expirada. Inicia sesión nuevamente.');
+  if (Date.now() > session.expires_at - 60_000) {
+    const refreshed = await refreshAuthSession(session);
+    if (!refreshed) throw new Error('Sesión expirada. Inicia sesión nuevamente.');
+    return refreshed.access_token;
+  }
+  return session.access_token;
+}
+
+export async function verifyIsAdmin(accessToken: string): Promise<boolean> {
+  const rows = await restFetch<Array<{ email: string }>>('admin_users?select=email', {
+    accessToken,
+  });
+  return Array.isArray(rows) && rows.length > 0;
+}
+
+export async function signOutSession(accessToken?: string): Promise<void> {
+  const token = accessToken ?? getStoredSession()?.access_token;
+  saveStoredSession(null);
+  if (!token || !isSupabaseConfigured()) return;
+  await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${token}`,
+    },
+  }).catch(() => {});
+}
+
+// ============================================================
+// CATÁLOGO Y CONFIGURACIÓN PÚBLICA
+// ============================================================
+
+export async function fetchProducts(): Promise<DbProduct[]> {
+  return restFetch<DbProduct[]>('products?select=*&order=sort_order.asc,id.asc');
+}
+
+export async function fetchBusinessSettings(): Promise<BusinessSettings | null> {
+  const rows = await restFetch<BusinessSettings[]>('business_settings?select=*&id=eq.1');
+  return rows[0] ?? null;
+}
+
+// ============================================================
+// STORAGE PRIVADO DE COMPROBANTES (bucket: vouchers)
+// ============================================================
+
+async function uploadVoucherToStorage(
+  trackingToken: string,
+  file: File,
+  accessToken?: string
+): Promise<string> {
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const safePath = `${trackingToken}/voucher-${Date.now()}.${ext}`;
+
+  const headers: Record<string, string> = {
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${accessToken || SUPABASE_KEY}`,
+    'Content-Type': file.type || 'image/jpeg',
+    'x-upsert': 'true',
+  };
+
+  if (!accessToken) {
+    headers['x-order-token'] = trackingToken;
+  }
+
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/vouchers/${safePath}`, {
+    method: 'POST',
+    headers,
+    body: file,
+  });
+
+  if (!res.ok) {
+    let msg = 'No se pudo subir la imagen del comprobante.';
+    try {
+      const err = (await res.json()) as { message?: string; error?: string };
+      msg = err.message || err.error || msg;
+    } catch {
+      // default
+    }
+    throw new Error(msg);
+  }
+
+  return safePath;
+}
+
+export async function getSignedVoucherUrl(
+  voucherPath: string,
+  opts: { accessToken?: string; orderToken?: string }
+): Promise<string | null> {
+  if (!voucherPath) return null;
+  const headers: Record<string, string> = {
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${opts.accessToken || SUPABASE_KEY}`,
+    'Content-Type': 'application/json',
+  };
+  if (opts.orderToken) {
+    headers['x-order-token'] = opts.orderToken;
+  }
+
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/vouchers/${voucherPath}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ expiresIn: 3600 }),
+  });
+
+  if (!res.ok) return null;
+  const data = (await res.json()) as { signedURL?: string };
+  if (!data.signedURL) return null;
+  return `${SUPABASE_URL}/storage/v1${data.signedURL}`;
+}
+
+// ============================================================
+// FLUJO DEL CLIENTE (sin contraseña, protegido por x-order-token)
+// ============================================================
+
+export interface CreateGuestOrderInput {
+  clientName: string;
+  clientPhone: string;
+  clientAddress: string;
+  deliveryMethod: DeliveryMethod;
+  paymentMethod: PaymentMethod;
+  clientNote: string;
+  items: CartItem[];
+  voucherFile?: File | null;
+  operationNumber?: string;
+}
+
+export async function createGuestOrder(
+  input: CreateGuestOrderInput
+): Promise<{ code: string; trackingToken: string; orderId: string }> {
+  const trackingToken = crypto.randomUUID();
+  const allPriced = input.items.length > 0 && input.items.every((item) => item.unitPrice !== null);
+  const computedTotal = allPriced
+    ? input.items.reduce((sum, item) => sum + (item.unitPrice ?? 0) * item.quantity, 0)
+    : null;
+
+  const hasVoucher = Boolean(input.voucherFile);
+  const paymentStatus = hasVoucher ? 'pending' : computedTotal === null || input.paymentMethod === 'POR_DEFINIR' ? 'quote_requested' : 'pending';
+
+  const createdRows = await restFetch<OrderRecord[]>('orders', {
+    method: 'POST',
+    orderToken: trackingToken,
+    prefer: 'return=representation',
+    body: {
+      tracking_token: trackingToken,
+      client_name: input.clientName.trim(),
+      client_phone: input.clientPhone.trim(),
+      client_address: input.clientAddress.trim(),
+      delivery_method: input.deliveryMethod,
+      payment_method: input.paymentMethod,
+      payment_status: paymentStatus,
+      order_status: 'new',
+      total_amount: computedTotal,
+      operation_number: input.operationNumber?.trim() || null,
+      client_note: input.clientNote.trim(),
+      unread_admin: true,
+    },
+  });
+
+  const order = createdRows[0];
+  if (!order) {
+    throw new Error('No se pudo registrar el pedido.');
+  }
+
+  // Insertar ítems del pedido
+  await restFetch('order_items', {
+    method: 'POST',
+    orderToken: trackingToken,
+    body: input.items.map((item) => ({
+      order_id: order.id,
+      product_id: item.productId,
+      product_name: item.name,
+      variant_label: item.variantLabel,
+      quantity: item.quantity,
+      unit_label: item.unitLabel,
+      unit_price: item.unitPrice,
+      image_url: item.image,
+    })),
+  });
+
+  // Si hay nota del cliente, registrarla como primer mensaje del hilo
+  if (input.clientNote.trim()) {
+    await restFetch('order_messages', {
+      method: 'POST',
+      orderToken: trackingToken,
+      body: {
+        order_id: order.id,
+        sender: 'client',
+        body: input.clientNote.trim(),
+        read_by_admin: false,
+      },
+    });
+  }
+
+  // Si adjuntó comprobante de Yape/transferencia, subir al bucket privado
+  if (input.voucherFile) {
+    const voucherPath = await uploadVoucherToStorage(trackingToken, input.voucherFile);
+    await restFetch(`orders?id=eq.${order.id}`, {
+      method: 'PATCH',
+      orderToken: trackingToken,
+      body: {
+        voucher_path: voucherPath,
+        payment_status: 'pending',
+        payment_method: input.paymentMethod === 'POR_DEFINIR' ? 'YAPE' : input.paymentMethod,
+        operation_number: input.operationNumber?.trim() || null,
+      },
+    });
+  }
+
+  return {
+    code: order.code,
+    trackingToken,
+    orderId: order.id,
+  };
+}
+
+export async function fetchGuestOrder(
+  code: string,
+  trackingToken: string
+): Promise<{ order: OrderRecord | null; voucherUrl: string | null }> {
+  const encodedCode = encodeURIComponent(code.trim().toUpperCase());
+  const rows = await restFetch<OrderRecord[]>(
+    `orders?select=*,order_items(*),order_messages(*)&code=eq.${encodedCode}&order=created_at.asc.nullslast&order_messages.order=created_at.asc`,
+    { orderToken: trackingToken }
+  );
+
+  const order = rows[0] ?? null;
+  if (!order) return { order: null, voucherUrl: null };
+
+  // Ordenar mensajes por fecha ascendente
+  if (order.order_messages) {
+    order.order_messages.sort(
+      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    );
+  }
+
+  const voucherUrl = order.voucher_path
+    ? await getSignedVoucherUrl(order.voucher_path, { orderToken: trackingToken })
+    : null;
+
+  return { order, voucherUrl };
+}
+
+export async function uploadGuestVoucher(
+  orderId: string,
+  trackingToken: string,
+  file: File,
+  paymentMethod: PaymentMethod,
+  operationNumber: string
+): Promise<string> {
+  const voucherPath = await uploadVoucherToStorage(trackingToken, file);
+  await restFetch(`orders?id=eq.${orderId}`, {
+    method: 'PATCH',
+    orderToken: trackingToken,
+    body: {
+      voucher_path: voucherPath,
+      payment_method: paymentMethod === 'POR_DEFINIR' ? 'YAPE' : paymentMethod,
+      payment_status: 'pending',
+      operation_number: operationNumber.trim() || null,
+      observation_reason: null,
+      unread_admin: true,
+    },
+  });
+  return voucherPath;
+}
+
+export async function sendGuestMessage(
+  orderId: string,
+  trackingToken: string,
+  body: string
+): Promise<OrderMessageRecord> {
+  const rows = await restFetch<OrderMessageRecord[]>('order_messages', {
+    method: 'POST',
+    orderToken: trackingToken,
+    prefer: 'return=representation',
+    body: {
+      order_id: orderId,
+      sender: 'client',
+      body: body.trim(),
+      read_by_admin: false,
+    },
+  });
+  return rows[0];
+}
+
+// ============================================================
+// API PRIVADA DEL DUEÑO (/admin)
+// ============================================================
+
+export async function adminFetchOrders(): Promise<OrderRecord[]> {
+  const accessToken = await getValidAdminToken();
+  const rows = await restFetch<OrderRecord[]>(
+    'orders?select=*,order_items(*),order_messages(*)&order=created_at.desc',
+    { accessToken }
+  );
+  return rows.map((o) => ({
+    ...o,
+    order_messages: [...(o.order_messages ?? [])].sort(
+      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    ),
+  }));
+}
+
+export async function adminUpdateOrder(
+  orderId: string,
+  patch: Partial<
+    Pick<
+      OrderRecord,
+      | 'payment_status'
+      | 'order_status'
+      | 'total_amount'
+      | 'observation_reason'
+      | 'delivery_method'
+      | 'agency_guide'
+      | 'agency_note'
+      | 'unread_admin'
+    >
+  >
+): Promise<OrderRecord> {
+  const accessToken = await getValidAdminToken();
+  const rows = await restFetch<OrderRecord[]>(`orders?id=eq.${orderId}`, {
+    method: 'PATCH',
+    accessToken,
+    prefer: 'return=representation',
+    body: patch,
+  });
+  return rows[0];
+}
+
+export async function adminSendMessage(
+  orderId: string,
+  body: string
+): Promise<OrderMessageRecord> {
+  const accessToken = await getValidAdminToken();
+  const rows = await restFetch<OrderMessageRecord[]>('order_messages', {
+    method: 'POST',
+    accessToken,
+    prefer: 'return=representation',
+    body: {
+      order_id: orderId,
+      sender: 'admin',
+      body: body.trim(),
+      read_by_admin: true,
+    },
+  });
+  await adminUpdateOrder(orderId, { unread_admin: false }).catch(() => {});
+  return rows[0];
+}
+
+export async function adminMarkMessagesRead(orderId: string): Promise<void> {
+  const accessToken = await getValidAdminToken();
+  await restFetch(`order_messages?order_id=eq.${orderId}&read_by_admin=eq.false`, {
+    method: 'PATCH',
+    accessToken,
+    body: { read_by_admin: true },
+  });
+  await adminUpdateOrder(orderId, { unread_admin: false }).catch(() => {});
+}
+
+export async function adminGetSignedVoucherUrl(voucherPath: string): Promise<string | null> {
+  const accessToken = await getValidAdminToken();
+  return getSignedVoucherUrl(voucherPath, { accessToken });
+}
+
+export async function adminUpdateProduct(
+  productId: string,
+  patch: Partial<Pick<DbProduct, 'precio_referencial' | 'disponibilidad' | 'stock_cantidad'>>
+): Promise<DbProduct> {
+  const accessToken = await getValidAdminToken();
+  const rows = await restFetch<DbProduct[]>(`products?id=eq.${encodeURIComponent(productId)}`, {
+    method: 'PATCH',
+    accessToken,
+    prefer: 'return=representation',
+    body: patch,
+  });
+  return rows[0];
+}
+
+export async function adminUpdateBusinessSettings(
+  patch: Partial<
+    Pick<
+      BusinessSettings,
+      | 'yape_number'
+      | 'yape_holder'
+      | 'bank_name'
+      | 'bank_account'
+      | 'bank_cci'
+      | 'bank_holder'
+      | 'payment_notes'
+    >
+  >
+): Promise<BusinessSettings> {
+  const accessToken = await getValidAdminToken();
+  const rows = await restFetch<BusinessSettings[]>('business_settings?id=eq.1', {
+    method: 'PATCH',
+    accessToken,
+    prefer: 'return=representation',
+    body: patch,
+  });
+  return rows[0];
+}
+
+export async function adminFetchLedger(): Promise<LedgerEntryRecord[]> {
+  const accessToken = await getValidAdminToken();
+  return restFetch<LedgerEntryRecord[]>(
+    'ledger_entries?select=*&order=entry_date.desc,created_at.desc',
+    { accessToken }
+  );
+}
+
+export async function adminCreateLedgerEntry(input: {
+  entry_type: LedgerType;
+  concept: string;
+  payment_method: string;
+  amount: number;
+  order_id?: string | null;
+  notes?: string;
+}): Promise<LedgerEntryRecord> {
+  const accessToken = await getValidAdminToken();
+  const rows = await restFetch<LedgerEntryRecord[]>('ledger_entries', {
+    method: 'POST',
+    accessToken,
+    prefer: 'return=representation',
+    body: {
+      entry_type: input.entry_type,
+      concept: input.concept.trim(),
+      payment_method: input.payment_method,
+      amount: input.amount,
+      order_id: input.order_id ?? null,
+      notes: input.notes?.trim() ?? '',
+    },
+  });
+  return rows[0];
+}
+
+export async function adminDeleteLedgerEntry(entryId: string): Promise<void> {
+  const accessToken = await getValidAdminToken();
+  await restFetch(`ledger_entries?id=eq.${entryId}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+}

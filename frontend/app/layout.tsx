@@ -1,11 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Lora, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import WhatsAppFloat from "@/components/layout/WhatsAppFloat";
-import ScrollToTop from "@/components/layout/ScrollToTop";
-import SplashScreen from "@/components/layout/SplashScreen";
+import SiteShell from "@/components/layout/SiteShell";
 import { SITE_CONFIG, getSiteUrl } from "@/data/site";
 
 const lora = Lora({
@@ -22,6 +18,10 @@ const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   display: "swap",
 });
+
+export const viewport: Viewport = {
+  themeColor: "#264d32",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -41,6 +41,11 @@ export const metadata: Metadata = {
     "Amazonas",
     "Perú",
   ],
+  appleWebApp: {
+    capable: true,
+    title: "Granja Jara",
+    statusBarStyle: "black-translucent",
+  },
   openGraph: {
     type: "website",
     locale: "es_PE",
@@ -67,20 +72,7 @@ export default function RootLayout({
       className={`${lora.variable} ${plusJakarta.variable}`}
     >
       <body className="font-sans bg-cream-100 text-earth-900 min-h-screen flex flex-col antialiased">
-        <SplashScreen />
-        <a
-          href="#contenido-principal"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-yolk-500 focus:text-forest-900 focus:font-bold focus:text-sm focus:shadow-lg"
-        >
-          Saltar al contenido principal
-        </a>
-        <Navbar />
-        <main id="contenido-principal" tabIndex={-1} className="flex-1 overflow-x-clip outline-none">
-          {children}
-        </main>
-        <Footer />
-        <ScrollToTop />
-        <WhatsAppFloat />
+        <SiteShell>{children}</SiteShell>
       </body>
     </html>
   );

@@ -3,11 +3,13 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
-import { Menu, X, MessageCircle, Sprout } from 'lucide-react';
+import { Menu, X, MessageCircle, Sprout, ShoppingBag } from 'lucide-react';
 import { NAV_LINKS, SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
+import { useCart } from '@/lib/cart-context';
 
 export default function Navbar() {
   const pathname = usePathname();
+  const { totalItems, openCart, recentOrders } = useCart();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const progressRef = useRef<HTMLDivElement>(null);
@@ -114,6 +116,27 @@ export default function Navbar() {
 
           {/* Actions */}
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={openCart}
+              aria-label={`Abrir carrito (${totalItems} productos)`}
+              className="relative min-h-[40px] min-w-[40px] px-3 py-2 rounded-lg bg-white/10 hover:bg-white/18 border border-white/15 text-white inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+            >
+              <ShoppingBag size={17} aria-hidden="true" className="text-yolk-500" />
+              <span className="hidden lg:inline">Carrito</span>
+              {totalItems > 0 ? (
+                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-yolk-500 text-forest-900 text-[11px] font-extrabold inline-flex items-center justify-center tabular-nums">
+                  {totalItems}
+                </span>
+              ) : recentOrders.length > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 rounded-full bg-yolk-500"
+                  title="Tienes pedidos recientes"
+                />
+              ) : null}
+            </button>
+
             <a
               href={whatsappUrl}
               target="_blank"

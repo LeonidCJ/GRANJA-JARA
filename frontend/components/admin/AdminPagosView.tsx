@@ -1,0 +1,402 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import {
+  CheckCircle2,
+  AlertTriangle,
+  ZoomIn,
+  X,
+  Wallet,
+  Info,
+  RefreshCw,
+} from 'lucide-react';
+import {
+  adminCreateLedgerEntry,
+  adminGetSignedVoucherUrl,
+  adminSendMessage,
+  adminUpdateOrder,
+} from '@/lib/supabase';
+import {
+  PAYMENT_STATUS_META,
+  formatPEN,
+  formatRelativeTime,
+  type OrderRecord,
+} from '@/lib/types';
+
+interface AdminPagosViewProps {
+  orders: OrderRecord[];
+  initialOrderId?: string | null;
+  onRefresh: () => Promise<void>;
+}
+
+export default function AdminPagosView({
+  orders,
+  initialOrderId,
+  onRefresh,
+}: AdminPagosViewProps) {
+  const queue = orders.filter(
+    (o) =>
+      o.order_status !== 'cancelled' &&
+      (Boolean(o.voucher_path) || o.payment_status === 'pending' || o.payment_status === 'observed')
+  );
+
+  const [selectedId, setSelectedId] = useState<string | null>(
+    initialOrderId ?? queue[0]?.id ?? null
+  );
+  const [signedCache, setSignedCache] = useState<{ path: string; url: string | null } | null>(null);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [showObserveForm, setShowObserveForm] = useState(false);
+  const [observeReason, setObserveReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const activeOrder = queue.find((o) => o.id === selectedId) ?? queue[0] ?? null;
+  const activeVoucherPath = activeOrder?.voucher_path ?? null;
+  const voucherUrl =
+    activeVoucherPath && signedCache?.path === activeVoucherPath ? signedCache.url : null;
+  const loadingImg = Boolean(activeVoucherPath && signedCache?.path !== activeVoucherPath);
+
+  useEffect(() => {
+    if (!activeVoucherPath) return;
+    let active = true;
+    adminGetSignedVoucherUrl(activeVoucherPath)
+      .then((url) => {
+        if (active) setSignedCache({ path: activeVoucherPath, url });
+      })
+      .catch(() => {
+        if (active) setSignedCache({ path: activeVoucherPath, url: null });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activeVoucherPath]);
+
+  const handleApprove = async () => {
+    if (!activeOrder) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await adminUpdateOrder(activeOrder.id, {
+        payment_status: 'approved',
+        order_status:
+          activeOrder.order_status === 'new' ? 'to_dispatch' : activeOrder.order_status,
+        observation_reason: null,
+        unread_admin: false,
+      });
+
+      // Registrar venta automáticamente en Finanzas si tiene monto definido
+      if (activeOrder.total_amount && Number(activeOrder.total_amount) > 0) {
+        await adminCreateLedgerEntry({
+          entry_type: 'venta',
+          concept: `Pedido #${activeOrder.code} · ${activeOrder.client_name}`,
+          payment_method: activeOrder.payment_method,
+          amount: Number(activeOrder.total_amount),
+          order_id: activeOrder.id,
+          notes: activeOrder.operation_number ? `Op. ${activeOrder.operation_number}` : '',
+        }).catch(() => {});
+      }
+
+      await adminSendMessage(
+        activeOrder.id,
+        '¡Pago verificado y aprobado! Ya estamos preparando tu pedido para la entrega.'
+      ).catch(() => {});
+
+      setFeedback(`Pago de #${activeOrder.code} aprobado correctamente.`);
+      await onRefresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleObserve = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeOrder) return;
+    const reason =
+      observeReason.trim() ||
+      'No pudimos validar el comprobante. Por favor sube una captura más clara.';
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await adminUpdateOrder(activeOrder.id, {
+        payment_status: 'observed',
+        observation_reason: reason,
+        unread_admin: false,
+      });
+      await adminSendMessage(activeOrder.id, `Observación en tu pago: ${reason}`).catch(() => {});
+      setShowObserveForm(false);
+      setObserveReason('');
+      setFeedback(`Se solicitó una nueva captura para #${activeOrder.code}.`);
+      await onRefresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-forest-900">
+            Validación de pagos
+          </h1>
+          <p className="text-xs sm:text-sm text-stone-600">
+            Revisa cada comprobante de Yape o transferencia antes de aprobar el envío.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onRefresh()}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-stone-200 hover:border-forest-300 text-xs font-semibold text-forest-900 cursor-pointer"
+        >
+          <RefreshCw size={14} />
+          <span>Actualizar</span>
+        </button>
+      </div>
+
+      {feedback && (
+        <div className="rounded-2xl bg-forest-50 border border-forest-200 px-4 py-3 text-xs sm:text-sm font-semibold text-forest-900">
+          {feedback}
+        </div>
+      )}
+
+      {queue.length === 0 ? (
+        <div className="bg-white rounded-3xl border border-stone-200/90 p-10 text-center space-y-2 shadow-2xs">
+          <Wallet size={32} className="mx-auto text-forest-700/60" />
+          <p className="font-serif text-xl font-bold text-forest-900">
+            No hay comprobantes pendientes
+          </p>
+          <p className="text-sm text-stone-600">
+            Cuando un cliente suba una captura de Yape o transferencia, aparecerá aquí lista para aprobar u observar.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Lista de pagos */}
+          <div className="lg:col-span-5 space-y-2.5">
+            {queue.map((order) => {
+              const active = order.id === activeOrder?.id;
+              const badge = PAYMENT_STATUS_META[order.payment_status];
+              return (
+                <button
+                  key={order.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedId(order.id);
+                    setShowObserveForm(false);
+                    setObserveReason('');
+                  }}
+                  className={`w-full rounded-2xl border p-4 text-left transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-forest-900 text-white border-forest-900 shadow-soft'
+                      : 'bg-white text-forest-900 border-stone-200/90 hover:border-forest-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold">
+                      #{order.code} · {order.payment_method}
+                    </span>
+                    <span className="font-serif text-base font-bold tabular-nums">
+                      {formatPEN(order.total_amount)}
+                    </span>
+                  </div>
+                  <p className={`text-sm font-semibold mt-1 truncate ${active ? 'text-white' : 'text-forest-900'}`}>
+                    {order.client_name}
+                  </p>
+                  <div className="flex items-center justify-between gap-2 mt-2 text-[11px]">
+                    <span
+                      className={`px-2 py-0.5 rounded-full font-semibold ${
+                        active
+                          ? 'bg-yolk-500/20 text-yolk-500'
+                          : badge.tone === 'success'
+                          ? 'bg-forest-50 text-forest-800'
+                          : badge.tone === 'error'
+                          ? 'bg-red-50 text-red-700'
+                          : 'bg-amber-50 text-amber-800'
+                      }`}
+                    >
+                      {badge.label}
+                    </span>
+                    <span className={active ? 'text-sage-200' : 'text-stone-400'}>
+                      {formatRelativeTime(order.updated_at)}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Visor de comprobante + botones de decisión */}
+          {activeOrder && (
+            <div className="lg:col-span-7 space-y-4">
+              <div className="rounded-2xl bg-forest-50 border border-forest-200/80 p-3.5 flex items-start gap-2.5 text-xs text-forest-900">
+                <Info size={16} className="shrink-0 mt-0.5 text-forest-800" />
+                <span>
+                  Verifica en tu app de Yape o banco que el dinero haya llegado y luego aprueba o solicita otra captura.
+                </span>
+              </div>
+
+              <div className="bg-white rounded-3xl border border-stone-200/90 shadow-soft p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-serif text-lg font-bold text-forest-900">
+                      Comprobante · #{activeOrder.code}
+                    </h2>
+                    <p className="text-xs text-stone-500">
+                      {activeOrder.client_name} · {activeOrder.client_phone}
+                    </p>
+                  </div>
+                  {voucherUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setZoomOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-forest-200 bg-forest-50 text-forest-900 text-xs font-semibold hover:bg-forest-100 cursor-pointer"
+                    >
+                      <ZoomIn size={14} />
+                      <span>Ampliar</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Imagen privada firmada */}
+                <div className="rounded-2xl bg-cream-100 border border-stone-200 min-h-[260px] flex items-center justify-center overflow-hidden p-2">
+                  {loadingImg ? (
+                    <p className="text-xs text-stone-500">Cargando comprobante privado...</p>
+                  ) : voucherUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={voucherUrl}
+                      alt={`Comprobante del pedido ${activeOrder.code}`}
+                      onClick={() => setZoomOpen(true)}
+                      className="max-h-[420px] w-auto object-contain rounded-xl cursor-zoom-in"
+                    />
+                  ) : (
+                    <p className="text-xs text-stone-500 text-center px-6">
+                      El cliente aún no subió imagen de comprobante para este pedido.
+                    </p>
+                  )}
+                </div>
+
+                {/* Datos clave */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 border-t border-stone-100 text-xs">
+                  <div>
+                    <p className="text-stone-500">Monto pedido</p>
+                    <p className="font-serif text-xl font-bold text-forest-900 tabular-nums">
+                      {formatPEN(activeOrder.total_amount)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-stone-500">N.º de operación</p>
+                    <p className="font-mono text-sm font-bold text-forest-900">
+                      {activeOrder.operation_number || 'No indicado'}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-stone-500">Método</p>
+                    <p className="text-sm font-bold text-forest-900">
+                      {activeOrder.payment_method}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Botones grandes Aprobar / Observar */}
+                {activeOrder.payment_status !== 'approved' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={handleApprove}
+                      className="btn-sheen min-h-[48px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-soft"
+                    >
+                      <CheckCircle2 size={18} className="text-yolk-500" />
+                      <span>{busy ? 'Guardando...' : 'Aprobar pago'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setShowObserveForm((v) => !v)}
+                      className="btn-sheen min-h-[48px] bg-yolk-500 hover:bg-yolk-600 disabled:opacity-60 text-forest-900 rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-vibrant"
+                    >
+                      <AlertTriangle size={18} />
+                      <span>Observar</span>
+                    </button>
+                  </div>
+                )}
+
+                {showObserveForm && (
+                  <form
+                    onSubmit={handleObserve}
+                    className="rounded-2xl bg-amber-50 border border-amber-200 p-4 space-y-3"
+                  >
+                    <p className="text-xs font-bold text-amber-950">
+                      Motivo de la observación (lo verá el cliente):
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        'Captura borrosa o cortada',
+                        'El monto no coincide',
+                        'Aún no figura el abono en cuenta',
+                      ].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setObserveReason(preset)}
+                          className="px-2.5 py-1 rounded-full bg-white border border-amber-300 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={observeReason}
+                      onChange={(e) => setObserveReason(e.target.value)}
+                      placeholder="Escribe la indicación para el cliente..."
+                      className="w-full min-h-[42px] bg-white border border-amber-300 px-3 py-2 rounded-xl text-sm text-stone-800"
+                    />
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="w-full min-h-[42px] bg-amber-700 hover:bg-amber-800 text-white rounded-xl font-bold text-xs cursor-pointer"
+                    >
+                      Enviar observación al cliente
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Lightbox de ampliación */}
+      {zoomOpen && voucherUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Comprobante ampliado"
+          onClick={() => setZoomOpen(false)}
+          className="fixed inset-0 z-[100] bg-black/85 p-4 flex items-center justify-center"
+        >
+          <button
+            type="button"
+            onClick={() => setZoomOpen(false)}
+            aria-label="Cerrar ampliación"
+            className="fixed top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+          >
+            <X size={22} />
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={voucherUrl}
+            alt="Comprobante ampliado"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] max-w-[94vw] object-contain rounded-2xl shadow-2xl"
+          />
+        </div>
+      )}
+    </div>
+  );
+}

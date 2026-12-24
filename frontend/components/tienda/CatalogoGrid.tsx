@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { PackageOpen, Camera } from 'lucide-react';
 import ProductCard from '@/components/tienda/ProductCard';
 import SelectorBrahma from '@/components/interactivo/SelectorBrahma';
@@ -9,13 +9,44 @@ import {
   CategoriaProducto,
   Producto,
 } from '@/data/productos';
+import { fetchProducts, isSupabaseConfigured } from '@/lib/supabase';
 
 interface CatalogoGridProps {
   productos: Producto[];
 }
 
-export default function CatalogoGrid({ productos }: CatalogoGridProps) {
+export default function CatalogoGrid({ productos: initialProductos }: CatalogoGridProps) {
+  const [productos, setProductos] = useState<Producto[]>(initialProductos);
   const [filter, setFilter] = useState<'TODOS' | CategoriaProducto>('TODOS');
+
+  // Sincroniza precios y disponibilidad en vivo desde Supabase (si está configurado)
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    let mounted = true;
+    fetchProducts()
+      .then((dbRows) => {
+        if (!mounted || dbRows.length === 0) return;
+        const dbMap = new Map(dbRows.map((row) => [row.id, row]));
+        setProductos((prev) =>
+          prev.map((item) => {
+            const live = dbMap.get(item.id);
+            if (!live) return item;
+            return {
+              ...item,
+              precioReferencial:
+                live.precio_referencial !== null ? Number(live.precio_referencial) : undefined,
+              disponibilidad: live.disponibilidad,
+            };
+          })
+        );
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const brahmaRecord = productos.find((p) => p.id === 'pollos-brahma');
 
   const showBrahmaShowcase = filter === 'TODOS' || filter === 'POLLOS';
 
@@ -87,7 +118,7 @@ export default function CatalogoGrid({ productos }: CatalogoGridProps) {
               Pollos Brahma
             </h2>
           </div>
-          <SelectorBrahma />
+          <SelectorBrahma brahmaPrice={brahmaRecord?.precioReferencial ?? null} />
         </div>
       )}
 

@@ -1,13 +1,20 @@
 'use client';
 
 import { useState, useId } from 'react';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, ShoppingBag, Check } from 'lucide-react';
 import { BRAHMA_VARIEDADES } from '@/data/productos';
 import { getWhatsAppUrl } from '@/data/site';
+import { useCart } from '@/lib/cart-context';
 
-export default function SelectorBrahma() {
+interface SelectorBrahmaProps {
+  brahmaPrice?: number | null;
+}
+
+export default function SelectorBrahma({ brahmaPrice = null }: SelectorBrahmaProps) {
   const baseId = useId();
+  const { addItem, openCart } = useCart();
   const [selectedId, setSelectedId] = useState(BRAHMA_VARIEDADES[0].id);
+  const [justAdded, setJustAdded] = useState(false);
   const actualIndex = BRAHMA_VARIEDADES.findIndex((v) => v.id === selectedId);
   const actual = BRAHMA_VARIEDADES[actualIndex >= 0 ? actualIndex : 0];
 
@@ -110,15 +117,55 @@ export default function SelectorBrahma() {
             </span>
           </div>
 
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-sheen w-full min-h-[44px] inline-flex items-center justify-center gap-2 bg-forest-900 hover:bg-forest-800 text-white px-5 py-2.5 rounded-xl font-semibold text-sm"
-          >
-            <MessageCircle size={16} />
-            <span>Consultar esta línea</span>
-          </a>
+          <div className="w-full space-y-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (justAdded) {
+                  openCart();
+                  return;
+                }
+                addItem({
+                  productId: 'pollos-brahma',
+                  name: 'Pollos Brahma',
+                  variantLabel: `Línea ${actual.nombre}`,
+                  unitLabel: 'unidad',
+                  unitPrice: brahmaPrice,
+                  quantity: 1,
+                  image: actual.imagen,
+                });
+                setJustAdded(true);
+                window.setTimeout(() => setJustAdded(false), 1400);
+              }}
+              className={`btn-sheen w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm cursor-pointer ${
+                justAdded
+                  ? 'bg-yolk-500 text-forest-900'
+                  : 'bg-forest-900 hover:bg-forest-800 text-white'
+              }`}
+            >
+              {justAdded ? (
+                <>
+                  <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+                  <span>Agregado · Ver carrito</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingBag size={16} className="text-yolk-500" aria-hidden="true" />
+                  <span>Agregar línea al carrito</span>
+                </>
+              )}
+            </button>
+
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 bg-cream-100 hover:bg-cream-200 border border-stone-200 text-forest-900 px-5 py-2 rounded-xl font-semibold text-xs transition-colors"
+            >
+              <MessageCircle size={15} className="text-[#189e4b]" aria-hidden="true" />
+              <span>Consultar por WhatsApp</span>
+            </a>
+          </div>
         </div>
       </div>
     </div>

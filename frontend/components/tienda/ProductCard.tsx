@@ -1,7 +1,11 @@
-import { MessageCircle } from 'lucide-react';
+'use client';
+
+import { useState } from 'react';
+import { MessageCircle, ShoppingBag, Check } from 'lucide-react';
 import { Producto } from '@/data/productos';
 import { getWhatsAppUrl } from '@/data/site';
 import { ProductIllustration } from '@/components/ui/FarmIcons';
+import { useCart } from '@/lib/cart-context';
 
 interface ProductCardProps {
   product: Producto;
@@ -24,6 +28,9 @@ const DISPONIBILIDAD_UI = {
 } as const;
 
 export default function ProductCard({ product, priority = false }: ProductCardProps) {
+  const { addItem, openCart } = useCart();
+  const [justAdded, setJustAdded] = useState(false);
+
   const isOutOfStock = product.disponibilidad === 'AGOTADO';
   const badge = DISPONIBILIDAD_UI[product.disponibilidad];
 
@@ -33,6 +40,20 @@ export default function ProductCard({ product, priority = false }: ProductCardPr
     : `Hola Granja Jara, quisiera consultar precio y disponibilidad de: ${product.nombre}.`;
 
   const whatsappUrl = getWhatsAppUrl(whatsappText);
+
+  const handleAdd = () => {
+    if (isOutOfStock) return;
+    addItem({
+      productId: product.id,
+      name: product.nombre,
+      unitLabel: product.unidadMedida,
+      unitPrice: hasPrice ? product.precioReferencial! : null,
+      quantity: 1,
+      image: product.imagen ?? null,
+    });
+    setJustAdded(true);
+    window.setTimeout(() => setJustAdded(false), 1400);
+  };
 
   return (
     <article className="group bg-white rounded-2xl overflow-hidden border border-stone-200/90 hover:border-forest-300 hover:shadow-soft hover:-translate-y-1.5 transition-[transform,box-shadow,border-color] duration-300 flex flex-col h-full text-center">
@@ -78,14 +99,14 @@ export default function ProductCard({ product, priority = false }: ProductCardPr
           {product.datoClave}
         </p>
 
-        {/* Precio / consulta y botón siempre alineados al mismo nivel */}
+        {/* Precio / consulta y acciones */}
         <div className="mt-auto w-full pt-4 border-t border-stone-100 space-y-3">
           {hasPrice ? (
             <div className="space-y-0.5">
               <span className="block text-[11px] uppercase tracking-wider text-stone-500">
-                Precio referencial
+                Precio
               </span>
-              <p className="text-2xl font-serif text-forest-900 font-bold">
+              <p className="text-2xl font-serif text-forest-900 font-bold tabular-nums">
                 S/ {product.precioReferencial!.toFixed(2)}
                 <span className="text-xs font-sans text-stone-500 font-normal ml-1">
                   /{product.unidadMedida}
@@ -103,24 +124,53 @@ export default function ProductCard({ product, priority = false }: ProductCardPr
             </div>
           )}
 
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={
-              isOutOfStock
-                ? `Consultar fecha disponible de ${product.nombre} por WhatsApp`
-                : `Consultar ${product.nombre} por WhatsApp`
-            }
-            className={`btn-sheen w-full min-h-[44px] py-2.5 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 ${
-              isOutOfStock
-                ? 'bg-stone-100 text-stone-700 hover:bg-forest-900 hover:text-white'
-                : 'bg-forest-900 text-white hover:bg-forest-800'
-            }`}
-          >
-            <MessageCircle size={16} aria-hidden="true" />
-            <span>{isOutOfStock ? 'Consultar fecha' : 'Consultar'}</span>
-          </a>
+          {isOutOfStock ? (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Consultar fecha disponible de ${product.nombre} por WhatsApp`}
+              className="btn-sheen w-full min-h-[44px] py-2.5 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 bg-stone-100 text-stone-700 hover:bg-forest-900 hover:text-white"
+            >
+              <MessageCircle size={16} aria-hidden="true" />
+              <span>Consultar fecha</span>
+            </a>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={justAdded ? openCart : handleAdd}
+                className={`btn-sheen flex-1 min-h-[44px] py-2.5 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer ${
+                  justAdded
+                    ? 'bg-yolk-500 text-forest-900'
+                    : 'bg-forest-900 text-white hover:bg-forest-800'
+                }`}
+              >
+                {justAdded ? (
+                  <>
+                    <Check size={16} strokeWidth={2.6} aria-hidden="true" />
+                    <span>Ver carrito</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag size={16} aria-hidden="true" className="text-yolk-500" />
+                    <span>Agregar</span>
+                  </>
+                )}
+              </button>
+
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Consultar ${product.nombre} por WhatsApp`}
+                title="Consultar por WhatsApp"
+                className="w-11 h-11 rounded-xl bg-cream-100 hover:bg-[#25D366]/15 border border-stone-200 hover:border-[#25D366]/50 text-forest-900 hover:text-[#189e4b] flex items-center justify-center shrink-0 transition-colors"
+              >
+                <MessageCircle size={18} aria-hidden="true" />
+              </a>
+            </div>
+          )}
         </div>
       </div>
     </article>

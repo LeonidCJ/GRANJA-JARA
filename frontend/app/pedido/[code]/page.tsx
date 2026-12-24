@@ -1,0 +1,528 @@
+'use client';
+
+import { useEffect, useState, useCallback, use } from 'react';
+import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import {
+  CheckCircle2,
+  Clock,
+  Truck,
+  Upload,
+  Send,
+  AlertTriangle,
+  MessageCircle,
+  ArrowLeft,
+  RefreshCw,
+  FileCheck,
+  Store,
+} from 'lucide-react';
+import CopyButton from '@/components/contacto/CopyButton';
+import {
+  fetchBusinessSettings,
+  fetchGuestOrder,
+  sendGuestMessage,
+  uploadGuestVoucher,
+} from '@/lib/supabase';
+import {
+  DELIVERY_LABELS,
+  ORDER_STATUS_META,
+  PAYMENT_STATUS_META,
+  formatPEN,
+  formatRelativeTime,
+  type BusinessSettings,
+  type OrderRecord,
+  type PaymentMethod,
+} from '@/lib/types';
+import { getWhatsAppUrl } from '@/data/site';
+
+export default function PedidoTrackingPage({
+  params,
+}: {
+  params: Promise<{ code: string }>;
+}) {
+  const { code } = use(params);
+  const searchParams = useSearchParams();
+  const token = searchParams.get('token') ?? '';
+
+  const [order, setOrder] = useState<OrderRecord | null>(null);
+  const [voucherUrl, setVoucherUrl] = useState<string | null>(null);
+  const [settings, setSettings] = useState<BusinessSettings | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Subida/re-subida de comprobante
+  const [payMethod, setPayMethod] = useState<PaymentMethod>('YAPE');
+  const [opNumber, setOpNumber] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadSuccess, setUploadSuccess] = useState(false);
+
+  // Chat del pedido
+  const [msgBody, setMsgBody] = useState('');
+  const [sendingMsg, setSendingMsg] = useState(false);
+
+  const loadOrder = useCallback(
+    async (silent = false) => {
+      if (!token) {
+        setError('Enlace incompleto: falta el token privado de seguimiento del pedido.');
+        setLoading(false);
+        return;
+      }
+      try {
+        const [{ order: found, voucherUrl: signed }, cfg] = await Promise.all([
+          fetchGuestOrder(code, token),
+          fetchBusinessSettings().catch(() => null),
+        ]);
+        if (!found) {
+          setError('No encontramos este pedido o el enlace no es válido.');
+        } else {
+          setOrder(found);
+          setVoucherUrl(signed);
+          setError(null);
+        }
+        if (cfg) setSettings(cfg);
+      } catch (err) {
+        if (!silent) {
+          setError(err instanceof Error ? err.message : 'Error al cargar tu pedido.');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [code, token]
+  );
+
+  useEffect(() => {
+    let active = true;
+    const init = async () => {
+      if (!active) return;
+      await loadOrder(false);
+    };
+    void init();
+    return () => {
+      active = false;
+    };
+  }, [loadOrder]);
+
+  // Refresco automático en vivo cada 10s solo si la pestaña está visible
+  useEffect(() => {
+    if (!token) return;
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadOrder(true);
+      }
+    }, 10000);
+    return () => window.clearInterval(interval);
+  }, [loadOrder, token]);
+
+  const handleVoucherUpload = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!order || !file) return;
+    setUploading(true);
+    setUploadSuccess(false);
+    try {
+      await uploadGuestVoucher(order.id, token, file, payMethod, opNumber);
+      setFile(null);
+      setOpNumber('');
+      setUploadSuccess(true);
+      await loadOrder(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo subir el comprobante.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!order || !msgBody.trim()) return;
+    setSendingMsg(true);
+    try {
+      await sendGuestMessage(order.id, token, msgBody);
+      setMsgBody('');
+      await loadOrder(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo enviar tu mensaje.');
+    } finally {
+      setSendingMsg(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-[70vh] bg-cream-100 pt-28 pb-16 px-4 flex items-center justify-center">
+        <p className="text-sm font-medium text-forest-900">Cargando seguimiento del pedido...</p>
+      </div>
+    );
+  }
+
+  if (error || !order) {
+    return (
+      <div className="min-h-[70vh] bg-cream-100 pt-28 pb-16 px-4 flex items-center justify-center text-center">
+        <div className="max-w-md bg-white rounded-3xl border border-stone-200 p-8 shadow-soft space-y-4">
+          <AlertTriangle size={34} className="mx-auto text-yolk-700" />
+          <h1 className="font-serif text-2xl font-bold text-forest-900">Pedido no encontrado</h1>
+          <p className="text-sm text-stone-600">{error}</p>
+          <Link
+            href="/catalogo"
+            className="btn-sheen inline-flex items-center gap-2 bg-forest-900 text-white px-6 py-3 rounded-xl text-sm font-semibold"
+          >
+            <ArrowLeft size={16} />
+            <span>Volver al catálogo</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const canUploadVoucher =
+    order.order_status !== 'cancelled' &&
+    order.payment_status !== 'approved' &&
+    (order.payment_status === 'observed' ||
+      !order.voucher_path ||
+      order.payment_status === 'quote_requested');
+
+  const stepIndex =
+    order.order_status === 'dispatched'
+      ? 3
+      : order.payment_status === 'approved' || order.order_status === 'to_dispatch'
+      ? 2
+      : 1;
+
+  const payBadge = PAYMENT_STATUS_META[order.payment_status];
+  const orderBadge = ORDER_STATUS_META[order.order_status];
+
+  const shareUrl =
+    typeof window !== 'undefined' ? window.location.href : '';
+
+  const whatsappHelp = getWhatsAppUrl(
+    `Hola Granja Jara, escribo sobre mi pedido #${order.code}.`
+  );
+
+  return (
+    <div className="min-h-screen bg-cream-100 pt-24 sm:pt-28 pb-16 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto space-y-6">
+        {/* Cabecera del pedido */}
+        <div className="bg-forest-900 text-white rounded-3xl p-6 sm:p-8 shadow-soft space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
+                Seguimiento en vivo · Granja Jara
+              </p>
+              <h1 className="font-serif text-3xl sm:text-4xl font-bold">
+                Pedido #{order.code}
+              </h1>
+              <p className="text-xs sm:text-sm text-sage-200">
+                Cliente: <strong className="text-white">{order.client_name}</strong> ·{' '}
+                {DELIVERY_LABELS[order.delivery_method].label}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-bold ${
+                  payBadge.tone === 'success'
+                    ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-400/40'
+                    : payBadge.tone === 'error'
+                    ? 'bg-red-500/25 text-red-100 border border-red-400/50'
+                    : 'bg-yolk-500/20 text-yolk-500 border border-yolk-500/45'
+                }`}
+              >
+                {payBadge.label}
+              </span>
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-white/10 border border-white/20 text-white">
+                {orderBadge.label}
+              </span>
+              <button
+                type="button"
+                onClick={() => loadOrder(true)}
+                aria-label="Actualizar estado"
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+              >
+                <RefreshCw size={15} />
+              </button>
+            </div>
+          </div>
+
+          {/* Pasos visuales */}
+          <div className="grid grid-cols-3 gap-2 pt-2">
+            {[
+              { n: 1, label: 'Pedido recibido', icon: Clock },
+              { n: 2, label: 'Pago aprobado', icon: CheckCircle2 },
+              { n: 3, label: order.delivery_method === 'ESTABLECIMIENTO' ? 'Listo para retiro' : 'Enviado', icon: order.delivery_method === 'ESTABLECIMIENTO' ? Store : Truck },
+            ].map((s) => {
+              const Icon = s.icon;
+              const done = stepIndex >= s.n;
+              return (
+                <div
+                  key={s.n}
+                  className={`rounded-2xl p-3 text-center border transition-colors ${
+                    done
+                      ? 'bg-yolk-500/18 border-yolk-500/60 text-white'
+                      : 'bg-white/5 border-white/10 text-sage-200/70'
+                  }`}
+                >
+                  <Icon
+                    size={18}
+                    className={`mx-auto mb-1 ${done ? 'text-yolk-500' : 'text-sage-300/60'}`}
+                  />
+                  <p className="text-[11px] sm:text-xs font-semibold leading-tight">{s.label}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          {shareUrl && (
+            <div className="pt-3 border-t border-white/12 flex flex-wrap items-center justify-between gap-2 text-xs text-sage-200">
+              <span>Guarda este enlace para volver a ver tu pedido y mensajes:</span>
+              <CopyButton value={shareUrl} label="Copiar enlace" />
+            </div>
+          )}
+        </div>
+
+        {/* Alerta de observación si el dueño pidió nueva captura */}
+        {order.payment_status === 'observed' && (
+          <div className="rounded-2xl bg-amber-50 border-2 border-amber-300 p-5 flex items-start gap-3 text-amber-950">
+            <AlertTriangle size={22} className="text-amber-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-bold text-sm">Tu comprobante necesita una nueva captura</p>
+              <p className="text-sm">
+                {order.observation_reason ||
+                  'Por favor verifica el pago y sube una foto más nítida del comprobante.'}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Información de despacho cuando ya fue enviado */}
+        {(order.agency_guide || order.agency_note) && (
+          <div className="rounded-2xl bg-forest-50 border border-forest-200 p-5 flex items-start gap-3">
+            <Truck size={20} className="text-forest-900 shrink-0 mt-0.5" />
+            <div className="space-y-1 text-sm text-forest-900">
+              <p className="font-bold">Datos de despacho ({DELIVERY_LABELS[order.delivery_method].label})</p>
+              {order.agency_guide && (
+                <p>
+                  <span className="text-stone-600">N.º de boleta / guía:</span>{' '}
+                  <strong className="font-mono">{order.agency_guide}</strong>
+                </p>
+              )}
+              {order.agency_note && <p className="text-stone-700">{order.agency_note}</p>}
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Izquierda: Detalle + Pago / Comprobante */}
+          <div className="lg:col-span-6 space-y-6">
+            {/* Productos */}
+            <div className="bg-white rounded-3xl border border-stone-200/90 p-6 shadow-soft space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-serif text-xl font-bold text-forest-900">Resumen del pedido</h2>
+                <span className="font-serif text-xl font-bold text-forest-900 tabular-nums">
+                  {formatPEN(order.total_amount)}
+                </span>
+              </div>
+
+              <ul className="divide-y divide-stone-100">
+                {(order.order_items ?? []).map((item) => (
+                  <li key={item.id} className="py-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm text-forest-900">
+                        {item.quantity} × {item.product_name}
+                      </p>
+                      {item.variant_label && (
+                        <p className="text-xs text-yolk-700">{item.variant_label}</p>
+                      )}
+                    </div>
+                    <span className="text-sm font-semibold text-stone-700 tabular-nums shrink-0">
+                      {item.unit_price !== null
+                        ? formatPEN(Number(item.unit_price) * item.quantity)
+                        : 'A cotizar'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Comprobante actual o formulario de subida */}
+            <div className="bg-white rounded-3xl border border-stone-200/90 p-6 shadow-soft space-y-4">
+              <h2 className="font-serif text-xl font-bold text-forest-900 flex items-center gap-2">
+                <FileCheck size={20} className="text-yolk-700" />
+                <span>Comprobante de pago</span>
+              </h2>
+
+              {voucherUrl && (
+                <div className="space-y-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={voucherUrl}
+                    alt="Comprobante de pago enviado"
+                    className="w-full max-h-72 object-contain rounded-2xl bg-cream-100 border border-stone-200"
+                  />
+                  {order.operation_number && (
+                    <p className="text-xs text-stone-600 text-center">
+                      N.º de operación: <strong className="font-mono">{order.operation_number}</strong>
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {canUploadVoucher && (
+                <form onSubmit={handleVoucherUpload} className="space-y-3 pt-2 border-t border-stone-100">
+                  {settings && (
+                    <div className="rounded-xl bg-cream-100 border border-stone-200 p-3.5 text-xs space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="font-bold text-forest-900">Yape: {settings.yape_number}</p>
+                          <p className="text-stone-600">Titular: {settings.yape_holder}</p>
+                        </div>
+                        <CopyButton value={settings.yape_number} label="Copiar" />
+                      </div>
+                      {settings.bank_account && (
+                        <p className="text-stone-700 pt-1 border-t border-stone-200/70">
+                          {settings.bank_name}: <span className="font-mono">{settings.bank_account}</span>
+                          {settings.bank_cci ? ` · CCI: ${settings.bank_cci}` : ''}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {(['YAPE', 'TRANSFERENCIA'] as PaymentMethod[]).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setPayMethod(m)}
+                        className={`py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                          payMethod === m
+                            ? 'bg-forest-900 text-white border-forest-900'
+                            : 'bg-cream-100 text-forest-900 border-stone-200'
+                        }`}
+                      >
+                        {m === 'YAPE' ? 'Yape' : 'Transferencia'}
+                      </button>
+                    ))}
+                  </div>
+
+                  <input
+                    type="text"
+                    placeholder="N.º de operación (opcional)"
+                    value={opNumber}
+                    onChange={(e) => setOpNumber(e.target.value)}
+                    className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm"
+                  />
+
+                  <label className="flex flex-col items-center justify-center gap-1.5 p-4 rounded-xl border-2 border-dashed border-forest-300 bg-forest-50/40 hover:bg-forest-50 cursor-pointer text-center">
+                    <Upload size={18} className="text-forest-800" />
+                    <span className="text-xs font-semibold text-forest-900">
+                      {file ? file.name : 'Seleccionar foto del comprobante'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      required
+                      onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                      className="sr-only"
+                    />
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={!file || uploading}
+                    className="btn-sheen w-full min-h-[44px] bg-yolk-500 hover:bg-yolk-600 disabled:opacity-60 text-forest-900 rounded-xl font-bold text-sm cursor-pointer"
+                  >
+                    {uploading ? 'Subiendo comprobante...' : 'Enviar comprobante para revisión'}
+                  </button>
+
+                  {uploadSuccess && (
+                    <p className="text-xs font-semibold text-forest-800 text-center">
+                      ¡Comprobante recibido! El dueño lo revisará pronto.
+                    </p>
+                  )}
+                </form>
+              )}
+            </div>
+          </div>
+
+          {/* Derecha: Chat en vivo del pedido */}
+          <div className="lg:col-span-6 bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden flex flex-col min-h-[460px]">
+            <div className="px-6 py-4 bg-cream-200 border-b border-stone-200/80 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-serif text-lg font-bold text-forest-900">
+                  Mensajes del pedido
+                </h2>
+                <p className="text-xs text-stone-600">
+                  Conversación directa con Granja Jara sobre #{order.code}
+                </p>
+              </div>
+              <a
+                href={whatsappHelp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-stone-200 text-xs font-semibold text-forest-900 hover:border-forest-400"
+              >
+                <MessageCircle size={14} className="text-[#189e4b]" />
+                <span>WhatsApp</span>
+              </a>
+            </div>
+
+            <div className="flex-1 p-5 space-y-3 overflow-y-auto max-h-[400px] bg-cream-100/50">
+              {(order.order_messages ?? []).length === 0 ? (
+                <p className="text-xs text-stone-500 text-center py-10">
+                  ¿Tienes alguna duda sobre tu pedido o la entrega? Escribe un mensaje abajo y te responderemos aquí mismo.
+                </p>
+              ) : (
+                (order.order_messages ?? []).map((msg) => {
+                  const isAdmin = msg.sender === 'admin';
+                  return (
+                    <div
+                      key={msg.id}
+                      className={`flex flex-col ${isAdmin ? 'items-start' : 'items-end'}`}
+                    >
+                      <div
+                        className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                          isAdmin
+                            ? 'bg-white border border-stone-200 text-forest-900 rounded-tl-sm'
+                            : 'bg-forest-900 text-white rounded-tr-sm'
+                        }`}
+                      >
+                        <p className="text-[10px] font-bold uppercase tracking-wider opacity-75 mb-0.5">
+                          {isAdmin ? 'Granja Jara' : 'Tú'}
+                        </p>
+                        <p className="whitespace-pre-wrap break-words">{msg.body}</p>
+                      </div>
+                      <span className="text-[10px] text-stone-400 mt-1 px-1">
+                        {formatRelativeTime(msg.created_at)}
+                      </span>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <form
+              onSubmit={handleSendMessage}
+              className="p-4 bg-white border-t border-stone-200 flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={msgBody}
+                onChange={(e) => setMsgBody(e.target.value)}
+                placeholder="Escribe un mensaje sobre tu pedido..."
+                className="flex-1 min-h-[44px] bg-cream-100 border border-stone-200 px-4 py-2 rounded-xl text-sm outline-none focus:border-forest-900"
+              />
+              <button
+                type="submit"
+                disabled={sendingMsg || !msgBody.trim()}
+                aria-label="Enviar mensaje"
+                className="w-11 h-11 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-50 text-yolk-500 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+              >
+                <Send size={17} />
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
