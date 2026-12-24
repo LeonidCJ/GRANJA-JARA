@@ -1,4 +1,4 @@
-import { Sprout } from 'lucide-react';
+import BrandLogo from '@/components/ui/BrandLogo';
 
 export default function Loading() {
   return (
@@ -11,10 +11,10 @@ export default function Loading() {
       <div className="relative flex items-center justify-center">
         <span
           aria-hidden="true"
-          className="w-14 h-14 rounded-full border-2 border-forest-900/15 border-t-yolk-500 animate-spin"
+          className="w-16 h-16 rounded-full border-2 border-forest-900/15 border-t-yolk-500 animate-spin"
         />
-        <span className="absolute w-9 h-9 rounded-xl bg-forest-900 text-yolk-500 flex items-center justify-center">
-          <Sprout size={18} strokeWidth={2.2} aria-hidden="true" />
+        <span className="absolute flex items-center justify-center">
+          <BrandLogo size={42} priority alt="" />
         </span>
       </div>
       <p className="text-xs font-semibold uppercase tracking-widest text-forest-900/75">

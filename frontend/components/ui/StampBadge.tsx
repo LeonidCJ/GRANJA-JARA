@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Sprout } from 'lucide-react';
+import BrandLogo from '@/components/ui/BrandLogo';
 
 interface StampBadgeProps {
   variant?: 'light' | 'dark';
@@ -46,8 +46,8 @@ export default function StampBadge({ variant = 'light', className = '' }: StampB
           </text>
         </svg>
 
-        <span className="absolute w-9 h-9 rounded-full bg-yolk-500 text-forest-900 flex items-center justify-center shadow-xs">
-          <Sprout size={17} strokeWidth={2.3} />
+        <span className="absolute flex items-center justify-center">
+          <BrandLogo size={42} alt="" />
         </span>
       </div>
     </div>

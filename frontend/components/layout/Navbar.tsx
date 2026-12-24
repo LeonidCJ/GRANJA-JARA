@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
-import { Menu, X, MessageCircle, Sprout, ShoppingBag } from 'lucide-react';
+import { Menu, X, MessageCircle, ShoppingBag } from 'lucide-react';
+import BrandLogo from '@/components/ui/BrandLogo';
 import { NAV_LINKS, SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 import { useCart } from '@/lib/cart-context';
 
@@ -81,8 +82,8 @@ export default function Navbar() {
             className="flex items-center gap-2.5 text-white shrink-0 group rounded-lg"
             onClick={() => setIsMobileMenuOpen(false)}
           >
-            <span className="bg-yolk-500 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-105">
-              <Sprout size={19} strokeWidth={2.2} className="text-forest-900" aria-hidden="true" />
+            <span className="transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3 flex items-center justify-center shrink-0">
+              <BrandLogo size={40} priority alt="" />
             </span>
             <span className="font-serif text-lg sm:text-xl font-bold tracking-tight">
               {SITE_CONFIG.nombre}

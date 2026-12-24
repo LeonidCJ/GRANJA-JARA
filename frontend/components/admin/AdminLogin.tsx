@@ -3,7 +3,6 @@
 import { useState, useId } from 'react';
 import Link from 'next/link';
 import {
-  Sprout,
   Mail,
   Lock,
   Eye,
@@ -15,6 +14,7 @@ import {
   CheckCircle2,
   UserPlus,
 } from 'lucide-react';
+import BrandLogo from '@/components/ui/BrandLogo';
 import { signInWithPassword, signUpAdminAccount } from '@/lib/supabase';
 import type { AuthSession } from '@/lib/types';
 
@@ -71,15 +71,18 @@ export default function AdminLogin({
       <main className="flex-1 flex flex-col items-center justify-center px-5 pt-10 pb-8 relative z-20">
         <div className="w-full max-w-[400px] sm:bg-white sm:rounded-[32px] sm:border sm:border-stone-200/90 sm:shadow-soft sm:p-8 space-y-6">
           {/* Emblema de marca centrado */}
-          <div className="text-center space-y-2.5">
+          <div className="text-center space-y-2">
             <div className="relative inline-flex items-center justify-center">
               <span
                 aria-hidden="true"
-                className="absolute -inset-2.5 rounded-full bg-yolk-500/20 blur-md"
+                className="absolute -inset-2 rounded-full bg-forest-500/15 blur-md"
               />
-              <div className="relative w-20 h-20 rounded-3xl bg-forest-900 text-yolk-500 flex items-center justify-center shadow-soft border-4 border-white">
-                <Sprout size={38} strokeWidth={2.2} aria-hidden="true" />
-              </div>
+              <BrandLogo
+                size={96}
+                priority
+                alt="Logo Granja Jara"
+                className="relative drop-shadow-sm"
+              />
             </div>
             <div>
               <h1 className="font-serif text-3xl font-bold text-forest-900 leading-tight">

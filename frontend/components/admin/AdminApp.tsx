@@ -8,7 +8,6 @@ import {
   Wallet,
   Package,
   BarChart3,
-  Sprout,
   LogOut,
   RefreshCw,
   ExternalLink,
@@ -17,6 +16,7 @@ import {
   Menu,
   X,
 } from 'lucide-react';
+import BrandLogo from '@/components/ui/BrandLogo';
 import AdminLogin from '@/components/admin/AdminLogin';
 import AdminInicioView from '@/components/admin/AdminInicioView';
 import AdminPedidosView from '@/components/admin/AdminPedidosView';
@@ -180,9 +180,7 @@ export default function AdminApp() {
   if (checkingAuth) {
     return (
       <div className="min-h-screen bg-forest-900 flex flex-col items-center justify-center gap-3 text-white">
-        <span className="w-16 h-16 rounded-2xl bg-yolk-500 text-forest-900 flex items-center justify-center shadow-vibrant">
-          <Sprout size={30} strokeWidth={2.2} />
-        </span>
+        <BrandLogo size={74} priority alt="" className="drop-shadow-md" />
         <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
           Cargando panel...
         </p>
@@ -229,10 +227,8 @@ export default function AdminApp() {
           SIDEBAR ESCRITORIO / PC (lg+)
       ======================================================= */}
       <aside className="hidden lg:flex lg:w-64 xl:w-72 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-forest-900 text-white border-r border-white/10">
-        <div className="px-6 py-6 border-b border-white/12 flex items-center gap-3">
-          <span className="w-11 h-11 rounded-2xl bg-yolk-500 text-forest-900 flex items-center justify-center shrink-0 shadow-xs">
-            <Sprout size={22} strokeWidth={2.3} />
-          </span>
+        <div className="px-6 py-5 border-b border-white/12 flex items-center gap-3">
+          <BrandLogo size={46} priority alt="" />
           <div className="min-w-0">
             <p className="font-serif text-xl font-bold leading-tight truncate">Granja Jara</p>
             <p className="text-[11px] font-semibold text-yolk-500 flex items-center gap-1.5">
@@ -331,11 +327,7 @@ export default function AdminApp() {
           </button>
 
           <div className="flex items-center gap-2 min-w-0">
-            {activeTab === 'inicio' && (
-              <span className="w-8 h-8 rounded-xl bg-yolk-500 text-forest-900 flex items-center justify-center shrink-0">
-                <Sprout size={17} strokeWidth={2.4} />
-              </span>
-            )}
+            {activeTab === 'inicio' && <BrandLogo size={36} priority alt="" />}
             <span className="font-serif text-xl font-bold tracking-tight truncate">
               {currentNav.headerTitle}
             </span>
@@ -383,9 +375,7 @@ export default function AdminApp() {
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-10 h-10 rounded-xl bg-yolk-500 text-forest-900 flex items-center justify-center">
-                    <Sprout size={20} strokeWidth={2.3} />
-                  </span>
+                  <BrandLogo size={42} alt="" />
                   <div>
                     <p className="font-serif text-lg font-bold leading-tight">Granja Jara</p>
                     <p className="text-[11px] text-yolk-500 truncate max-w-[140px]">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Sprout } from 'lucide-react';
+import BrandLogo from '@/components/ui/BrandLogo';
 import { SITE_CONFIG } from '@/data/site';
 
 export default function SplashScreen() {
@@ -66,11 +66,9 @@ export default function SplashScreen() {
         <div className="relative flex items-center justify-center">
           <span
             aria-hidden="true"
-            className="absolute inset-0 rounded-2xl bg-yolk-500/40 animate-pulse-soft"
+            className="absolute -inset-2 rounded-full bg-yolk-500/30 blur-md animate-pulse-soft"
           />
-          <span className="relative w-18 h-18 rounded-2xl bg-yolk-500 text-forest-900 flex items-center justify-center shadow-vibrant">
-            <Sprout size={36} strokeWidth={2.2} aria-hidden="true" />
-          </span>
+          <BrandLogo size={88} priority alt="" className="relative drop-shadow-lg" />
         </div>
 
         <div className="space-y-1">

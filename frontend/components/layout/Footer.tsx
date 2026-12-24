@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MessageCircle, Mail, Clock, MapPin, Sprout } from 'lucide-react';
+import { MessageCircle, Mail, Clock, MapPin } from 'lucide-react';
+import BrandLogo from '@/components/ui/BrandLogo';
 import { FacebookIcon, TikTokIcon } from '@/components/ui/SocialIcons';
 import { NAV_LINKS, SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 
@@ -21,8 +22,8 @@ export default function Footer() {
         <div className="space-y-6">
           <div className="flex flex-col items-center space-y-2.5">
             <Link href="/" className="inline-flex items-center gap-2.5 group">
-              <span className="bg-yolk-500 w-9 h-9 rounded-lg flex items-center justify-center transition-transform duration-300 group-hover:rotate-12">
-                <Sprout size={19} strokeWidth={2.2} className="text-forest-900" />
+              <span className="transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3 flex items-center justify-center">
+                <BrandLogo size={44} alt="" />
               </span>
               <span className="font-serif text-2xl font-bold tracking-tight">
                 {SITE_CONFIG.nombre}

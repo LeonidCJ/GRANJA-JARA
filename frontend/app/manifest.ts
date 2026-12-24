@@ -15,13 +15,19 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: 'es-PE',
     icons: [
       {
-        src: '/icon.svg',
-        sizes: 'any',
-        type: 'image/svg+xml',
+        src: '/images/logo-granja-jara-icon-192.png',
+        sizes: '192x192',
+        type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/apple-icon',
+        src: '/images/logo-granja-jara-icon-512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
+      {
+        src: '/apple-icon.png',
         sizes: '180x180',
         type: 'image/png',
       },
