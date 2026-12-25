@@ -81,7 +81,7 @@ export default function EggStats() {
 
             {/* Silueta orgánica de huevo */}
             <div
-              className="w-full aspect-[4/4.8] bg-cream-100 border-2 border-forest-200 border-b-[6px] border-b-yolk-500 shadow-soft group-hover:-translate-y-1.5 group-hover:shadow-lg transition-all duration-300 flex flex-col items-center justify-center text-center px-4 pt-5 pb-4 gap-1"
+              className="w-full aspect-[4/4.8] bg-cream-100 border-2 border-forest-200 border-b-[6px] border-b-yolk-500 shadow-soft group-hover:-translate-y-1.5 group-hover:shadow-lg group-hover:border-forest-300 transition-[transform,box-shadow,border-color] duration-250 ease-out flex flex-col items-center justify-center text-center px-4 pt-5 pb-4 gap-1"
               style={{ borderRadius: '50% 50% 46% 46% / 60% 60% 40% 40%' }}
             >
               <span className="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold text-forest-900 leading-none tabular-nums">

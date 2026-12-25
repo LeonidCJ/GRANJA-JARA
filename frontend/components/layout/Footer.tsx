@@ -1,26 +1,41 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { MessageCircle, Mail, Clock, MapPin } from 'lucide-react';
+import { MessageCircle, Mail, Clock, MapPin, Copy, Check } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import { FacebookIcon, TikTokIcon } from '@/components/ui/SocialIcons';
 import { NAV_LINKS, SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
+  const [copiedKey, setCopiedKey] = useState<'phone' | 'email' | null>(null);
+
   const whatsappUrl = getWhatsAppUrl(
     'Hola Granja Jara, me gustaría recibir información sobre sus productos disponibles.'
   );
 
+  const handleCopy = async (key: 'phone' | 'email', text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => {
+        setCopiedKey((curr) => (curr === key ? null : curr));
+      }, 1800);
+    } catch {
+      // Fallback silencioso si el navegador restringe clipboard
+    }
+  };
+
   return (
-    <footer className="relative z-10 -mt-[2px] bg-forest-900 text-white pt-14 pb-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-10">
-        {/* Composición editorial de 3 columnas (sin 3 cajas repetitivas) */}
+    <footer className="relative z-10 -mt-[2px] bg-forest-900 text-white pt-16 pb-8 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <div className="max-w-7xl mx-auto relative z-10 space-y-12">
+        {/* Composición editorial alineada en 3 columnas */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12 items-start">
           {/* Columna 1: Marca y descripción honesta */}
           <div className="md:col-span-5 space-y-4">
             <Link href="/" className="inline-flex items-center gap-3 group">
-              <span className="transition-transform duration-200 group-hover:scale-105 flex items-center justify-center">
+              <span className="transition-transform duration-200 ease-out group-hover:scale-105 flex items-center justify-center">
                 <BrandLogo size={44} alt="" />
               </span>
               <span className="font-serif text-2xl font-bold tracking-tight">
@@ -36,8 +51,8 @@ export default function Footer() {
             </p>
           </div>
 
-          {/* Columna 2: Navegación */}
-          <div className="md:col-span-3 space-y-3">
+          {/* Columna 2: Navegación con subrayado animado */}
+          <div className="md:col-span-3 space-y-3.5">
             <p className="text-xs font-bold uppercase tracking-wider text-yolk-500">
               Secciones
             </p>
@@ -46,27 +61,27 @@ export default function Footer() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="text-sm font-medium text-white/85 hover:text-yolk-500 transition-colors w-fit"
+                  className="link-editorial link-editorial-subtle text-sm font-medium text-white/85 hover:text-yolk-500 w-fit"
                 >
                   {link.label}
                 </Link>
               ))}
               <Link
                 href="/cuenta"
-                className="text-sm font-medium text-white/85 hover:text-yolk-500 transition-colors w-fit"
+                className="link-editorial link-editorial-subtle text-sm font-medium text-white/85 hover:text-yolk-500 w-fit"
               >
                 Mi cuenta
               </Link>
             </nav>
           </div>
 
-          {/* Columna 3: Contacto directo limpio */}
-          <div className="md:col-span-4 space-y-3">
+          {/* Columna 3: Contacto directo con copiado rápido táctil */}
+          <div className="md:col-span-4 space-y-3.5">
             <p className="text-xs font-bold uppercase tracking-wider text-yolk-500">
               Contacto directo
             </p>
             <ul className="space-y-3 text-sm text-sage-100">
-              <li>
+              <li className="flex flex-wrap items-center gap-2.5">
                 <a
                   href={whatsappUrl}
                   target="_blank"
@@ -76,19 +91,57 @@ export default function Footer() {
                   <MessageCircle size={16} className="text-yolk-500 shrink-0" aria-hidden="true" />
                   <span className="font-semibold text-white">{SITE_CONFIG.telefonoMostrar}</span>
                 </a>
+                <button
+                  type="button"
+                  onClick={() => handleCopy('phone', SITE_CONFIG.telefonoMostrar)}
+                  aria-label="Copiar número de WhatsApp"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/8 hover:bg-white/15 border border-white/12 text-[11px] font-medium text-sage-100 transition-[background-color,transform] duration-150 active:scale-95 cursor-pointer shrink-0"
+                >
+                  {copiedKey === 'phone' ? (
+                    <>
+                      <Check size={12} className="text-yolk-500" aria-hidden="true" />
+                      <span className="text-yolk-500">Copiado</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={12} aria-hidden="true" />
+                      <span>Copiar</span>
+                    </>
+                  )}
+                </button>
               </li>
+
               <li className="flex items-start gap-2.5">
                 <Clock size={16} className="text-yolk-500 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{SITE_CONFIG.horario}</span>
               </li>
-              <li>
+
+              <li className="flex flex-wrap items-center gap-2.5">
                 <a
                   href={`mailto:${SITE_CONFIG.email}`}
-                  className="inline-flex items-center gap-2.5 hover:text-yolk-500 transition-colors break-all"
+                  className="inline-flex items-center gap-2.5 hover:text-yolk-500 transition-colors break-all min-w-0"
                 >
                   <Mail size={16} className="text-yolk-500 shrink-0" aria-hidden="true" />
-                  <span>{SITE_CONFIG.email}</span>
+                  <span className="truncate">{SITE_CONFIG.email}</span>
                 </a>
+                <button
+                  type="button"
+                  onClick={() => handleCopy('email', SITE_CONFIG.email)}
+                  aria-label="Copiar correo electrónico"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/8 hover:bg-white/15 border border-white/12 text-[11px] font-medium text-sage-100 transition-[background-color,transform] duration-150 active:scale-95 cursor-pointer shrink-0"
+                >
+                  {copiedKey === 'email' ? (
+                    <>
+                      <Check size={12} className="text-yolk-500" aria-hidden="true" />
+                      <span className="text-yolk-500">Copiado</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={12} aria-hidden="true" />
+                      <span>Copiar</span>
+                    </>
+                  )}
+                </button>
               </li>
             </ul>
           </div>
@@ -103,7 +156,7 @@ export default function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Seguir a Granja Jara en Facebook"
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-sage-100 hover:text-forest-900 font-medium transition-colors"
+              className="btn-sheen inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-sage-100 hover:text-forest-900 font-medium"
             >
               <FacebookIcon className="w-3.5 h-3.5 shrink-0" />
               <span>Facebook</span>
@@ -113,7 +166,7 @@ export default function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Seguir a Granja Jara en TikTok"
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-sage-100 hover:text-forest-900 font-medium transition-colors"
+              className="btn-sheen inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-sage-100 hover:text-forest-900 font-medium"
             >
               <TikTokIcon className="w-3.5 h-3.5 shrink-0" />
               <span>TikTok</span>
@@ -123,13 +176,23 @@ export default function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Escribir a Granja Jara por WhatsApp"
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-sage-100 hover:text-forest-900 font-medium transition-colors"
+              className="btn-sheen inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-sage-100 hover:text-forest-900 font-medium"
             >
               <MessageCircle size={14} aria-hidden="true" className="shrink-0" />
               <span>WhatsApp</span>
             </a>
           </div>
         </div>
+      </div>
+
+      {/* Firma tipográfica editorial a ancho completo */}
+      <div
+        aria-hidden="true"
+        className="max-w-7xl mx-auto mt-8 pt-2 border-t border-white/[0.06] select-none pointer-events-none overflow-hidden"
+      >
+        <p className="font-serif font-bold text-center text-white/[0.06] tracking-tight leading-[0.88] text-[clamp(3.2rem,12vw,9.5rem)] whitespace-nowrap">
+          Granja Jara
+        </p>
       </div>
     </footer>
   );

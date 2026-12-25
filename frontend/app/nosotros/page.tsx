@@ -2,8 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   MessageCircle,
-  ShoppingBag,
-  Wallet,
   Truck,
   Sprout,
   MapPin,
@@ -14,6 +12,7 @@ import {
 import { FarmHouseEmblem } from '@/components/ui/FarmIcons';
 import Reveal from '@/components/ui/Reveal';
 import RecorridoGranja from '@/components/interactivo/RecorridoGranja';
+import PasosPedidoInteractivo from '@/components/interactivo/PasosPedidoInteractivo';
 import FaqAcordeon from '@/components/interactivo/FaqAcordeon';
 import PageHeader from '@/components/ui/PageHeader';
 import WaveDivider from '@/components/ui/WaveDivider';
@@ -31,24 +30,6 @@ export default function NosotrosPage() {
   const whatsappUrl = getWhatsAppUrl(
     'Hola Granja Jara, tengo una consulta sobre sus aves o el servicio de incubación.'
   );
-
-  const pasosPedido = [
-    {
-      icon: ShoppingBag,
-      titulo: 'Elige en el catálogo o escríbenos',
-      desc: 'Agrega huevos, pollos ornamentales o servicio de incubación al carrito, o consúltanos directo por WhatsApp.',
-    },
-    {
-      icon: Wallet,
-      titulo: 'Confirma y paga por Yape o transferencia',
-      desc: 'Confirmamos disponibilidad y precios actuales. Al subir tu comprobante en tu cuenta, validamos el pago y te avisamos.',
-    },
-    {
-      icon: Truck,
-      titulo: 'Retira en Jumbilla o recibe por agencia',
-      desc: 'Coordinamos el retiro directo en el establecimiento, el envío dentro de Amazonas por ETSA o hacia Lima por Framel.',
-    },
-  ];
 
   return (
     <div className="bg-cream-100 min-h-screen">
@@ -179,45 +160,40 @@ export default function NosotrosPage() {
         </div>
       </section>
 
-      {/* 3. Cómo hacer un pedido (flujo editorial abierto sin cajas repetitivas ni 01/02/03) */}
+      {/* 3. Cómo hacer un pedido (recorrido interactivo con riel animado) */}
       <section className="py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-white border-b border-stone-200/70">
-        <div className="max-w-7xl mx-auto space-y-12">
-          <SectionHeading
-            title="Cómo hacer un pedido"
-            subtitle="Puedes comprar directo desde la web con tu cuenta o coordinar por WhatsApp."
-          />
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-12 border-t border-stone-200 pt-10">
-            {pasosPedido.map((paso) => {
-              const Icon = paso.icon;
-              return (
-                <div key={paso.titulo} className="space-y-4 text-left">
-                  <span className="w-11 h-11 rounded-2xl bg-forest-50 text-forest-900 flex items-center justify-center">
-                    <Icon size={21} strokeWidth={1.9} aria-hidden="true" />
-                  </span>
-                  <h3 className="font-serif text-xl lg:text-2xl font-bold text-forest-900 leading-snug">
-                    {paso.titulo}
-                  </h3>
-                  <p className="text-sm lg:text-base text-stone-600 leading-relaxed">
-                    {paso.desc}
-                  </p>
-                </div>
-              );
-            })}
+        <div className="max-w-7xl mx-auto space-y-10">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <SectionHeading
+              align="left"
+              title="Cómo hacer un pedido"
+              subtitle="Haz clic en cada paso para ver cómo comprar desde la web o coordinar por WhatsApp."
+            />
+            <Link
+              href="/catalogo"
+              className="link-editorial text-sm sm:text-base font-semibold text-forest-900 hover:text-yolk-700 shrink-0 w-fit"
+            >
+              Ver catálogo disponible
+            </Link>
           </div>
+
+          <PasosPedidoInteractivo />
         </div>
       </section>
 
       {/* 4. Preguntas frecuentes + cierre proporcionado */}
       <section className="py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-cream-100">
         <div className="max-w-7xl mx-auto space-y-10">
-          <SectionHeading title="Preguntas frecuentes" />
+          <SectionHeading
+            title="Preguntas frecuentes"
+            subtitle="Respuestas breves sobre entregas, disponibilidad y cuidados."
+          />
 
           <FaqAcordeon />
 
-          <div className="max-w-4xl mx-auto bg-forest-900 text-white rounded-3xl p-7 sm:p-9 shadow-soft flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
-            <div className="space-y-1.5 max-w-lg">
-              <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white">
+          <div className="max-w-5xl mx-auto bg-forest-900 text-white rounded-3xl p-7 sm:p-10 shadow-soft flex flex-col md:flex-row items-start md:items-center justify-between gap-6 text-left">
+            <div className="space-y-1.5 max-w-xl">
+              <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white leading-tight">
                 ¿Tienes otra consulta?
               </h3>
               <p className="text-sm sm:text-base text-sage-200/90 leading-relaxed">

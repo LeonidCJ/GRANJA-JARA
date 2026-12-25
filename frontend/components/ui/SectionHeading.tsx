@@ -5,6 +5,7 @@ interface SectionHeadingProps {
   /** Segunda parte del título (sin cursiva forzada) */
   accent?: string;
   subtitle?: string;
+  align?: 'center' | 'left';
 }
 
 export function BurstStrokes({ className = '' }: { className?: string }) {
@@ -26,15 +27,26 @@ export default function SectionHeading({
   title,
   accent,
   subtitle,
+  align = 'center',
 }: SectionHeadingProps) {
+  const isLeft = align === 'left';
+
   return (
-    <div className="relative text-center max-w-3xl mx-auto space-y-2.5 pt-2 pb-1">
-      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-forest-900 text-balance">
+    <div
+      className={`relative space-y-2.5 pt-1 pb-1 ${
+        isLeft ? 'text-left max-w-2xl' : 'text-center max-w-3xl mx-auto'
+      }`}
+    >
+      <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-serif font-bold text-forest-900 text-balance leading-[1.12]">
         {title}
         {accent ? ` ${accent}` : ''}
       </h2>
       {subtitle && (
-        <p className="text-sm sm:text-base text-stone-600 max-w-xl mx-auto leading-relaxed text-balance">
+        <p
+          className={`text-sm sm:text-base text-stone-600 leading-relaxed text-balance ${
+            isLeft ? 'max-w-xl' : 'max-w-xl mx-auto'
+          }`}
+        >
           {subtitle}
         </p>
       )}

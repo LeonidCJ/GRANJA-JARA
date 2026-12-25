@@ -4,15 +4,13 @@ import {
   Mail,
   Clock,
   MapPin,
-  Truck,
-  Store,
   Check,
   PhoneCall,
   ExternalLink,
 } from 'lucide-react';
 import ContactoForm from '@/components/contacto/ContactoForm';
 import CopyButton from '@/components/contacto/CopyButton';
-import Reveal from '@/components/ui/Reveal';
+import MapaEnviosInteractivo from '@/components/interactivo/MapaEnviosInteractivo';
 import WaveDivider from '@/components/ui/WaveDivider';
 import PageHeader from '@/components/ui/PageHeader';
 import SectionHeading from '@/components/ui/SectionHeading';
@@ -31,33 +29,6 @@ export default function ContactoPage() {
   const whatsappDirecto = getWhatsAppUrl(
     'Hola Granja Jara, quisiera recibir información sobre precios, disponibilidad y envíos.'
   );
-
-  const enviosDetallados = [
-    {
-      icon: Store,
-      ruta: ['Jumbilla', 'Establecimiento'],
-      titulo: 'En el establecimiento',
-      desc: 'Entrega directa en nuestra granja en Jumbilla previa coordinación.',
-      puntos: ['Te compartimos la ubicación por WhatsApp', 'Horario de atención coordinado'],
-      destacado: false,
-    },
-    {
-      icon: Truck,
-      ruta: 'Jumbilla hacia Amazonas por ETSA',
-      titulo: 'Envíos por ETSA',
-      desc: 'Despachos dentro de la región Amazonas a través de ETSA.',
-      puntos: ['Coordinación previa de fecha', 'Te avisamos al realizar el envío'],
-      destacado: false,
-    },
-    {
-      icon: Truck,
-      ruta: 'Amazonas hacia Lima por Framel',
-      titulo: 'Envíos por Framel',
-      desc: 'Realizamos envíos hacia Lima mediante la empresa Framel.',
-      puntos: ['Empaque cuidadoso para el traslado', 'Confirmación directa por WhatsApp'],
-      destacado: true,
-    },
-  ];
 
   const tipsConsulta = [
     'Respondemos directamente, sin intermediarios',
@@ -159,9 +130,9 @@ export default function ContactoPage() {
                   {tipsConsulta.map((tip) => (
                     <li
                       key={tip}
-                      className="flex items-start gap-3 py-3.5 first:pt-1 last:pb-1"
+                      className="group flex items-start gap-3 py-3.5 first:pt-1 last:pb-1 transition-colors hover:text-white"
                     >
-                      <span className="w-5 h-5 mt-0.5 rounded-full bg-yolk-500 text-forest-900 flex items-center justify-center shrink-0">
+                      <span className="w-5 h-5 mt-0.5 rounded-full bg-yolk-500 text-forest-900 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110">
                         <Check size={12} strokeWidth={3} />
                       </span>
                       <span>{tip}</span>
@@ -223,62 +194,26 @@ export default function ContactoPage() {
         </div>
       </section>
 
-      {/* 3. Modalidades de entrega y envíos */}
+      {/* 3. Modalidades de entrega y envíos (visor interactivo con rutas animadas) */}
       <section className="py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-cream-200 border-t border-stone-200/70">
         <div className="max-w-7xl mx-auto space-y-10">
-          <Reveal>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <SectionHeading
-              eyebrow="Entregas y envíos"
-              title="Amazonas y"
-              accent="Lima"
-              subtitle="Coordinamos cada entrega directamente por WhatsApp para confirmar fecha y modalidad."
+              align="left"
+              title="Amazonas y Lima"
+              subtitle="Selecciona un destino para ver cómo coordinamos el retiro o el envío desde Jumbilla."
             />
-          </Reveal>
-
-          <div className="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-stone-200">
-            {enviosDetallados.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.titulo}
-                  className="p-7 sm:p-9 flex flex-col justify-between gap-6 text-left"
-                >
-                  <div className="space-y-4">
-                    <span
-                      className={`w-11 h-11 rounded-2xl flex items-center justify-center ${
-                        item.destacado
-                          ? 'bg-yolk-500 text-forest-900'
-                          : 'bg-forest-50 text-forest-900'
-                      }`}
-                    >
-                      <Icon size={21} strokeWidth={1.9} aria-hidden="true" />
-                    </span>
-
-                    <div className="space-y-1.5">
-                      <p className="text-xs font-bold text-yolk-700">
-                        {Array.isArray(item.ruta) ? item.ruta.join(' a ') : item.ruta}
-                      </p>
-                      <h3 className="font-serif text-xl lg:text-2xl font-bold text-forest-900">
-                        {item.titulo}
-                      </h3>
-                      <p className="text-sm text-stone-600 leading-relaxed">
-                        {item.desc}
-                      </p>
-                    </div>
-                  </div>
-
-                  <ul className="pt-4 border-t border-stone-100 space-y-2 text-xs sm:text-sm text-forest-800 font-medium">
-                    {item.puntos.map((p) => (
-                      <li key={p} className="flex items-start gap-2">
-                        <Check size={14} className="text-yolk-700 shrink-0 mt-0.5" aria-hidden="true" />
-                        <span>{p}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
+            <a
+              href={whatsappDirecto}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-editorial text-sm sm:text-base font-semibold text-forest-900 hover:text-yolk-700 shrink-0 w-fit"
+            >
+              Consultar fecha de envío
+            </a>
           </div>
+
+          <MapaEnviosInteractivo />
         </div>
       </section>
 

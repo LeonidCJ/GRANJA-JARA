@@ -298,6 +298,91 @@ h1, h2, h3, h4, .font-serif {
   animation: splashBar 0.72s var(--ease-out) forwards;
 }
 
+/* Enlace editorial con subrayado animado desde la izquierda (Emil Kowalski) */
+.link-editorial {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-bottom: 0.2rem;
+  transition: color 180ms var(--ease-out);
+}
+
+.link-editorial::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background-color: var(--color-yolk-500);
+  transform-origin: left center;
+  transform: scaleX(0.32);
+  transition: transform 240ms var(--ease-out), background-color 180ms ease;
+}
+
+.link-editorial-subtle::after {
+  transform: scaleX(0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link-editorial:hover::after,
+  .link-editorial-subtle:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+.link-editorial:focus-visible::after,
+.link-editorial-subtle:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Revelado suave para paneles interactivos (nunca desde scale(0)) */
+@keyframes panelReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-panel-reveal {
+  animation: panelReveal 260ms var(--ease-out) both;
+}
+
+/* Flujo continuo y sutil en rutas SVG de envío (Jumbilla -> Amazonas / Lima) */
+@keyframes routeDash {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-route-dash {
+  animation: routeDash 1.6s linear infinite;
+}
+
+/* Pulso sutil de cambio numérico en el cotizador */
+@keyframes countBump {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-count-bump {
+  animation: countBump 180ms var(--ease-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -311,8 +396,15 @@ h1, h2, h3, h4, .font-serif {
   .animate-pulse-soft,
   .animate-spin-slow,
   .animate-hero-progress,
-  .animate-splash-bar {
+  .animate-splash-bar,
+  .animate-panel-reveal,
+  .animate-route-dash,
+  .animate-count-bump {
     animation: none !important;
+  }
+  .link-editorial::after {
+    transform: scaleX(1);
+    transition: none;
   }
   .btn-sheen::after {
     display: none;
