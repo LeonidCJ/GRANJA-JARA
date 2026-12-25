@@ -63,12 +63,10 @@ export default function CartDrawer() {
     estimatedTotal,
     hasQuotedItems,
     isOpen,
-    recentOrders,
     closeCart,
     updateQuantity,
     removeItem,
     clearCart,
-    saveGuestOrderRef,
   } = useCart();
 
   const { session, profile, signIn, signUp, refreshCustomerData } = useCustomerAuth();
@@ -207,12 +205,6 @@ export default function CartDrawer() {
         items,
         voucherFile: paymentMethod === 'POR_DEFINIR' ? null : voucherFile,
         operationNumber,
-      });
-
-      saveGuestOrderRef({
-        code: result.code,
-        token: result.trackingToken,
-        createdAt: new Date().toISOString(),
       });
 
       await refreshCustomerData().catch(() => {});
@@ -400,8 +392,8 @@ export default function CartDrawer() {
                 </ul>
               )}
 
-              {/* Acceso directo al historial */}
-              {session ? (
+              {/* Acceso directo al historial (solo visible si el usuario inició sesión) */}
+              {session && (
                 <Link
                   href="/cuenta?tab=pedidos"
                   onClick={closeCart}
@@ -413,31 +405,6 @@ export default function CartDrawer() {
                   </span>
                   <ArrowRight size={14} className="text-yolk-700" />
                 </Link>
-              ) : (
-                recentOrders.length > 0 && (
-                  <div className="bg-white rounded-2xl border border-stone-200/90 p-4 space-y-2.5">
-                    <p className="text-xs font-bold uppercase tracking-wider text-yolk-700 flex items-center gap-1.5">
-                      <PackageSearch size={14} />
-                      <span>Tus pedidos recientes</span>
-                    </p>
-                    <div className="space-y-1.5">
-                      {recentOrders.slice(0, 3).map((ref) => (
-                        <Link
-                          key={ref.code}
-                          href={`/pedido/${ref.code}?token=${ref.token}`}
-                          onClick={closeCart}
-                          className="flex items-center justify-between px-3 py-2 rounded-xl bg-cream-100 hover:bg-forest-50 border border-stone-200/80 text-xs font-semibold text-forest-900 transition-colors"
-                        >
-                          <span>Pedido #{ref.code}</span>
-                          <span className="inline-flex items-center gap-1 text-yolk-700">
-                            <span>Ver estado</span>
-                            <ArrowRight size={12} />
-                          </span>
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                )
               )}
             </>
           ) : !session ? (

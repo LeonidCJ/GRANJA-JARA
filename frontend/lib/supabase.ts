@@ -931,6 +931,9 @@ export async function customerSignUp(input: {
 export async function customerSignOut(accessToken?: string): Promise<void> {
   const token = accessToken ?? getStoredCustomerSession()?.access_token;
   saveStoredCustomerSession(null);
+  if (typeof window !== 'undefined') {
+    window.localStorage.removeItem('gj_my_orders_v1');
+  }
   if (!token || !isSupabaseConfigured()) return;
   await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
     method: 'POST',
