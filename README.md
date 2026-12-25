@@ -1,59 +1,60 @@
 # Granja Jara
 
-Sitio web informativo y catálogo de **Granja Jara** (Jumbilla, Bongará, Amazonas, Perú): aves ornamentales, huevos fértiles y de consumo, y servicio de incubación con consultas directas por WhatsApp.
+Sitio web, tienda con pedidos por Yape/transferencia y panel administrativo PWA/PC de **Granja Jara** (Jumbilla, Bongará, Amazonas, Perú): aves ornamentales, huevos fértiles y de consumo, y servicio de incubación.
 
-Construido con **Next.js 16 (App Router)**, **React 19** y **Tailwind CSS 4**.
+Construido con **Next.js 16 (App Router)**, **React 19**, **Tailwind CSS 4** y **Supabase** (PostgreSQL + RLS + Auth + Storage privado).
+
+## Documentación del proyecto
+
+- **[AGENTS.md](./AGENTS.md):** Reglas reales del negocio, identidad visual, arquitectura, seguridad RLS y comandos de validación.
+- **[docs/SPECS.md](./docs/SPECS.md):** Especificación viva de rutas, flujos del cliente, panel `/admin` y checklist previo a producción.
 
 ## Estructura de ramas
 
-- **`main`**: Producción. Se despliega automáticamente en la URL pública de Vercel.
-- **`dev`**: Pruebas (Preview). Cada push genera una URL temporal en Vercel para revisar cambios antes de integrarlos a `main` (Vercel bloquea automáticamente su indexación en Google).
-- **`archive/sistema-completo`**: Respaldo íntegro del MVP full-stack anterior (NestJS + Prisma + PostgreSQL + panel administrativo + módulo de campo + carrito/checkout).
-
-Para revisar el respaldo completo en cualquier momento:
-
-```bash
-git checkout archive/sistema-completo
-```
+- **`main`**: Producción. Desplegado públicamente en Vercel (`https://granja-jara.vercel.app`).
+- **`dev`**: Desarrollo y pruebas (Preview automático en Vercel). Contiene la tienda con carrito, checkout con comprobante Yape/transferencia, seguimiento `/pedido/[code]` y el panel PWA/PC `/admin` con Supabase.
+- **`archive/sistema-completo`**: Respaldo íntegro del MVP full-stack anterior (NestJS + Prisma + PostgreSQL).
 
 ## Cómo ejecutar localmente
 
+1. Copia `frontend/.env.example` a `frontend/.env.local` y completa tus credenciales públicas de Supabase:
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=https://TU-PROYECTO.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=TU-PUBLISHABLE-KEY
+   ```
+2. Inicia el servidor de desarrollo:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+3. Abre:
+   - Tienda pública: `http://localhost:3000`
+   - Panel del dueño (móvil PWA y PC): `http://localhost:3000/admin`
+
+## Validación antes de subir cambios
+
 ```bash
 cd frontend
-npm install
-npm run dev
+npx tsc --noEmit
+npm run lint
+npm run build
 ```
 
-Abre [http://localhost:3000](http://localhost:3000) en tu navegador.
+## Flujo de despliegue en Vercel
 
-## Despliegue en Vercel
-
-1. Crea un repositorio en GitHub (puede ser privado) y sube las ramas:
-   ```bash
-   git remote add origin https://github.com/TU_USUARIO/granja-jara.git
-   git push -u origin main dev archive/sistema-completo
-   ```
-2. Entra a [vercel.com](https://vercel.com) → **Add New… → Project** e importa el repositorio.
-3. En **Root Directory**, selecciona **`frontend`**.
-4. Vercel detectará Next.js automáticamente (no necesitas cambiar los comandos de build).
-5. *(Opcional)* En **Environment Variables**, agrega `NEXT_PUBLIC_SITE_URL` cuando conectes un dominio propio (ver `frontend/.env.example`).
-6. Haz clic en **Deploy**.
-
-### Flujo de trabajo para futuros cambios
+- **Root Directory:** `frontend`
+- **Variables de entorno en Vercel:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` y opcionalmente `NEXT_PUBLIC_SITE_URL`.
 
 ```bash
+# 1. Trabajar siempre en dev
 git checkout dev
-# realiza tus cambios, prueba y haz commit
-git push origin dev        # Vercel crea una URL de vista previa
+git add -A
+git commit -m "feat: descripcion del cambio"
+git push origin dev        # genera Preview en Vercel
 
-# cuando esté aprobado:
+# 2. Cuando esté probado y aprobado, pasar a producción
 git checkout main
 git merge dev
 git push origin main       # actualiza producción
 ```
-
-## Cómo actualizar contenido y datos de contacto
-
-- **WhatsApp, horario, correo, ubicación y redes sociales:** editar `frontend/data/site.ts`.
-- **Catálogo (razas, líneas de Brahma, precios referenciales, disponibilidad):** editar `frontend/data/productos.ts`.
-- **Imágenes:** guardar en `frontend/public/images/` (`razas/`, `productos/`, `hero/`, `editorial/`). Para el servicio de incubación o razas, basta con reemplazar el archivo manteniendo el mismo nombre o actualizar su ruta en `productos.ts`.
