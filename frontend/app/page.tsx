@@ -45,37 +45,43 @@ export default function Home() {
 
           <EggStats />
 
-          {/* Composición abierta 2 columnas (sin 3 cajas repetitivas ni brillos borrosos) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Bloque protagonista izquierdo */}
-            <div className="lg:col-span-5 p-7 sm:p-9 rounded-3xl bg-forest-900 text-white shadow-soft space-y-6">
-              <div className="w-12 h-12 rounded-2xl bg-yolk-500 text-forest-900 flex items-center justify-center">
-                <HomeIcon size={23} strokeWidth={2} aria-hidden="true" />
+          {/* Composición abierta 2 columnas niveladas de principio a fin */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+            {/* Bloque protagonista izquierdo con altura igualada */}
+            <div className="lg:col-span-5 p-7 sm:p-9 rounded-3xl bg-forest-900 text-white shadow-soft flex flex-col justify-between gap-8 h-full">
+              <div className="space-y-5">
+                <div className="w-12 h-12 rounded-2xl bg-yolk-500 text-forest-900 flex items-center justify-center">
+                  <HomeIcon size={23} strokeWidth={2} aria-hidden="true" />
+                </div>
+
+                <div className="space-y-3">
+                  <h3 className="text-2xl lg:text-3xl font-serif font-bold text-white leading-tight">
+                    Espacios separados para aves e incubación
+                  </h3>
+                  <p className="text-sm lg:text-base text-sage-100/90 leading-relaxed">
+                    Mantenemos un ambiente dedicado exclusivamente para nuestras gallinas y otro espacio aparte para la incubadora Brinsea Ova-Easy.
+                  </p>
+                </div>
               </div>
 
-              <div className="space-y-3">
-                <h3 className="text-2xl lg:text-3xl font-serif font-bold text-white">
-                  Espacios separados para aves e incubación
-                </h3>
-                <p className="text-sm lg:text-base text-sage-100/90 leading-relaxed">
-                  Mantenemos un ambiente dedicado exclusivamente para nuestras gallinas y otro espacio aparte para la incubadora Brinsea Ova-Easy.
-                </p>
-              </div>
-
-              <div className="pt-4 border-t border-white/15 grid grid-cols-2 gap-4 text-xs sm:text-sm">
-                <div className="space-y-1">
+              <div className="pt-6 border-t border-white/15 grid grid-cols-2 gap-5 text-xs sm:text-sm">
+                <div className="space-y-1.5">
                   <p className="font-bold text-yolk-500 flex items-center gap-1.5">
-                    <HomeIcon size={14} aria-hidden="true" />
+                    <HomeIcon size={15} aria-hidden="true" />
                     <span>Área de gallinas</span>
                   </p>
-                  <p className="text-sage-200/85">Crianza y postura diaria</p>
-                </div>
-                <div className="space-y-1">
-                  <p className="font-bold text-yolk-500 flex items-center gap-1.5">
-                    <Thermometer size={14} aria-hidden="true" />
-                    <span>Ambiente incubadora</span>
+                  <p className="text-sage-200/85 leading-relaxed">
+                    Espacio propio para crianza y postura diaria.
                   </p>
-                  <p className="text-sage-200/85">Espacio independiente</p>
+                </div>
+                <div className="space-y-1.5">
+                  <p className="font-bold text-yolk-500 flex items-center gap-1.5">
+                    <Thermometer size={15} aria-hidden="true" />
+                    <span>Incubadora aparte</span>
+                  </p>
+                  <p className="text-sage-200/85 leading-relaxed">
+                    Ambiente independiente con control de tandas.
+                  </p>
                 </div>
               </div>
             </div>

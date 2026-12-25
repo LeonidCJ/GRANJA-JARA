@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Minus, Plus, MessageCircle, Truck, ShoppingBag, Check } from 'lucide-react';
+import { Minus, Plus, MessageCircle, ShoppingBag, Check } from 'lucide-react';
 import { LINEAS_BRAHMA, PRODUCTOS, TODAS_LAS_RAZAS_CONSULTA } from '@/data/productos';
 import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 import { useCart } from '@/lib/cart-context';
@@ -93,22 +93,20 @@ export default function CotizadorRapido() {
 
   return (
     <div className="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-      {/* Columna izquierda: selección de producto y raza */}
-      <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 space-y-6 text-center flex flex-col justify-center">
-        <div className="space-y-1.5">
+      {/* Columna izquierda: configuración alineada con lectura natural */}
+      <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 space-y-7 flex flex-col justify-center">
+        <div className="space-y-1.5 text-left">
           <h2 className="text-2xl sm:text-3xl font-serif font-bold text-forest-900">
             Arma tu pedido
           </h2>
-          <p className="text-sm text-stone-600 max-w-md mx-auto">
-            Elige qué necesitas y agrégalo directo al carrito o envíanos tu consulta por WhatsApp.
+          <p className="text-sm text-stone-600 max-w-lg">
+            Configura el producto, la raza y la cantidad para agregarlo al carrito o consultarlo por WhatsApp.
           </p>
         </div>
 
-        {/* 1. Qué buscas */}
+        {/* Producto o servicio */}
         <div className="space-y-2.5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-            1. ¿Qué necesitas?
-          </p>
+          <p className="text-xs font-bold text-forest-900">Producto o servicio</p>
           <div className="grid grid-cols-2 gap-2.5">
             {OPCIONES_INTERES.map((item) => {
               const active = item.id === opcion.id;
@@ -118,9 +116,9 @@ export default function CotizadorRapido() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => handleSelectInteres(item)}
-                  className={`min-h-[44px] px-3 py-3 rounded-xl border text-center text-xs sm:text-sm font-semibold transition-[background-color,color,border-color,box-shadow] duration-200 cursor-pointer ${
+                  className={`min-h-[44px] px-3.5 py-3 rounded-xl border text-left text-xs sm:text-sm font-semibold transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.98] cursor-pointer ${
                     active
-                      ? 'bg-forest-900 text-white border-forest-900 shadow-xs'
+                      ? 'bg-forest-900 text-white border-forest-900'
                       : 'bg-cream-100 text-forest-900 border-stone-200 hover:border-forest-400'
                   }`}
                 >
@@ -131,46 +129,44 @@ export default function CotizadorRapido() {
           </div>
         </div>
 
-        {/* 2. Raza (grilla 3x2 equilibrada, sin botones huérfanos) */}
+        {/* Raza y línea Brahma */}
         {opcion.eligeRaza && (
-          <div className="space-y-3 animate-tab-in">
-            <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-              2. Elige la raza
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {TODAS_LAS_RAZAS_CONSULTA.map((r) => {
-                const active = raza === r;
-                return (
-                  <button
-                    key={r}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setRaza(r)}
-                    className={`min-h-[42px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium border text-center transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-yolk-500 text-forest-900 border-yolk-500 font-semibold'
-                        : 'bg-white text-stone-700 border-stone-200 hover:border-forest-400'
-                    }`}
-                  >
-                    {r}
-                  </button>
-                );
-              })}
+          <div className="space-y-4">
+            <div className="space-y-2.5">
+              <p className="text-xs font-bold text-forest-900">Raza</p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {TODAS_LAS_RAZAS_CONSULTA.map((r) => {
+                  const active = raza === r;
+                  return (
+                    <button
+                      key={r}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setRaza(r)}
+                      className={`min-h-[42px] px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border text-left transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.98] cursor-pointer ${
+                        active
+                          ? 'bg-yolk-500 text-forest-900 border-yolk-500 font-bold'
+                          : 'bg-white text-stone-700 border-stone-200 hover:border-forest-400'
+                      }`}
+                    >
+                      {r}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {raza === 'Brahma' && (
-              <div className="pt-1.5 space-y-2 animate-tab-in">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-yolk-700">
-                  Línea de Brahma
-                </p>
-                <div className="flex flex-wrap justify-center gap-1.5">
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-forest-900">Línea de color Brahma</p>
+                <div className="flex flex-wrap gap-2">
                   {LINEAS_BRAHMA.map((linea) => (
                     <button
                       key={linea}
                       type="button"
                       aria-pressed={lineaBrahma === linea}
                       onClick={() => setLineaBrahma(linea)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.97] cursor-pointer ${
                         lineaBrahma === linea
                           ? 'bg-forest-900 text-white border-forest-900'
                           : 'bg-cream-100 text-stone-700 border-stone-200 hover:border-forest-400'
@@ -186,29 +182,24 @@ export default function CotizadorRapido() {
         )}
       </div>
 
-      {/* Columna derecha: cantidad, envío y resumen en verde bosque */}
-      <div className="lg:col-span-5 bg-forest-900 text-white p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6 text-center">
+      {/* Columna derecha: cantidad, entrega y resumen en verde bosque */}
+      <div className="lg:col-span-5 bg-forest-900 text-white p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
         {/* Cantidad */}
         <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-yolk-500">
-            {opcion.eligeRaza ? '3.' : '2.'} Cantidad aproximada
-          </p>
+          <p className="text-xs font-bold text-yolk-500">Cantidad aproximada</p>
 
-          <div className="flex items-center justify-center gap-4">
+          <div className="flex items-center justify-between bg-white/8 border border-white/15 rounded-2xl p-2">
             <button
               type="button"
               aria-label="Disminuir cantidad"
               onClick={() => setCantidad((prev) => Math.max(1, prev - 1))}
-              className="w-11 h-11 rounded-xl bg-white/10 border border-white/20 text-white flex items-center justify-center hover:bg-white/20 active:scale-95 transition-all cursor-pointer"
+              className="w-11 h-11 rounded-xl bg-white/10 text-white flex items-center justify-center hover:bg-white/20 active:scale-95 transition-[transform,background-color] duration-150 cursor-pointer"
             >
               <Minus size={18} />
             </button>
 
-            <div className="min-w-[88px]">
-              <span
-                key={cantidad}
-                className="block font-serif text-4xl font-bold text-white animate-tab-in tabular-nums"
-              >
+            <div className="text-center px-3">
+              <span className="block font-serif text-3xl sm:text-4xl font-bold text-white tabular-nums leading-none">
                 {cantidad}
               </span>
               <span className="text-xs text-sage-200">{unidadTexto}</span>
@@ -218,20 +209,20 @@ export default function CotizadorRapido() {
               type="button"
               aria-label="Aumentar cantidad"
               onClick={() => setCantidad((prev) => Math.min(300, prev + 1))}
-              className="w-11 h-11 rounded-xl bg-white/10 border border-white/20 text-white flex items-center justify-center hover:bg-white/20 active:scale-95 transition-all cursor-pointer"
+              className="w-11 h-11 rounded-xl bg-white/10 text-white flex items-center justify-center hover:bg-white/20 active:scale-95 transition-[transform,background-color] duration-150 cursor-pointer"
             >
               <Plus size={18} />
             </button>
           </div>
 
-          <div className="flex justify-center gap-2">
+          <div className="flex flex-wrap gap-2">
             {opcion.presets.map((preset) => (
               <button
                 key={preset}
                 type="button"
                 aria-pressed={cantidad === preset}
                 onClick={() => setCantidad(preset)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-[transform,background-color,color] duration-150 active:scale-95 cursor-pointer ${
                   cantidad === preset
                     ? 'bg-yolk-500 text-forest-900'
                     : 'bg-white/10 text-sage-100 border border-white/15 hover:bg-white/20'
@@ -244,11 +235,8 @@ export default function CotizadorRapido() {
         </div>
 
         {/* Entrega */}
-        <div className="space-y-2.5 pt-4 border-t border-white/10">
-          <p className="text-xs font-semibold uppercase tracking-wider text-yolk-500 inline-flex items-center gap-1.5">
-            <Truck size={14} />
-            <span>{opcion.eligeRaza ? '4.' : '3.'} Entrega</span>
-          </p>
+        <div className="space-y-2.5 pt-4 border-t border-white/12">
+          <p className="text-xs font-bold text-yolk-500">Modalidad de entrega</p>
           <div className="space-y-2">
             {SITE_CONFIG.envios.map((item) => {
               const active = item.id === envio.id;
@@ -258,9 +246,9 @@ export default function CotizadorRapido() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setEnvioId(item.id)}
-                  className={`w-full px-4 py-2.5 rounded-xl border text-center text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                  className={`w-full px-4 py-2.5 rounded-xl border text-left text-xs sm:text-sm font-medium transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.98] cursor-pointer ${
                     active
-                      ? 'bg-yolk-500 text-forest-900 border-yolk-500 font-semibold'
+                      ? 'bg-yolk-500 text-forest-900 border-yolk-500 font-bold'
                       : 'bg-white/8 text-sage-100 border-white/15 hover:bg-white/15'
                   }`}
                 >
@@ -271,10 +259,10 @@ export default function CotizadorRapido() {
           </div>
         </div>
 
-        {/* Resumen + CTA */}
-        <div className="space-y-4 pt-4 border-t border-white/10">
-          <p aria-live="polite" className="text-xs sm:text-sm text-sage-100/90 leading-relaxed">
-            <strong className="text-white">{cantidad} {unidadTexto}</strong> de{' '}
+        {/* Resumen + Acciones */}
+        <div className="space-y-3.5 pt-4 border-t border-white/12">
+          <p aria-live="polite" className="text-xs sm:text-sm text-sage-100/95 leading-relaxed">
+            Selección: <strong className="text-white">{cantidad} {unidadTexto}</strong> de{' '}
             <strong className="text-white">{opcion.label}</strong>
             {detalleRaza ? `, ${detalleRaza}` : ''}
           </p>
@@ -296,7 +284,7 @@ export default function CotizadorRapido() {
               className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/18 border border-white/20 text-white px-5 py-2.5 rounded-xl font-semibold text-xs transition-colors"
             >
               <MessageCircle size={15} className="text-yolk-500" />
-              <span>O consultar por WhatsApp</span>
+              <span>Consultar por WhatsApp</span>
             </a>
           </div>
         </div>

@@ -1,111 +1,103 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { MessageCircle, Mail, Clock, MapPin } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import { FacebookIcon, TikTokIcon } from '@/components/ui/SocialIcons';
 import { NAV_LINKS, SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 
 export default function Footer() {
-  const pathname = usePathname();
-  const isContacto = pathname === '/contacto';
   const currentYear = new Date().getFullYear();
   const whatsappUrl = getWhatsAppUrl(
     'Hola Granja Jara, me gustaría recibir información sobre sus productos disponibles.'
   );
 
   return (
-    <footer className="relative z-10 -mt-[2px] bg-forest-900 text-white pt-16 pb-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-10 text-center">
-        {/* 1. Marca + Navegación horizontal */}
-        <div className="space-y-6">
-          <div className="flex flex-col items-center space-y-2.5">
-            <Link href="/" className="inline-flex items-center gap-2.5 group">
-              <span className="transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3 flex items-center justify-center">
+    <footer className="relative z-10 -mt-[2px] bg-forest-900 text-white pt-14 pb-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-10">
+        {/* Composición editorial de 3 columnas (sin 3 cajas repetitivas) */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Columna 1: Marca y descripción honesta */}
+          <div className="md:col-span-5 space-y-4">
+            <Link href="/" className="inline-flex items-center gap-3 group">
+              <span className="transition-transform duration-200 group-hover:scale-105 flex items-center justify-center">
                 <BrandLogo size={44} alt="" />
               </span>
               <span className="font-serif text-2xl font-bold tracking-tight">
                 {SITE_CONFIG.nombre}
               </span>
             </Link>
-            <p className="text-sage-200/85 text-sm lg:text-base max-w-xl">
-              Crianza avícola familiar en Jumbilla, Bongará, Amazonas. Venta de huevos, pollos ornamentales y servicio de incubación.
+            <p className="text-sage-200/85 text-sm leading-relaxed max-w-md">
+              Crianza avícola familiar en Jumbilla, Bongará, Amazonas. Venta de huevos fértiles y de consumo, pollos ornamentales y servicio de incubación.
+            </p>
+            <p className="inline-flex items-start gap-2 text-xs text-sage-200/80">
+              <MapPin size={15} className="text-yolk-500 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>Retiro en Jumbilla, envíos en Amazonas por ETSA y envíos a Lima por Framel.</span>
             </p>
           </div>
 
-          <nav aria-label="Navegación pie de página" className="flex flex-wrap justify-center gap-x-6 gap-y-2.5">
-            {NAV_LINKS.map((link) => (
+          {/* Columna 2: Navegación */}
+          <div className="md:col-span-3 space-y-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-yolk-500">
+              Secciones
+            </p>
+            <nav aria-label="Navegación pie de página" className="flex flex-col gap-2.5">
+              {NAV_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="text-sm font-medium text-white/85 hover:text-yolk-500 transition-colors w-fit"
+                >
+                  {link.label}
+                </Link>
+              ))}
               <Link
-                key={link.href}
-                href={link.href}
-                className="text-sm font-medium text-white/85 hover:text-yolk-500 transition-colors"
+                href="/cuenta"
+                className="text-sm font-medium text-white/85 hover:text-yolk-500 transition-colors w-fit"
               >
-                {link.label}
+                Mi cuenta
               </Link>
-            ))}
-          </nav>
-        </div>
-
-        {/* 2. Tarjetas simétricas de contacto (se omiten en /contacto para no duplicarlas) */}
-        {!isContacto && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-5 max-w-6xl mx-auto">
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group bg-white/5 hover:bg-white/10 border border-white/10 hover:border-yolk-500/50 rounded-2xl p-5 flex flex-col items-center justify-center gap-2 transition-all duration-200"
-          >
-            <span className="w-10 h-10 rounded-xl bg-yolk-500/15 text-yolk-500 flex items-center justify-center group-hover:bg-yolk-500 group-hover:text-forest-900 transition-colors">
-              <MessageCircle size={18} />
-            </span>
-            <span className="font-sans text-[11px] font-semibold uppercase tracking-widest text-sage-300">
-              WhatsApp
-            </span>
-            <span className="text-sm font-semibold text-white">
-              {SITE_CONFIG.telefonoMostrar}
-            </span>
-          </a>
-
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-5 flex flex-col items-center justify-center gap-2">
-            <span className="w-10 h-10 rounded-xl bg-yolk-500/15 text-yolk-500 flex items-center justify-center">
-              <Clock size={18} />
-            </span>
-            <span className="font-sans text-[11px] font-semibold uppercase tracking-widest text-sage-300">
-              Horario
-            </span>
-            <span className="text-sm text-sage-100 leading-snug">
-              {SITE_CONFIG.horario}
-            </span>
+            </nav>
           </div>
 
-          <a
-            href={`mailto:${SITE_CONFIG.email}`}
-            className="group bg-white/5 hover:bg-white/10 border border-white/10 hover:border-yolk-500/50 rounded-2xl p-5 flex flex-col items-center justify-center gap-2 transition-all duration-200"
-          >
-            <span className="w-10 h-10 rounded-xl bg-yolk-500/15 text-yolk-500 flex items-center justify-center group-hover:bg-yolk-500 group-hover:text-forest-900 transition-colors">
-              <Mail size={18} />
-            </span>
-            <span className="font-sans text-[11px] font-semibold uppercase tracking-widest text-sage-300">
-              Correo
-            </span>
-            <span className="text-sm text-sage-100 break-all">
-              {SITE_CONFIG.email}
-            </span>
-          </a>
+          {/* Columna 3: Contacto directo limpio */}
+          <div className="md:col-span-4 space-y-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-yolk-500">
+              Contacto directo
+            </p>
+            <ul className="space-y-3 text-sm text-sage-100">
+              <li>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 hover:text-yolk-500 transition-colors"
+                >
+                  <MessageCircle size={16} className="text-yolk-500 shrink-0" aria-hidden="true" />
+                  <span className="font-semibold text-white">{SITE_CONFIG.telefonoMostrar}</span>
+                </a>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <Clock size={16} className="text-yolk-500 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{SITE_CONFIG.horario}</span>
+              </li>
+              <li>
+                <a
+                  href={`mailto:${SITE_CONFIG.email}`}
+                  className="inline-flex items-center gap-2.5 hover:text-yolk-500 transition-colors break-all"
+                >
+                  <Mail size={16} className="text-yolk-500 shrink-0" aria-hidden="true" />
+                  <span>{SITE_CONFIG.email}</span>
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
-        )}
 
-        {/* Ubicación y envíos en una sola línea limpia */}
-        <p className="inline-flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-sage-200/80">
-          <MapPin size={15} className="text-yolk-500 shrink-0" />
-          <span>{SITE_CONFIG.enviosResumen}</span>
-        </p>
-
-        {/* 3. Barra inferior */}
-        <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-sage-300/80">
+        {/* Barra inferior con redes reales (Facebook y TikTok) */}
+        <div className="pt-6 border-t border-white/12 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-sage-300/85">
           <p>© {currentYear} Granja Jara. Todos los derechos reservados.</p>
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <a
               href={SITE_CONFIG.redes.facebook}
               target="_blank"

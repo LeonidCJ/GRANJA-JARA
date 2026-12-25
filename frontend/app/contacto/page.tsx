@@ -147,19 +147,19 @@ export default function ContactoPage() {
                 </div>
 
                 <div className="space-y-1.5 text-center">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
-                    Cómo te atendemos
-                  </p>
                   <h2 className="text-2xl sm:text-3xl font-serif font-bold">
                     Antes de escribirnos
                   </h2>
+                  <p className="text-xs sm:text-sm text-sage-200/85">
+                    Así coordinamos cada consulta y pedido en Granja Jara.
+                  </p>
                 </div>
 
-                <ul className="space-y-3 text-sm sm:text-base text-sage-100">
+                <ul className="divide-y divide-white/12 text-sm sm:text-base text-sage-100">
                   {tipsConsulta.map((tip) => (
                     <li
                       key={tip}
-                      className="flex items-start gap-3 bg-white/6 border border-white/10 rounded-xl px-4 py-3"
+                      className="flex items-start gap-3 py-3.5 first:pt-1 last:pb-1"
                     >
                       <span className="w-5 h-5 mt-0.5 rounded-full bg-yolk-500 text-forest-900 flex items-center justify-center shrink-0">
                         <Check size={12} strokeWidth={3} />
@@ -172,7 +172,7 @@ export default function ContactoPage() {
 
               {/* Ubicación + enlace directo a Google Maps */}
               <div className="relative z-10 pt-6 border-t border-white/12 text-center space-y-2.5">
-                <p className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-yolk-500">
+                <p className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-yolk-500">
                   <MapPin size={14} />
                   <span>{SITE_CONFIG.ubicacion}</span>
                 </p>
@@ -235,47 +235,47 @@ export default function ContactoPage() {
             />
           </Reveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-            {enviosDetallados.map((item, idx) => {
+          <div className="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-stone-200">
+            {enviosDetallados.map((item) => {
               const Icon = item.icon;
               return (
-                <Reveal key={item.titulo} delay={idx * 80} className="h-full">
-                  <div className="h-full bg-white rounded-3xl border border-stone-200/90 hover:border-forest-300 hover:shadow-soft hover:-translate-y-1 transition-[transform,box-shadow,border-color] duration-300 overflow-hidden flex flex-col text-center">
-                    <div
-                      className={`h-1.5 w-full ${
-                        item.destacado ? 'bg-yolk-500' : 'bg-forest-900'
+                <div
+                  key={item.titulo}
+                  className="p-7 sm:p-9 flex flex-col justify-between gap-6 text-left"
+                >
+                  <div className="space-y-4">
+                    <span
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center ${
+                        item.destacado
+                          ? 'bg-yolk-500 text-forest-900'
+                          : 'bg-forest-50 text-forest-900'
                       }`}
-                    />
-                    <div className="p-7 sm:p-8 flex flex-col items-center flex-1 space-y-4">
-                      <span
-                        className={`w-13 h-13 rounded-2xl flex items-center justify-center shadow-xs ${
-                          item.destacado
-                            ? 'bg-yolk-500 text-forest-900'
-                            : 'bg-forest-900 text-yolk-500'
-                        }`}
-                      >
-                        <Icon size={22} strokeWidth={1.8} />
-                      </span>
+                    >
+                      <Icon size={21} strokeWidth={1.9} aria-hidden="true" />
+                    </span>
 
-                      {/* Ruta visual */}
-                      <div className="inline-flex items-center px-3.5 py-1 rounded-full bg-cream-100 border border-stone-200 text-xs font-semibold text-forest-900">
-                        <span>{Array.isArray(item.ruta) ? item.ruta.join(' a ') : item.ruta}</span>
-                      </div>
-
-                      <h3 className="font-serif text-xl lg:text-2xl font-bold text-forest-900">{item.titulo}</h3>
-                      <p className="text-sm lg:text-base text-stone-600 leading-relaxed text-balance">{item.desc}</p>
-
-                      <ul className="pt-4 mt-auto w-full border-t border-stone-100 space-y-2 text-xs sm:text-sm text-forest-800 font-medium">
-                        {item.puntos.map((p) => (
-                          <li key={p} className="flex items-center justify-center gap-1.5">
-                            <Check size={14} className="text-yolk-600 shrink-0" />
-                            <span>{p}</span>
-                          </li>
-                        ))}
-                      </ul>
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-bold text-yolk-700">
+                        {Array.isArray(item.ruta) ? item.ruta.join(' a ') : item.ruta}
+                      </p>
+                      <h3 className="font-serif text-xl lg:text-2xl font-bold text-forest-900">
+                        {item.titulo}
+                      </h3>
+                      <p className="text-sm text-stone-600 leading-relaxed">
+                        {item.desc}
+                      </p>
                     </div>
                   </div>
-                </Reveal>
+
+                  <ul className="pt-4 border-t border-stone-100 space-y-2 text-xs sm:text-sm text-forest-800 font-medium">
+                    {item.puntos.map((p) => (
+                      <li key={p} className="flex items-start gap-2">
+                        <Check size={14} className="text-yolk-700 shrink-0 mt-0.5" aria-hidden="true" />
+                        <span>{p}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               );
             })}
           </div>

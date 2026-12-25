@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   MessageCircle,
-  Camera,
+  ShoppingBag,
+  Wallet,
   Truck,
   Sprout,
   MapPin,
@@ -33,22 +34,19 @@ export default function NosotrosPage() {
 
   const pasosPedido = [
     {
-      num: '01',
-      icon: MessageCircle,
-      titulo: 'Escríbenos',
-      desc: 'Cuéntanos qué buscas (huevos, pollos o incubación), la raza y la cantidad aproximada.',
+      icon: ShoppingBag,
+      titulo: 'Elige en el catálogo o escríbenos',
+      desc: 'Agrega huevos, pollos ornamentales o servicio de incubación al carrito, o consúltanos directo por WhatsApp.',
     },
     {
-      num: '02',
-      icon: Camera,
-      titulo: 'Confirmamos stock',
-      desc: 'Te indicamos precios actualizados, disponibilidad semanal y te enviamos fotos reales de nuestros ejemplares.',
+      icon: Wallet,
+      titulo: 'Confirma y paga por Yape o transferencia',
+      desc: 'Confirmamos disponibilidad y precios actuales. Al subir tu comprobante en tu cuenta, validamos el pago y te avisamos.',
     },
     {
-      num: '03',
       icon: Truck,
-      titulo: 'Coordinamos la entrega',
-      desc: 'Acordamos el retiro en Jumbilla o el envío hacia Amazonas y Lima en la fecha que mejor te convenga.',
+      titulo: 'Retira en Jumbilla o recibe por agencia',
+      desc: 'Coordinamos el retiro directo en el establecimiento, el envío dentro de Amazonas por ETSA o hacia Lima por Framel.',
     },
   ];
 
@@ -181,100 +179,70 @@ export default function NosotrosPage() {
         </div>
       </section>
 
-      {/* 3. Cómo funciona un pedido (3 pasos conectados) */}
+      {/* 3. Cómo hacer un pedido (flujo editorial abierto sin cajas repetitivas ni 01/02/03) */}
       <section className="py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-white border-b border-stone-200/70">
         <div className="max-w-7xl mx-auto space-y-12">
-          <Reveal>
-            <SectionHeading eyebrow="Paso a paso" title="Cómo hacer" accent="un pedido" />
-          </Reveal>
+          <SectionHeading
+            title="Cómo hacer un pedido"
+            subtitle="Puedes comprar directo desde la web con tu cuenta o coordinar por WhatsApp."
+          />
 
-          <div className="relative">
-            <div
-              aria-hidden="true"
-              className="hidden md:block absolute top-14 left-[18%] right-[18%] border-t-2 border-dashed border-yolk-500/45 z-0"
-            />
-
-            <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-              {pasosPedido.map((paso, idx) => {
-                const Icon = paso.icon;
-                return (
-                  <Reveal key={paso.num} delay={idx * 80} className="h-full">
-                    <div className="group relative h-full bg-cream-100 rounded-3xl border border-stone-200/80 hover:border-yolk-500/60 hover:shadow-soft hover:-translate-y-1 transition-[transform,box-shadow,border-color] duration-300 p-7 sm:p-8 flex flex-col items-center text-center space-y-4 overflow-hidden">
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-2 right-5 font-serif text-6xl lg:text-7xl font-bold text-forest-900/[0.05] select-none pointer-events-none"
-                      >
-                        {paso.num}
-                      </span>
-
-                      <div className="relative w-15 h-15 rounded-2xl bg-forest-900 text-yolk-500 flex items-center justify-center shadow-md ring-4 ring-white group-hover:scale-105 transition-transform">
-                        <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
-                        <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-yolk-500 text-forest-900 text-xs font-extrabold flex items-center justify-center shadow-xs">
-                          {idx + 1}
-                        </span>
-                      </div>
-
-                      <h3 className="font-serif text-xl lg:text-2xl font-bold text-forest-900 pt-1">
-                        {paso.titulo}
-                      </h3>
-                      <p className="text-sm lg:text-base text-stone-600 leading-relaxed max-w-sm text-balance">
-                        {paso.desc}
-                      </p>
-                    </div>
-                  </Reveal>
-                );
-              })}
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-12 border-t border-stone-200 pt-10">
+            {pasosPedido.map((paso) => {
+              const Icon = paso.icon;
+              return (
+                <div key={paso.titulo} className="space-y-4 text-left">
+                  <span className="w-11 h-11 rounded-2xl bg-forest-50 text-forest-900 flex items-center justify-center">
+                    <Icon size={21} strokeWidth={1.9} aria-hidden="true" />
+                  </span>
+                  <h3 className="font-serif text-xl lg:text-2xl font-bold text-forest-900 leading-snug">
+                    {paso.titulo}
+                  </h3>
+                  <p className="text-sm lg:text-base text-stone-600 leading-relaxed">
+                    {paso.desc}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* 4. Preguntas frecuentes + cierre compacto */}
+      {/* 4. Preguntas frecuentes + cierre proporcionado */}
       <section className="py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-cream-100">
         <div className="max-w-7xl mx-auto space-y-10">
-          <Reveal>
-            <SectionHeading eyebrow="Dudas comunes" title="Preguntas" accent="frecuentes" />
-          </Reveal>
+          <SectionHeading title="Preguntas frecuentes" />
 
-          <Reveal delay={60}>
-            <FaqAcordeon />
-          </Reveal>
+          <FaqAcordeon />
 
-          <Reveal delay={100}>
-            <div className="max-w-6xl mx-auto mt-2 bg-white rounded-3xl border border-stone-200/90 shadow-soft p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6 text-center lg:text-left">
-              <div className="flex flex-col sm:flex-row items-center gap-4">
-                <span className="w-12 h-12 rounded-2xl bg-yolk-500/15 border border-yolk-500/35 text-forest-900 flex items-center justify-center shrink-0">
-                  <MessageCircle size={22} aria-hidden="true" />
-                </span>
-                <div className="space-y-0.5">
-                  <h3 className="font-serif text-xl sm:text-2xl font-bold text-forest-900">
-                    ¿No encontraste tu respuesta?
-                  </h3>
-                  <p className="text-sm text-stone-600">
-                    Consúltanos directamente o revisa las opciones disponibles.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto shrink-0">
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-sheen w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 bg-forest-900 hover:bg-forest-800 text-white px-6 py-3 rounded-xl font-semibold text-sm shadow-xs"
-                >
-                  <MessageCircle size={16} className="text-yolk-500" aria-hidden="true" />
-                  <span>Escríbenos</span>
-                </a>
-                <Link
-                  href="/catalogo"
-                  className="btn-sheen w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center bg-cream-100 hover:bg-cream-200 border border-stone-300 text-forest-900 px-6 py-3 rounded-xl font-semibold text-sm"
-                >
-                  Ver catálogo
-                </Link>
-              </div>
+          <div className="max-w-4xl mx-auto bg-forest-900 text-white rounded-3xl p-7 sm:p-9 shadow-soft flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+            <div className="space-y-1.5 max-w-lg">
+              <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white">
+                ¿Tienes otra consulta?
+              </h3>
+              <p className="text-sm sm:text-base text-sage-200/90 leading-relaxed">
+                Escríbenos directamente por WhatsApp o explora los productos y razas disponibles en el catálogo.
+              </p>
             </div>
-          </Reveal>
+
+            <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto shrink-0">
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-sheen w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-6 py-3 rounded-xl font-bold text-sm shadow-vibrant"
+              >
+                <MessageCircle size={16} aria-hidden="true" />
+                <span>Escríbenos</span>
+              </a>
+              <Link
+                href="/catalogo"
+                className="btn-sheen w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center bg-white/10 hover:bg-white/18 border border-white/25 text-white px-6 py-3 rounded-xl font-semibold text-sm"
+              >
+                Ver catálogo
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 

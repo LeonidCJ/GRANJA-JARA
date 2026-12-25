@@ -1,21 +1,27 @@
 'use client';
 
 import { useState, useId } from 'react';
-import { Send, MessageCircle } from 'lucide-react';
+import { Send } from 'lucide-react';
 import CopyButton from '@/components/contacto/CopyButton';
-import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
+import { getWhatsAppUrl } from '@/data/site';
 import type { Producto } from '@/data/productos';
 
 interface ContactoFormProps {
   productos: Producto[];
 }
 
+const OPCIONES_ENTREGA = [
+  { id: 'establecimiento', label: 'Retiro en Jumbilla', detalle: 'Retiro en el establecimiento (Jumbilla, Amazonas)' },
+  { id: 'etsa', label: 'Envío por ETSA (Amazonas)', detalle: 'Envío por ETSA (Amazonas)' },
+  { id: 'framel', label: 'Envío por Framel (Lima)', detalle: 'Envío por empresa Framel (Lima)' },
+] as const;
+
 export default function ContactoForm({ productos }: ContactoFormProps) {
   const baseId = useId();
   const [form, setForm] = useState({
     nombre: '',
     producto: 'Consulta general',
-    entrega: `${SITE_CONFIG.envios[0].modalidad} (${SITE_CONFIG.envios[0].zona})`,
+    entrega: OPCIONES_ENTREGA[0].detalle as string,
     cantidad: '',
     mensaje: '',
   });
@@ -37,26 +43,22 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
   };
 
   const inputClass =
-    'w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl focus:border-forest-900 focus:bg-white focus-visible:ring-2 focus-visible:ring-yolk-500/60 outline-none transition-[border-color,background-color,box-shadow] text-stone-800 text-sm sm:text-base';
+    'w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl focus:border-forest-900 focus:bg-white focus-visible:ring-2 focus-visible:ring-yolk-500/60 outline-none transition-[border-color,background-color,box-shadow] text-stone-800 text-sm';
 
   return (
     <div className="bg-white p-6 sm:p-8 lg:p-10 rounded-3xl border border-stone-200/90 shadow-soft h-full flex flex-col">
-      <div className="space-y-1.5 mb-6 text-center">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-50 border border-forest-100 text-forest-800 text-xs font-semibold uppercase tracking-widest">
-          <MessageCircle size={12} className="text-[#189e4b]" aria-hidden="true" />
-          <span>Mensaje rápido</span>
-        </span>
+      <div className="space-y-1.5 mb-6 text-left">
         <h2 className="text-2xl sm:text-3xl font-serif font-bold text-forest-900">
           Prepara tu consulta
         </h2>
         <p className="text-stone-600 text-sm">
-          Completa los datos y se abrirá WhatsApp con tu mensaje listo.
+          Completa los datos y se abrirá WhatsApp con tu mensaje redactado.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4 flex-1 flex flex-col">
         <div className="space-y-1.5">
-          <label htmlFor={`${baseId}-nombre`} className="block text-xs font-semibold text-forest-900">
+          <label htmlFor={`${baseId}-nombre`} className="block text-xs font-bold text-forest-900">
             Tu nombre <span className="text-yolk-700" aria-hidden="true">*</span>
           </label>
           <input
@@ -74,7 +76,7 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label htmlFor={`${baseId}-producto`} className="block text-xs font-semibold text-forest-900">
+            <label htmlFor={`${baseId}-producto`} className="block text-xs font-bold text-forest-900">
               Producto o servicio
             </label>
             <select
@@ -94,8 +96,8 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor={`${baseId}-entrega`} className="block text-xs font-semibold text-forest-900">
-              Entrega / envío
+            <label htmlFor={`${baseId}-entrega`} className="block text-xs font-bold text-forest-900">
+              Entrega o envío
             </label>
             <select
               id={`${baseId}-entrega`}
@@ -104,20 +106,17 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
               onChange={(e) => setForm({ ...form, entrega: e.target.value })}
               className={inputClass}
             >
-              {SITE_CONFIG.envios.map((e) => {
-                const label = `${e.modalidad} (${e.zona})`;
-                return (
-                  <option key={e.id} value={label}>
-                    {label}
-                  </option>
-                );
-              })}
+              {OPCIONES_ENTREGA.map((e) => (
+                <option key={e.id} value={e.detalle}>
+                  {e.label}
+                </option>
+              ))}
             </select>
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor={`${baseId}-cantidad`} className="block text-xs font-semibold text-forest-900">
+          <label htmlFor={`${baseId}-cantidad`} className="block text-xs font-bold text-forest-900">
             Raza o cantidad (opcional)
           </label>
           <input
@@ -132,7 +131,7 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor={`${baseId}-mensaje`} className="block text-xs font-semibold text-forest-900">
+          <label htmlFor={`${baseId}-mensaje`} className="block text-xs font-bold text-forest-900">
             Mensaje adicional
           </label>
           <textarea
@@ -146,15 +145,13 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
           />
         </div>
 
-        {/* Vista previa tipo burbuja de WhatsApp con botón copiar */}
+        {/* Vista previa limpia */}
         <div
           aria-live="polite"
-          className="rounded-2xl bg-[#EEF7F0] border border-[#25D366]/25 p-4 text-left space-y-2 mt-auto"
+          className="rounded-2xl bg-forest-50 border border-forest-100 p-4 text-left space-y-2 mt-auto"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#147a3a]">
-              Vista previa de tu mensaje
-            </p>
+            <p className="text-xs font-bold text-forest-800">Vista previa del mensaje</p>
             <CopyButton value={previewTexto} label="Copiar" />
           </div>
           <p className="text-xs sm:text-sm text-stone-700 leading-relaxed break-words">
@@ -164,9 +161,9 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
 
         <button
           type="submit"
-          className="btn-sheen group w-full min-h-[48px] bg-forest-900 hover:bg-forest-800 text-white font-semibold py-3 px-5 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer shadow-soft"
+          className="btn-sheen w-full min-h-[48px] bg-forest-900 hover:bg-forest-800 text-white font-semibold py-3 px-5 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer shadow-soft"
         >
-          <Send size={15} aria-hidden="true" className="text-yolk-500 transition-transform duration-200 group-hover:translate-x-0.5" />
+          <Send size={15} aria-hidden="true" className="text-yolk-500" />
           <span>Enviar consulta por WhatsApp</span>
         </button>
       </form>
