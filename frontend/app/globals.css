@@ -41,18 +41,24 @@
 
   --color-earth-900: #1c1917;
 
-  --shadow-soft: 0 10px 30px -10px rgba(38, 77, 50, 0.12);
-  --shadow-vibrant: 0 12px 24px -6px rgba(255, 178, 0, 0.28);
+  --shadow-soft: 0 10px 28px -12px rgba(38, 77, 50, 0.14);
+  --shadow-vibrant: 0 10px 22px -8px rgba(255, 178, 0, 0.30);
 }
 
 :root {
   --background: #F9F7F2;
   --foreground: #1c1917;
+  /* Curvas de movimiento personalizadas (Emil Kowalski) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
+  scrollbar-color: rgba(38, 77, 50, 0.28) #F9F7F2;
+  scrollbar-width: thin;
 }
 
 body {
@@ -61,6 +67,12 @@ body {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.6;
+  caret-color: #264d32;
+  text-rendering: optimizeLegibility;
+}
+
+a {
+  text-underline-offset: 3px;
 }
 
 ::selection {
@@ -77,8 +89,8 @@ body {
 h1, h2, h3, h4, .font-serif {
   font-family: var(--font-serif);
   font-weight: 600;
-  line-height: 1.18;
-  letter-spacing: -0.015em;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
 }
 
 .rounded-farm {
@@ -100,49 +112,49 @@ h1, h2, h3, h4, .font-serif {
   scrollbar-width: none;
 }
 
-/* Botón interactivo con destello cálido (sheen) */
+/* Botón interactivo con respuesta táctil inmediata (Emil Kowalski: <160ms, scale 0.97) */
 .btn-sheen {
   position: relative;
   overflow: hidden;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms ease,
-    background-color 200ms ease,
-    border-color 200ms ease,
-    color 200ms ease;
+  transition: transform 160ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
 }
 
 .btn-sheen::after {
   content: "";
   position: absolute;
   inset: 0;
-  transform: translateX(-120%) skewX(-20deg);
+  transform: translateX(-125%) skewX(-18deg);
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.32),
+    rgba(255, 255, 255, 0.26),
     transparent
   );
-  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 480ms var(--ease-out);
   pointer-events: none;
 }
 
 .btn-sheen:hover::after {
-  transform: translateX(120%) skewX(-20deg);
+  transform: translateX(125%) skewX(-18deg);
 }
 
 .btn-sheen:hover {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
 }
 
 .btn-sheen:active {
-  transform: translateY(0) scale(0.98);
+  transform: translateY(0) scale(0.97);
 }
 
-/* Keyframes orgánicos */
+/* Keyframes orgánicos con curvas exponenciales */
 @keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
@@ -155,14 +167,14 @@ h1, h2, h3, h4, .font-serif {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-7px);
+    transform: translateY(-6px);
   }
 }
 
 @keyframes tabFadeIn {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.99);
+    transform: translateY(6px) scale(0.99);
   }
   to {
     opacity: 1;
@@ -170,17 +182,46 @@ h1, h2, h3, h4, .font-serif {
   }
 }
 
+@keyframes popoverIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes drawerSlideRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes pulseSoft {
   0% {
     transform: scale(1);
-    opacity: 0.55;
+    opacity: 0.5;
   }
   70% {
-    transform: scale(1.45);
+    transform: scale(1.38);
     opacity: 0;
   }
   100% {
-    transform: scale(1.45);
+    transform: scale(1.38);
     opacity: 0;
   }
 }
@@ -216,7 +257,7 @@ h1, h2, h3, h4, .font-serif {
 }
 
 .animate-slide-up {
-  animation: slideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: slideUp 460ms var(--ease-out) both;
 }
 
 .animate-float-slow {
@@ -224,11 +265,23 @@ h1, h2, h3, h4, .font-serif {
 }
 
 .animate-tab-in {
-  animation: tabFadeIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tabFadeIn 220ms var(--ease-out) both;
+}
+
+.animate-popover {
+  animation: popoverIn 170ms var(--ease-out) both;
+}
+
+.animate-drawer-right {
+  animation: drawerSlideRight 320ms var(--ease-drawer) both;
+}
+
+.animate-backdrop-in {
+  animation: backdropFadeIn 200ms ease-out both;
 }
 
 .animate-pulse-soft {
-  animation: pulseSoft 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: pulseSoft 2.6s var(--ease-out) infinite;
 }
 
 .animate-spin-slow {
@@ -242,7 +295,7 @@ h1, h2, h3, h4, .font-serif {
 
 .animate-splash-bar {
   transform-origin: left center;
-  animation: splashBar 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: splashBar 0.72s var(--ease-out) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -252,6 +305,9 @@ h1, h2, h3, h4, .font-serif {
   .animate-slide-up,
   .animate-float-slow,
   .animate-tab-in,
+  .animate-popover,
+  .animate-drawer-right,
+  .animate-backdrop-in,
   .animate-pulse-soft,
   .animate-spin-slow,
   .animate-hero-progress,

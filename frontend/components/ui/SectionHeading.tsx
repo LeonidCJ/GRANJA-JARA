@@ -1,5 +1,6 @@
 interface SectionHeadingProps {
-  eyebrow: string;
+  /** Conservado opcional por compatibilidad; la jerarquía editorial prioriza el título directo */
+  eyebrow?: string;
   title: string;
   /** Palabra(s) en cursiva con contraste de peso */
   accent?: string;
@@ -14,44 +15,21 @@ export function BurstStrokes({ className = '' }: { className?: string }) {
       aria-hidden="true"
       className={`w-7 h-7 pointer-events-none select-none ${className}`}
     >
-      <path
-        d="M8 22L3 18"
-        stroke="#FFB200"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <path
-        d="M14 14L8 7"
-        stroke="#FFB200"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <path
-        d="M23 10L21 3"
-        stroke="#FFB200"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
+      <path d="M8 22L3 18" stroke="#FFB200" strokeWidth="3" strokeLinecap="round" />
+      <path d="M14 14L8 7" stroke="#FFB200" strokeWidth="3" strokeLinecap="round" />
+      <path d="M23 10L21 3" stroke="#FFB200" strokeWidth="3" strokeLinecap="round" />
     </svg>
   );
 }
 
 export default function SectionHeading({
-  eyebrow,
   title,
   accent,
   subtitle,
 }: SectionHeadingProps) {
   return (
-    <div className="relative text-center max-w-3xl mx-auto space-y-2.5 py-2">
-      <div className="inline-flex items-center justify-center gap-3">
-        <span aria-hidden="true" className="w-8 h-px bg-yolk-500/80 rounded-full" />
-        <p className="text-xs sm:text-sm font-semibold uppercase tracking-widest text-yolk-700">
-          {eyebrow}
-        </p>
-        <span aria-hidden="true" className="w-8 h-px bg-yolk-500/80 rounded-full" />
-      </div>
-      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-forest-900">
+    <div className="relative text-center max-w-3xl mx-auto space-y-2.5 pt-2 pb-1">
+      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-forest-900 text-balance">
         {title}
         {accent && (
           <>
@@ -61,7 +39,7 @@ export default function SectionHeading({
         )}
       </h2>
       {subtitle && (
-        <p className="text-sm sm:text-base text-stone-600 pt-0.5 text-balance">
+        <p className="text-sm sm:text-base text-stone-600 max-w-xl mx-auto leading-relaxed text-balance">
           {subtitle}
         </p>
       )}

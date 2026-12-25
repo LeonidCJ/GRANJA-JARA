@@ -75,37 +75,36 @@ export default function HeroCarrusel() {
           />
         ))}
         {/* Velo verde bosque profundo para mantener legibilidad e identidad */}
-        <div className="absolute inset-0 bg-gradient-to-b from-forest-900/85 via-forest-900/72 to-forest-900/92" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30rem] h-[30rem] rounded-full bg-yolk-500/12 blur-3xl" />
+        <div className="absolute inset-0 bg-gradient-to-b from-forest-900/86 via-forest-900/72 to-forest-900/94" />
       </div>
 
       {/* Contenido centrado */}
       <div className="max-w-4xl mx-auto space-y-6 lg:space-y-7 relative z-10 animate-slide-up">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-forest-900/60 backdrop-blur-xs border border-yolk-500/35 text-yolk-500 text-xs sm:text-sm font-semibold uppercase tracking-widest">
+        <p className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-forest-900/65 border border-yolk-500/35 text-yolk-500 text-xs font-semibold tracking-wide">
           <Sprout size={14} aria-hidden="true" />
-          <span>Crianza avícola familiar · Jumbilla, Amazonas</span>
-        </div>
+          <span>Granja familiar · Jumbilla, Bongará, Amazonas</span>
+        </p>
 
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-serif text-white leading-[1.1] drop-shadow-xs">
+        <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-serif text-white leading-[1.08] tracking-[-0.025em] text-balance">
           Aves ornamentales, huevos y servicio de{' '}
           <span className="text-yolk-500 italic">incubación</span>.
         </h1>
 
-        <p className="text-base sm:text-lg lg:text-xl text-sage-100 max-w-2xl mx-auto leading-relaxed text-balance">
-          Criamos Brahma en 5 líneas y otras razas selectas. Venta de huevos y pollos con atención directa y envíos a Amazonas y Lima.
+        <p className="text-base sm:text-lg lg:text-xl text-sage-100/95 max-w-2xl mx-auto leading-relaxed text-balance">
+          Criamos Brahma en 5 líneas y otras razas ornamentales. Haz tu pedido en línea con Yape o transferencia y envíos a Amazonas y Lima.
         </p>
 
         <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
           <Link
             href="/catalogo"
-            className="btn-sheen group min-h-[48px] inline-flex items-center justify-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-8 py-3.5 rounded-xl font-semibold text-sm sm:text-base shadow-vibrant"
+            className="btn-sheen group min-h-[48px] inline-flex items-center justify-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-8 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-vibrant"
           >
-            <span>Ver productos y servicios</span>
-            <ArrowRight size={16} aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1" />
+            <span>Explorar y pedir</span>
+            <ArrowRight size={16} aria-hidden="true" className="transition-transform duration-150 group-hover:translate-x-1" />
           </Link>
           <Link
             href="/nosotros"
-            className="btn-sheen min-h-[48px] inline-flex items-center justify-center gap-2 bg-forest-900/45 backdrop-blur-xs border border-white/30 hover:border-yolk-500 hover:bg-forest-900/70 text-white px-8 py-3.5 rounded-xl font-medium text-sm sm:text-base"
+            className="btn-sheen min-h-[48px] inline-flex items-center justify-center gap-2 bg-forest-900/50 border border-white/30 hover:border-yolk-500 hover:bg-forest-900/75 text-white px-8 py-3.5 rounded-xl font-medium text-sm sm:text-base"
           >
             <span>Cómo trabajamos</span>
           </Link>

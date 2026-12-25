@@ -303,7 +303,7 @@ export default function AdminPedidosView({
               setFilter(tab.id);
               setMobileDetailOpen(false);
             }}
-            className={`min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer truncate ${
+            className={`min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer truncate ${
               filter === tab.id
                 ? 'bg-forest-900 text-white shadow-2xs'
                 : 'text-stone-600 hover:bg-cream-100'
@@ -410,7 +410,7 @@ export default function AdminPedidosView({
                 return (
                   <div
                     key={order.id}
-                    className={`bg-white rounded-[24px] border p-4 space-y-3 shadow-2xs transition-all ${
+                    className={`bg-white rounded-[24px] border p-4 space-y-3 shadow-2xs transition-[border-color,box-shadow] duration-150 ${
                       active
                         ? 'border-forest-900 ring-2 ring-forest-900/10'
                         : 'border-stone-200/90 hover:border-forest-300'

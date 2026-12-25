@@ -213,7 +213,7 @@ export default function AdminPagosView({
                     setShowObserveForm(false);
                     setObserveReason('');
                   }}
-                  className={`min-w-[220px] lg:min-w-0 lg:w-full rounded-[22px] border p-3.5 text-left transition-all cursor-pointer shrink-0 ${
+                  className={`min-w-[220px] lg:min-w-0 lg:w-full rounded-[22px] border p-3.5 text-left transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] cursor-pointer shrink-0 ${
                     active
                       ? 'bg-forest-900 text-white border-forest-900 shadow-soft'
                       : 'bg-white text-forest-900 border-stone-200/90 hover:border-forest-300'

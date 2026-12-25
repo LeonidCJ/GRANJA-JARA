@@ -82,7 +82,7 @@ export default function AdminInicioView({
         <button
           type="button"
           onClick={() => onNavigateTab('pedidos')}
-          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-forest-400 shadow-2xs p-4 text-left space-y-2.5 transition-all cursor-pointer"
+          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-forest-400 shadow-2xs p-4 text-left space-y-2.5 transition-[transform,border-color,box-shadow] duration-150 active:scale-[0.98] cursor-pointer"
         >
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-forest-50 text-forest-900 flex items-center justify-center shrink-0">
@@ -106,7 +106,7 @@ export default function AdminInicioView({
         <button
           type="button"
           onClick={() => onNavigateTab('pagos')}
-          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-yolk-500 shadow-2xs p-4 text-left space-y-2.5 transition-all cursor-pointer"
+          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-yolk-500 shadow-2xs p-4 text-left space-y-2.5 transition-[transform,border-color,box-shadow] duration-150 active:scale-[0.98] cursor-pointer"
         >
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
@@ -154,7 +154,7 @@ export default function AdminInicioView({
         <button
           type="button"
           onClick={() => onNavigateTab('catalogo')}
-          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-amber-400 shadow-2xs p-4 text-left space-y-2.5 transition-all cursor-pointer"
+          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-amber-400 shadow-2xs p-4 text-left space-y-2.5 transition-[transform,border-color,box-shadow] duration-150 active:scale-[0.98] cursor-pointer"
         >
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-yolk-500/20 text-yolk-700 flex items-center justify-center shrink-0">

@@ -265,7 +265,7 @@ export default function CuentaPortal() {
                   setAuthError(null);
                   setAuthInfo(null);
                 }}
-                className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`py-2 rounded-xl text-xs font-bold transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer ${
                   authMode === 'login'
                     ? 'bg-forest-900 text-white shadow-2xs'
                     : 'text-stone-600 hover:text-forest-900'
@@ -280,7 +280,7 @@ export default function CuentaPortal() {
                   setAuthError(null);
                   setAuthInfo(null);
                 }}
-                className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`py-2 rounded-xl text-xs font-bold transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer ${
                   authMode === 'register'
                     ? 'bg-forest-900 text-white shadow-2xs'
                     : 'text-stone-600 hover:text-forest-900'

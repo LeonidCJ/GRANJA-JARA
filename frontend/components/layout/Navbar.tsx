@@ -156,7 +156,7 @@ export default function Navbar() {
                   onClick={() => setNotifOpen((prev) => !prev)}
                   aria-label={`Notificaciones (${unreadCount} sin leer)`}
                   aria-expanded={notifOpen}
-                  className="relative min-h-[40px] min-w-[40px] rounded-lg bg-white/10 hover:bg-white/18 border border-white/15 text-white flex items-center justify-center transition-colors cursor-pointer"
+                  className="relative min-h-[40px] min-w-[40px] rounded-lg bg-white/10 hover:bg-white/18 border border-white/15 text-white flex items-center justify-center transition-[transform,background-color] duration-150 active:scale-95 cursor-pointer"
                 >
                   <Bell size={17} aria-hidden="true" />
                   {unreadCount > 0 && (
@@ -170,7 +170,7 @@ export default function Navbar() {
                   <div
                     role="dialog"
                     aria-label="Notificaciones recientes"
-                    className="absolute right-0 mt-2 w-80 max-w-[88vw] bg-white text-forest-900 rounded-2xl border border-stone-200 shadow-2xl overflow-hidden z-50 animate-tab-in"
+                    className="absolute right-0 mt-2 w-80 max-w-[88vw] bg-white text-forest-900 rounded-2xl border border-stone-200 shadow-2xl overflow-hidden z-50 origin-top-right animate-popover"
                   >
                     <div className="px-4 py-3 bg-cream-100 border-b border-stone-200 flex items-center justify-between gap-2">
                       <span className="text-xs font-bold uppercase tracking-wider text-forest-900">
@@ -253,7 +253,7 @@ export default function Navbar() {
                 setNotifOpen(false);
               }}
               aria-current={isActive('/cuenta') ? 'page' : undefined}
-              className={`min-h-[40px] px-2.5 sm:px-3.5 py-2 rounded-lg border inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold transition-colors ${
+              className={`min-h-[40px] px-2.5 sm:px-3.5 py-2 rounded-lg border inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold transition-[transform,background-color,border-color,color] duration-150 active:scale-95 ${
                 isActive('/cuenta')
                   ? 'bg-yolk-500 text-forest-900 border-yolk-500'
                   : 'bg-white/10 hover:bg-white/18 border-white/15 text-white'

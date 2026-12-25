@@ -29,19 +29,25 @@ export default function Reveal({ children, delay = 0, className = '' }: RevealPr
           observer.unobserve(el);
         }
       },
-      { threshold: 0.02, rootMargin: '0px 0px 80px 0px' }
+      { threshold: 0.02, rootMargin: '0px 0px 90px 0px' }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
+  // Limita el stagger para mantener una sensación ágil al desplazarse
+  const clampedDelay = Math.min(delay, 180);
+
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-[opacity,transform] duration-700 ease-out ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'
+      style={{
+        transitionDelay: `${clampedDelay}ms`,
+        transitionTimingFunction: 'var(--ease-out)',
+      }}
+      className={`transition-[opacity,transform] duration-[460ms] ${
+        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
       } ${className}`}
     >
       {children}

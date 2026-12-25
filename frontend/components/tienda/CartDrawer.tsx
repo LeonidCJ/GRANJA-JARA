@@ -240,10 +240,10 @@ export default function CartDrawer() {
       <div
         aria-hidden="true"
         onClick={closeCart}
-        className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-black/50 backdrop-blur-[2px] animate-backdrop-in"
       />
 
-      <div className="relative z-10 w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-tab-in">
+      <div className="relative z-10 w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-drawer-right">
         {/* Cabecera verde bosque */}
         <div className="bg-forest-900 text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5">

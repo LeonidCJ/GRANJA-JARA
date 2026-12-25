@@ -264,7 +264,7 @@ export default function AdminApp() {
                 key={item.id}
                 type="button"
                 onClick={() => openTab(item.id)}
-                className={`w-full min-h-[46px] px-4 py-2.5 rounded-2xl flex items-center justify-between gap-3 text-sm font-semibold transition-all cursor-pointer ${
+                className={`w-full min-h-[46px] px-4 py-2.5 rounded-2xl flex items-center justify-between gap-3 text-sm font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.98] cursor-pointer ${
                   active
                     ? 'bg-yolk-500 text-forest-900 shadow-xs'
                     : 'text-sage-100 hover:bg-white/10 hover:text-white'
@@ -555,7 +555,7 @@ export default function AdminApp() {
                 key={item.id}
                 type="button"
                 onClick={() => openTab(item.id)}
-                className={`relative min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] transition-colors cursor-pointer ${
+                className={`relative min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] transition-[transform,color] duration-150 active:scale-95 cursor-pointer ${
                   active
                     ? 'text-forest-900 font-bold'
                     : 'text-stone-400 font-medium hover:text-stone-600'

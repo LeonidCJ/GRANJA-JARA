@@ -56,7 +56,7 @@ export default function ProductCard({ product, priority = false }: ProductCardPr
   };
 
   return (
-    <article className="group bg-white rounded-2xl overflow-hidden border border-stone-200/90 hover:border-forest-300 hover:shadow-soft hover:-translate-y-1.5 transition-[transform,box-shadow,border-color] duration-300 flex flex-col h-full text-center">
+    <article className="group bg-white rounded-2xl overflow-hidden border border-stone-200/90 hover:border-forest-300 hover:shadow-soft hover:-translate-y-0.5 transition-[transform,box-shadow,border-color] duration-200 flex flex-col h-full text-center">
       {/* Cabecera visual 4:3 para evitar recortes */}
       <div className="aspect-[4/3] w-full bg-cream-100 flex items-center justify-center relative overflow-hidden shrink-0">
         <span
@@ -72,10 +72,10 @@ export default function ProductCard({ product, priority = false }: ProductCardPr
             alt={`${product.nombre} (imagen referencial)`}
             loading={priority ? 'eager' : 'lazy'}
             decoding="async"
-            className={`w-full h-full object-cover ${product.objectPosition ?? 'object-center'} group-hover:scale-105 transition-transform duration-500`}
+            className={`w-full h-full object-cover ${product.objectPosition ?? 'object-center'} group-hover:scale-[1.03] transition-transform duration-300 ease-out`}
           />
         ) : (
-          <div className="transform group-hover:scale-110 group-hover:-translate-y-1 transition-transform duration-500 ease-out">
+          <div className="transform group-hover:scale-105 transition-transform duration-300 ease-out">
             <ProductIllustration type={product.icono} />
           </div>
         )}
@@ -102,26 +102,16 @@ export default function ProductCard({ product, priority = false }: ProductCardPr
         {/* Precio / consulta y acciones */}
         <div className="mt-auto w-full pt-4 border-t border-stone-100 space-y-3">
           {hasPrice ? (
-            <div className="space-y-0.5">
-              <span className="block text-[11px] uppercase tracking-wider text-stone-500">
-                Precio
+            <p className="text-2xl font-serif text-forest-900 font-bold tabular-nums">
+              S/ {product.precioReferencial!.toFixed(2)}
+              <span className="text-xs font-sans text-stone-500 font-normal ml-1">
+                / {product.unidadMedida}
               </span>
-              <p className="text-2xl font-serif text-forest-900 font-bold tabular-nums">
-                S/ {product.precioReferencial!.toFixed(2)}
-                <span className="text-xs font-sans text-stone-500 font-normal ml-1">
-                  /{product.unidadMedida}
-                </span>
-              </p>
-            </div>
+            </p>
           ) : (
-            <div className="space-y-0.5">
-              <span className="block text-[11px] uppercase tracking-wider text-stone-500">
-                Precio
-              </span>
-              <p className="text-base font-serif text-forest-900 font-semibold">
-                Consultar según raza o cantidad
-              </p>
-            </div>
+            <p className="text-sm font-serif text-forest-900 font-semibold">
+              Consultar según raza o cantidad
+            </p>
           )}
 
           {isOutOfStock ? (
@@ -165,7 +155,7 @@ export default function ProductCard({ product, priority = false }: ProductCardPr
                 rel="noopener noreferrer"
                 aria-label={`Consultar ${product.nombre} por WhatsApp`}
                 title="Consultar por WhatsApp"
-                className="w-11 h-11 rounded-xl bg-cream-100 hover:bg-[#25D366]/15 border border-stone-200 hover:border-[#25D366]/50 text-forest-900 hover:text-[#189e4b] flex items-center justify-center shrink-0 transition-colors"
+                className="w-11 h-11 rounded-xl bg-cream-100 hover:bg-[#25D366]/15 border border-stone-200 hover:border-[#25D366]/50 text-forest-900 hover:text-[#189e4b] flex items-center justify-center shrink-0 transition-[transform,background-color,border-color,color] duration-150 active:scale-95"
               >
                 <MessageCircle size={18} aria-hidden="true" />
               </a>
