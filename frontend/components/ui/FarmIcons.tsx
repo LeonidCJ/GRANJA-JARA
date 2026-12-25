@@ -1,5 +1,5 @@
 import React from 'react';
-import { Egg, Bird, Sparkles, Sprout, Thermometer } from 'lucide-react';
+import { Egg, Bird, Feather, Sprout, Thermometer } from 'lucide-react';
 
 export type ProductIconType = 'huevo-fertil' | 'huevo-consumo' | 'pollito' | 'gallina' | 'incubadora';
 
@@ -17,7 +17,7 @@ export function ProductIllustration({ type, size = 'md' }: ProductIllustrationPr
         <div className="relative">
           <Egg size={iconSize} strokeWidth={1.5} className="text-forest-900" />
           <span className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-yolk-500 text-forest-900 flex items-center justify-center shadow-sm">
-            <Sparkles size={14} strokeWidth={2.2} />
+            <Feather size={14} strokeWidth={2.2} />
           </span>
         </div>
       </div>
@@ -157,7 +157,6 @@ export function BrahmaBirdEmblem({ dark = true }: { dark?: boolean }) {
 export function FarmHouseEmblem() {
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center p-8 sm:p-10 text-center bg-forest-900">
-      <div className="absolute w-56 h-56 sm:w-72 sm:h-72 rounded-full bg-yolk-500/10 blur-2xl"></div>
       <svg
         viewBox="0 0 180 180"
         className="w-40 h-40 sm:w-48 sm:h-48 relative z-10 animate-float-slow"

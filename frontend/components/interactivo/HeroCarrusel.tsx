@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Sprout, Pause, Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import WaveDivider from '@/components/ui/WaveDivider';
 
 const SLIDES = [
@@ -79,34 +79,28 @@ export default function HeroCarrusel() {
       </div>
 
       {/* Contenido centrado */}
-      <div className="max-w-4xl mx-auto space-y-6 lg:space-y-7 relative z-10 animate-slide-up">
-        <p className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-forest-900/65 border border-yolk-500/35 text-yolk-500 text-xs font-semibold tracking-wide">
-          <Sprout size={14} aria-hidden="true" />
-          <span>Granja familiar · Jumbilla, Bongará, Amazonas</span>
-        </p>
-
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-serif text-white leading-[1.08] tracking-[-0.025em] text-balance">
+      <div className="max-w-4xl mx-auto space-y-6 lg:space-y-7 relative z-10">
+        <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-serif font-bold text-white leading-[1.08] tracking-[-0.025em] text-balance">
           Aves ornamentales, huevos y servicio de{' '}
-          <span className="text-yolk-500 italic">incubación</span>.
+          <span className="text-yolk-500">incubación</span>.
         </h1>
 
         <p className="text-base sm:text-lg lg:text-xl text-sage-100/95 max-w-2xl mx-auto leading-relaxed text-balance">
-          Criamos Brahma en 5 líneas y otras razas ornamentales. Haz tu pedido en línea con Yape o transferencia y envíos a Amazonas y Lima.
+          Granja avícola familiar en Jumbilla, Bongará, Amazonas. Criamos Brahma en 5 líneas y otras razas ornamentales, con pedidos en línea y envíos a Amazonas y Lima.
         </p>
 
         <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
           <Link
             href="/catalogo"
-            className="btn-sheen group min-h-[48px] inline-flex items-center justify-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-8 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-vibrant"
+            className="btn-sheen min-h-[48px] inline-flex items-center justify-center bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-8 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-vibrant"
           >
-            <span>Explorar y pedir</span>
-            <ArrowRight size={16} aria-hidden="true" className="transition-transform duration-150 group-hover:translate-x-1" />
+            Explorar y pedir
           </Link>
           <Link
             href="/nosotros"
-            className="btn-sheen min-h-[48px] inline-flex items-center justify-center gap-2 bg-forest-900/50 border border-white/30 hover:border-yolk-500 hover:bg-forest-900/75 text-white px-8 py-3.5 rounded-xl font-medium text-sm sm:text-base"
+            className="btn-sheen min-h-[48px] inline-flex items-center justify-center bg-forest-900/50 border border-white/30 hover:border-yolk-500 hover:bg-forest-900/75 text-white px-8 py-3.5 rounded-xl font-medium text-sm sm:text-base"
           >
-            <span>Cómo trabajamos</span>
+            Cómo trabajamos
           </Link>
         </div>
 

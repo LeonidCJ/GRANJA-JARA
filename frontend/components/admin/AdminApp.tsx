@@ -241,9 +241,8 @@ export default function AdminApp() {
           <BrandLogo size={46} priority alt="" />
           <div className="min-w-0">
             <p className="font-serif text-xl font-bold leading-tight truncate">Granja Jara</p>
-            <p className="text-[11px] font-semibold text-yolk-500 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#25D366]" />
-              <span>Panel Administrativo</span>
+            <p className="text-[11px] font-semibold text-yolk-500">
+              Panel Administrativo
             </p>
           </div>
         </div>

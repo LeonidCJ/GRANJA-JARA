@@ -9,7 +9,6 @@ import {
   Minus,
   Plus,
   Trash2,
-  ArrowRight,
   ArrowLeft,
   Upload,
   MessageCircle,
@@ -311,10 +310,9 @@ export default function CartDrawer() {
                   <Link
                     href="/catalogo"
                     onClick={closeCart}
-                    className="btn-sheen mt-2 inline-flex items-center justify-center gap-2 bg-forest-900 text-white px-5 py-2.5 rounded-xl text-sm font-semibold"
+                    className="btn-sheen mt-2 inline-flex items-center justify-center bg-forest-900 text-white px-5 py-2.5 rounded-xl text-sm font-semibold"
                   >
-                    <span>Explorar catálogo</span>
-                    <ArrowRight size={15} />
+                    Explorar catálogo
                   </Link>
                 </div>
               ) : (
@@ -403,7 +401,6 @@ export default function CartDrawer() {
                     <PackageSearch size={15} className="text-yolk-700" />
                     <span>Ver mi historial de pedidos y mensajes</span>
                   </span>
-                  <ArrowRight size={14} className="text-yolk-700" />
                 </Link>
               )}
             </>
@@ -840,10 +837,9 @@ export default function CartDrawer() {
                     setPaymentMethod(hasQuotedItems ? 'POR_DEFINIR' : 'YAPE');
                     setStep('checkout');
                   }}
-                  className="btn-sheen w-full min-h-[48px] bg-forest-900 hover:bg-forest-800 text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-soft"
+                  className="btn-sheen w-full min-h-[48px] bg-forest-900 hover:bg-forest-800 text-white rounded-xl font-semibold text-sm flex items-center justify-center cursor-pointer shadow-soft"
                 >
-                  <span>{session ? 'Continuar al pedido' : 'Iniciar sesión y pedir'}</span>
-                  <ArrowRight size={16} />
+                  {session ? 'Continuar al pedido' : 'Iniciar sesión y pedir'}
                 </button>
                 <a
                   href={whatsappFallbackUrl}
@@ -860,16 +856,13 @@ export default function CartDrawer() {
                 type="submit"
                 form={`${baseId}-checkout`}
                 disabled={submitting}
-                className="btn-sheen w-full min-h-[48px] bg-yolk-500 hover:bg-yolk-600 disabled:opacity-60 text-forest-900 rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-vibrant"
+                className="btn-sheen w-full min-h-[48px] bg-yolk-500 hover:bg-yolk-600 disabled:opacity-60 text-forest-900 rounded-xl font-bold text-sm flex items-center justify-center cursor-pointer shadow-vibrant"
               >
-                <span>
-                  {submitting
-                    ? 'Registrando pedido...'
-                    : voucherFile && paymentMethod !== 'POR_DEFINIR'
-                    ? 'Enviar pedido y comprobante'
-                    : 'Confirmar pedido'}
-                </span>
-                {!submitting && <ArrowRight size={16} />}
+                {submitting
+                  ? 'Registrando pedido...'
+                  : voucherFile && paymentMethod !== 'POR_DEFINIR'
+                  ? 'Enviar pedido y comprobante'
+                  : 'Confirmar pedido'}
               </button>
             ) : null}
           </div>

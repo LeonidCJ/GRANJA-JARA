@@ -1,8 +1,8 @@
 interface SectionHeadingProps {
-  /** Conservado opcional por compatibilidad; la jerarquía editorial prioriza el título directo */
+  /** Conservado opcional por compatibilidad */
   eyebrow?: string;
   title: string;
-  /** Palabra(s) en cursiva con contraste de peso */
+  /** Segunda parte del título (sin cursiva forzada) */
   accent?: string;
   subtitle?: string;
 }
@@ -31,12 +31,7 @@ export default function SectionHeading({
     <div className="relative text-center max-w-3xl mx-auto space-y-2.5 pt-2 pb-1">
       <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-forest-900 text-balance">
         {title}
-        {accent && (
-          <>
-            {' '}
-            <span className="font-medium italic text-forest-700">{accent}</span>
-          </>
-        )}
+        {accent ? ` ${accent}` : ''}
       </h2>
       {subtitle && (
         <p className="text-sm sm:text-base text-stone-600 max-w-xl mx-auto leading-relaxed text-balance">

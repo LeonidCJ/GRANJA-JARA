@@ -19,7 +19,7 @@ const AREAS = [
     num: '01',
     tab: 'Área de gallinas',
     resumenCorto: 'Crianza y postura',
-    etiqueta: '01 · Crianza y postura',
+    etiqueta: 'Crianza y postura',
     titulo: 'Espacio dedicado a las gallinas',
     descripcion:
       'Aquí viven nuestras aves de distintas razas en un ambiente propio, con comederos, cama seca y manejo familiar diario.',
@@ -41,7 +41,7 @@ const AREAS = [
     num: '02',
     tab: 'Incubadora',
     resumenCorto: 'Ambiente aparte',
-    etiqueta: '02 · Ambiente aparte',
+    etiqueta: 'Ambiente aparte',
     titulo: 'Incubación y nacimientos',
     descripcion:
       'Contamos con un ambiente separado exclusivamente para la incubadora, donde acompañamos el nacimiento de nuestros pollos y también brindamos el servicio de incubación.',
@@ -63,7 +63,7 @@ const AREAS = [
     num: '03',
     tab: 'Alimento y cuidado',
     resumenCorto: 'Manejo diario',
-    etiqueta: '03 · Manejo diario',
+    etiqueta: 'Manejo diario',
     titulo: 'Comida especial y vacunas',
     descripcion:
       'Alimentamos a nuestras aves con comida especial formulada para su etapa de desarrollo y postura, y aplicamos sus vacunas correspondientes.',
@@ -153,7 +153,7 @@ export default function RecorridoGranja() {
                     active ? 'text-yolk-500' : 'text-yolk-700'
                   }`}
                 >
-                  {area.num} · {area.resumenCorto}
+                  {area.resumenCorto}
                 </span>
                 <span className="block font-serif text-base sm:text-lg font-bold leading-snug">
                   {area.tab}

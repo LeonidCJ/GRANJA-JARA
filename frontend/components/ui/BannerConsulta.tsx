@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { MessageCircle, Truck, MapPin, Thermometer, ArrowRight, Sprout } from 'lucide-react';
+import { MessageCircle, Truck, MapPin, Thermometer, Sprout } from 'lucide-react';
 import WaveDivider from '@/components/ui/WaveDivider';
 import { getWhatsAppUrl } from '@/data/site';
 
@@ -29,12 +29,6 @@ export default function BannerConsulta({
       <WaveDivider fillClass="fill-cream-200" className="-mb-px" />
 
       <div className="relative bg-cream-200 overflow-hidden px-4 py-16 sm:px-6 sm:py-22 lg:px-8 lg:py-24">
-        {/* Halo suave dorado de fondo */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[42rem] h-[24rem] rounded-full bg-yolk-500/12 blur-3xl"
-        />
-
         <div className="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 items-center gap-8 xl:gap-10">
           {/* Tarjetas editoriales izquierdas (solo escritorio, sin repetir fotos) */}
           <div className="hidden lg:flex lg:col-span-3 flex-col gap-4">
@@ -61,10 +55,6 @@ export default function BannerConsulta({
           {/* Contenido principal centrado */}
           <div className="lg:col-span-6 text-center space-y-6">
             <div className="space-y-3">
-              <p className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-forest-900/15 text-forest-900 text-xs font-semibold uppercase tracking-widest shadow-2xs">
-                <Sprout size={13} className="text-yolk-700" aria-hidden="true" />
-                <span>Atención directa · Granja Jara</span>
-              </p>
               <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-forest-900 leading-tight text-balance">
                 {titulo}
               </h2>
@@ -77,15 +67,15 @@ export default function BannerConsulta({
             <div className="flex lg:hidden flex-wrap justify-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-stone-200 text-xs font-medium text-forest-900">
                 <MapPin size={13} className="text-yolk-600" />
-                <span>Amazonas · ETSA</span>
+                <span>Amazonas por ETSA</span>
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-stone-200 text-xs font-medium text-forest-900">
                 <Truck size={13} className="text-yolk-600" />
-                <span>Lima · Framel</span>
+                <span>Lima por Framel</span>
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-stone-200 text-xs font-medium text-forest-900">
                 <Thermometer size={13} className="text-yolk-600" />
-                <span>Incubación</span>
+                <span>Servicio de incubación</span>
               </span>
             </div>
 
@@ -95,11 +85,10 @@ export default function BannerConsulta({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-sheen group min-h-[50px] inline-flex items-center justify-center gap-2 bg-forest-900 hover:bg-forest-800 text-white px-8 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-soft"
+                className="btn-sheen min-h-[50px] inline-flex items-center justify-center gap-2 bg-forest-900 hover:bg-forest-800 text-white px-8 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-soft"
               >
                 <MessageCircle size={18} className="text-yolk-500" />
                 <span>Consultar por WhatsApp</span>
-                <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
               </a>
               <Link
                 href={botonSecundarioHref}

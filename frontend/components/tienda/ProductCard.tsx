@@ -85,7 +85,7 @@ export default function ProductCard({ product, priority = false }: ProductCardPr
       <div className="p-5 sm:p-6 flex flex-col items-center flex-1 gap-4">
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-stone-500">
-            {product.categoriaEtiqueta} · {product.subtitulo}
+            {product.categoriaEtiqueta}, {product.subtitulo}
           </p>
           <h3 className="text-xl font-serif text-forest-900 leading-snug">
             {product.nombre}

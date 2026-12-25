@@ -32,12 +32,7 @@ export default function CatalogoPage() {
       {/* Banner de cierre continuo a pantalla completa */}
       <BannerConsulta
         topBgClass="bg-cream-100"
-        titulo={
-          <>
-            ¿Buscas una raza específica o servicio de{' '}
-            <span className="text-forest-700 font-medium italic">incubación</span>?
-          </>
-        }
+        titulo="¿Buscas una raza específica o servicio de incubación?"
         subtitulo="Escríbenos y te enviamos disponibilidad actualizada, fotos reales de nuestros ejemplares y precios según raza y cantidad."
         mensajeWhatsApp="Hola Granja Jara, quisiera consultar precios y disponibilidad de razas o del servicio de incubación."
       />

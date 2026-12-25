@@ -72,16 +72,12 @@ export default function AdminLogin({
         <div className="w-full max-w-md mx-auto sm:bg-white sm:rounded-3xl sm:border sm:border-stone-200/90 sm:shadow-soft sm:p-8 space-y-6">
           {/* Emblema de marca centrado */}
           <div className="text-center space-y-2">
-            <div className="relative inline-flex items-center justify-center">
-              <span
-                aria-hidden="true"
-                className="absolute -inset-2 rounded-full bg-forest-500/15 blur-md"
-              />
+            <div className="inline-flex items-center justify-center">
               <BrandLogo
                 size={96}
                 priority
                 alt="Logo Granja Jara"
-                className="relative drop-shadow-sm"
+                className="drop-shadow-sm"
               />
             </div>
             <div>
@@ -272,7 +268,7 @@ export default function AdminLogin({
             Tu negocio, en tus manos
           </p>
           <p className="text-[11px] text-yolk-500/90 mt-0.5">
-            Granja Jara · Jumbilla, Amazonas
+            Granja Jara, Jumbilla, Amazonas
           </p>
         </div>
       </footer>

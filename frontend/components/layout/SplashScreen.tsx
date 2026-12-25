@@ -57,17 +57,8 @@ export default function SplashScreen() {
         phase === 'fading' ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute w-80 h-80 rounded-full bg-yolk-500/12 blur-3xl"
-      />
-
       <div className="relative z-10 flex flex-col items-center gap-5">
         <div className="relative flex items-center justify-center">
-          <span
-            aria-hidden="true"
-            className="absolute -inset-2 rounded-full bg-yolk-500/30 blur-md animate-pulse-soft"
-          />
           <BrandLogo size={88} priority alt="" className="relative drop-shadow-lg" />
         </div>
 
@@ -75,8 +66,8 @@ export default function SplashScreen() {
           <p className="font-serif text-3xl sm:text-4xl font-bold text-white tracking-tight">
             {SITE_CONFIG.nombre}
           </p>
-          <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-yolk-500">
-            Jumbilla · Amazonas
+          <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-yolk-500">
+            Jumbilla, Amazonas
           </p>
         </div>
 

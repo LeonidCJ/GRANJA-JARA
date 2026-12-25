@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Minus, Plus, MessageCircle, ClipboardList, Truck, ShoppingBag, Check } from 'lucide-react';
+import { Minus, Plus, MessageCircle, Truck, ShoppingBag, Check } from 'lucide-react';
 import { LINEAS_BRAHMA, PRODUCTOS, TODAS_LAS_RAZAS_CONSULTA } from '@/data/productos';
 import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 import { useCart } from '@/lib/cart-context';
@@ -96,12 +96,8 @@ export default function CotizadorRapido() {
       {/* Columna izquierda: selección de producto y raza */}
       <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 space-y-6 text-center flex flex-col justify-center">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-forest-50 border border-forest-100 text-forest-800 text-xs font-semibold">
-            <ClipboardList size={14} />
-            <span>Armador rápido</span>
-          </div>
           <h2 className="text-2xl sm:text-3xl font-serif font-bold text-forest-900">
-            Arma tu <span className="font-medium italic text-forest-700">pedido</span>
+            Arma tu pedido
           </h2>
           <p className="text-sm text-stone-600 max-w-md mx-auto">
             Elige qué necesitas y agrégalo directo al carrito o envíanos tu consulta por WhatsApp.
@@ -268,7 +264,7 @@ export default function CotizadorRapido() {
                       : 'bg-white/8 text-sage-100 border-white/15 hover:bg-white/15'
                   }`}
                 >
-                  {item.modalidad} · <span className="opacity-85">{item.zona}</span>
+                  {item.modalidad} ({item.zona})
                 </button>
               );
             })}
@@ -280,7 +276,7 @@ export default function CotizadorRapido() {
           <p aria-live="polite" className="text-xs sm:text-sm text-sage-100/90 leading-relaxed">
             <strong className="text-white">{cantidad} {unidadTexto}</strong> de{' '}
             <strong className="text-white">{opcion.label}</strong>
-            {detalleRaza ? ` · ${detalleRaza}` : ''}
+            {detalleRaza ? `, ${detalleRaza}` : ''}
           </p>
 
           <div className="space-y-2.5">

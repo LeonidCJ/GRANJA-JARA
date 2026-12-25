@@ -1,8 +1,8 @@
 import WaveDivider from '@/components/ui/WaveDivider';
 
 interface PageHeaderProps {
-  eyebrow: string;
-  icon: React.ReactNode;
+  eyebrow?: string;
+  icon?: React.ReactNode;
   title: string;
   description: string;
   /** Clase fill del WaveDivider inferior para conectar con la siguiente sección */
@@ -13,8 +13,6 @@ interface PageHeaderProps {
 }
 
 export default function PageHeader({
-  eyebrow,
-  icon,
   title,
   description,
   waveFillClass = 'fill-cream-100',
@@ -27,23 +25,13 @@ export default function PageHeader({
 
   return (
     <section
-      className={`relative bg-gradient-to-b from-forest-900 via-forest-900 to-[#1f3f29] pt-28 sm:pt-32 lg:pt-36 ${bottomPadding} px-4 sm:px-6 lg:px-8 text-center overflow-hidden`}
+      className={`relative bg-forest-900 pt-28 sm:pt-32 lg:pt-36 ${bottomPadding} px-4 sm:px-6 lg:px-8 text-center overflow-hidden`}
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[38rem] h-[20rem] rounded-full bg-yolk-500/10 blur-3xl" />
-        <div className="hidden md:block absolute -left-24 top-1/2 -translate-y-1/2 w-72 h-72 rounded-full border border-yolk-500/12" />
-        <div className="hidden md:block absolute -right-24 top-1/2 -translate-y-1/2 w-72 h-72 rounded-full border border-yolk-500/12" />
-      </div>
-
-      <div className="max-w-3xl mx-auto space-y-3.5 animate-slide-up relative z-10">
-        <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/8 border border-yolk-500/35 text-yolk-500 text-xs sm:text-sm font-semibold uppercase tracking-widest">
-          {icon}
-          <span>{eyebrow}</span>
-        </div>
-        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-serif text-white">
+      <div className="max-w-3xl mx-auto space-y-4 relative z-10">
+        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-serif font-bold text-white text-balance">
           {title}
         </h1>
-        <p className="text-sm sm:text-base lg:text-lg text-sage-100/90 text-balance max-w-2xl mx-auto">
+        <p className="text-sm sm:text-base lg:text-lg text-sage-100/90 text-balance max-w-2xl mx-auto leading-relaxed">
           {description}
         </p>
         {children}

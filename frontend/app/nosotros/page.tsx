@@ -9,7 +9,6 @@ import {
   Thermometer,
   Wind,
   ExternalLink,
-  ArrowRight,
 } from 'lucide-react';
 import { FarmHouseEmblem } from '@/components/ui/FarmIcons';
 import Reveal from '@/components/ui/Reveal';
@@ -56,8 +55,6 @@ export default function NosotrosPage() {
   return (
     <div className="bg-cream-100 min-h-screen">
       <PageHeader
-        eyebrow="Quiénes somos · Jumbilla, Amazonas"
-        icon={<Sprout size={14} aria-hidden="true" />}
         title="Nosotros"
         description={`Un proyecto familiar en ${SITE_CONFIG.ubicacion} dedicado a la crianza de aves ornamentales, venta de huevos y servicio de incubación.`}
         waveFillClass="fill-white"
@@ -65,7 +62,7 @@ export default function NosotrosPage() {
         <div className="flex flex-wrap justify-center gap-2.5 pt-2">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm text-sage-100">
             <Sprout size={13} className="text-yolk-500" aria-hidden="true" />
-            <span>6 razas · 5 líneas Brahma</span>
+            <span>6 razas y 5 líneas Brahma</span>
           </span>
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm text-sage-100">
             <Thermometer size={13} className="text-yolk-500" aria-hidden="true" />
@@ -98,8 +95,7 @@ export default function NosotrosPage() {
             <Reveal delay={60}>
               <div className="max-w-3xl mx-auto space-y-4">
                 <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-forest-900 leading-tight text-balance">
-                  Crianza familiar,{' '}
-                  <span className="font-medium italic text-forest-700">trato directo</span>
+                  Crianza familiar y trato directo
                 </h2>
                 <p className="text-base lg:text-lg text-stone-600 leading-relaxed text-balance">
                   En Granja Jara criamos aves ornamentales Brahma (en 5 líneas de color), Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie. Preferimos explicar con transparencia cómo trabajamos, sin exageraciones, y atender cada pedido de manera cercana.
@@ -110,13 +106,7 @@ export default function NosotrosPage() {
 
           {/* Tarjeta protagonista oscura con la fotografía REAL enmarcada de Jumbilla */}
           <Reveal delay={80}>
-            <div className="relative bg-gradient-to-br from-forest-900 via-forest-900 to-[#1c3a25] text-white rounded-[2rem] shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-                <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-yolk-500/12 blur-3xl" />
-                <div className="absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-forest-700/30 blur-3xl" />
-                <div className="hidden lg:block absolute top-6 right-6 w-28 h-28 rounded-full border border-yolk-500/15" />
-              </div>
-
+            <div className="relative bg-forest-900 text-white rounded-[2rem] shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
               <div className="relative z-10 lg:col-span-6 p-5 sm:p-8 lg:p-10 lg:pr-6">
                 <div className="relative rounded-2xl overflow-hidden border-2 border-yolk-500/60 shadow-2xl aspect-[16/10] bg-forest-800 group">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -125,12 +115,12 @@ export default function NosotrosPage() {
                     alt="Vista panorámica real de Jumbilla, Bongará, Amazonas, Perú"
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                    className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-forest-900/65 via-transparent to-transparent" />
-                  <span className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-900/85 backdrop-blur-xs border border-yolk-500/50 text-yolk-500 text-[11px] font-bold uppercase tracking-wider shadow-sm">
+                  <span className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-900/85 border border-yolk-500/50 text-yolk-500 text-[11px] font-bold uppercase tracking-wider shadow-sm">
                     <MapPin size={12} aria-hidden="true" />
-                    <span>Foto real · Jumbilla</span>
+                    <span>Foto real de Jumbilla</span>
                   </span>
                   <div className="absolute bottom-3.5 inset-x-4 flex items-center justify-between text-[11px] text-white/90 font-medium">
                     <span>Capital de Bongará</span>
@@ -141,16 +131,8 @@ export default function NosotrosPage() {
 
               <div className="relative z-10 lg:col-span-6 p-7 pt-2 sm:p-10 sm:pt-2 lg:p-12 lg:pl-8 flex flex-col items-center justify-center text-center space-y-6">
                 <div className="space-y-2.5 max-w-lg mx-auto">
-                  <div className="inline-flex items-center justify-center gap-2.5">
-                    <span aria-hidden="true" className="w-6 h-px bg-yolk-500/70" />
-                    <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
-                      Nuestra ubicación
-                    </p>
-                    <span aria-hidden="true" className="w-6 h-px bg-yolk-500/70" />
-                  </div>
                   <h3 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-white leading-tight">
-                    Jumbilla,{' '}
-                    <span className="font-medium italic text-yolk-500">Bongará</span>
+                    Jumbilla, Bongará
                   </h3>
                   <p className="text-sm sm:text-base text-sage-100/90 leading-relaxed text-balance">
                     Estamos en la capital de la provincia de Bongará, rodeados de un pueblo tranquilo y con poca contaminación. Desde aquí atendemos retiros locales y coordinamos despachos hacia la región y Lima.
@@ -286,10 +268,9 @@ export default function NosotrosPage() {
                 </a>
                 <Link
                   href="/catalogo"
-                  className="btn-sheen group w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 bg-cream-100 hover:bg-cream-200 border border-stone-300 text-forest-900 px-6 py-3 rounded-xl font-semibold text-sm"
+                  className="btn-sheen w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center bg-cream-100 hover:bg-cream-200 border border-stone-300 text-forest-900 px-6 py-3 rounded-xl font-semibold text-sm"
                 >
-                  <span>Ver catálogo</span>
-                  <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
+                  Ver catálogo
                 </Link>
               </div>
             </div>

@@ -7,7 +7,6 @@ import {
   Truck,
   Store,
   Check,
-  ArrowRight,
   PhoneCall,
   ExternalLink,
 } from 'lucide-react';
@@ -44,7 +43,7 @@ export default function ContactoPage() {
     },
     {
       icon: Truck,
-      ruta: ['Jumbilla', 'Amazonas · ETSA'],
+      ruta: 'Jumbilla hacia Amazonas por ETSA',
       titulo: 'Envíos por ETSA',
       desc: 'Despachos dentro de la región Amazonas a través de ETSA.',
       puntos: ['Coordinación previa de fecha', 'Te avisamos al realizar el envío'],
@@ -52,7 +51,7 @@ export default function ContactoPage() {
     },
     {
       icon: Truck,
-      ruta: ['Amazonas', 'Lima · Framel'],
+      ruta: 'Amazonas hacia Lima por Framel',
       titulo: 'Envíos por Framel',
       desc: 'Realizamos envíos hacia Lima mediante la empresa Framel.',
       puntos: ['Empaque cuidadoso para el traslado', 'Confirmación directa por WhatsApp'],
@@ -86,12 +85,8 @@ export default function ContactoPage() {
             <span className="w-13 h-13 rounded-2xl bg-[#25D366]/15 text-[#189e4b] flex items-center justify-center group-hover:scale-105 transition-transform">
               <MessageCircle size={24} />
             </span>
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#25D366] opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#189e4b]" />
-              </span>
-              <span>WhatsApp principal</span>
+            <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+              WhatsApp principal
             </p>
             <p className="font-serif text-xl lg:text-2xl font-bold text-forest-900">{SITE_CONFIG.telefonoMostrar}</p>
             <div className="flex items-center justify-center gap-2 pt-1">
@@ -99,10 +94,9 @@ export default function ContactoPage() {
                 href={whatsappDirecto}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-forest-900 hover:bg-forest-800 text-white text-xs font-semibold transition-colors"
+                className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-forest-900 hover:bg-forest-800 text-white text-xs font-semibold transition-colors"
               >
-                <span>Abrir chat</span>
-                <ArrowRight size={12} />
+                Abrir chat
               </a>
               <CopyButton value={SITE_CONFIG.telefonoMostrar} label="Copiar" />
             </div>
@@ -132,10 +126,9 @@ export default function ContactoPage() {
             <div className="flex items-center justify-center gap-2 pt-1">
               <a
                 href={`mailto:${SITE_CONFIG.email}`}
-                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-forest-900 hover:bg-forest-800 text-white text-xs font-semibold transition-colors"
+                className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-forest-900 hover:bg-forest-800 text-white text-xs font-semibold transition-colors"
               >
-                <span>Escribir</span>
-                <ArrowRight size={12} />
+                Escribir
               </a>
               <CopyButton value={SITE_CONFIG.email} label="Copiar" />
             </div>
@@ -148,11 +141,6 @@ export default function ContactoPage() {
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
           <div className="lg:col-span-5 flex flex-col">
             <div className="relative bg-forest-900 text-white rounded-3xl overflow-hidden shadow-soft flex-1 flex flex-col justify-between p-7 sm:p-9 lg:p-10 space-y-7">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full bg-yolk-500/12 blur-2xl"
-              />
-
               <div className="relative z-10 space-y-6">
                 <div className="flex justify-center">
                   <StampBadge variant="dark" />
@@ -270,10 +258,8 @@ export default function ContactoPage() {
                       </span>
 
                       {/* Ruta visual */}
-                      <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-cream-100 border border-stone-200 text-xs font-semibold text-forest-900">
-                        <span>{item.ruta[0]}</span>
-                        <ArrowRight size={12} className="text-yolk-600" />
-                        <span>{item.ruta[1]}</span>
+                      <div className="inline-flex items-center px-3.5 py-1 rounded-full bg-cream-100 border border-stone-200 text-xs font-semibold text-forest-900">
+                        <span>{Array.isArray(item.ruta) ? item.ruta.join(' a ') : item.ruta}</span>
                       </div>
 
                       <h3 className="font-serif text-xl lg:text-2xl font-bold text-forest-900">{item.titulo}</h3>

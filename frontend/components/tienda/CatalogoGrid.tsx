@@ -112,7 +112,7 @@ export default function CatalogoGrid({ productos: initialProductos }: CatalogoGr
         <div className="space-y-6 animate-tab-in">
           <div className="text-center space-y-1">
             <p className="text-xs sm:text-sm font-semibold uppercase tracking-widest text-yolk-700">
-              Raza principal · 5 líneas de color
+              Raza principal con 5 líneas de color
             </p>
             <h2 className="text-2xl sm:text-3xl font-serif text-forest-900">
               Pollos Brahma
@@ -166,7 +166,7 @@ export default function CatalogoGrid({ productos: initialProductos }: CatalogoGr
           <p className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl sm:rounded-full bg-white border border-stone-200/90 shadow-2xs text-xs text-stone-600 text-center max-w-md sm:max-w-3xl text-balance">
             <Camera size={14} className="shrink-0 text-yolk-700" aria-hidden="true" />
             <span>
-              Fotos referenciales de productos y razas · Solicita fotos actuales por WhatsApp.
+              Fotos referenciales de productos y razas. Solicita fotos actuales por WhatsApp.
             </span>
           </p>
         </div>

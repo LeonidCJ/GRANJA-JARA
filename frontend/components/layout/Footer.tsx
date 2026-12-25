@@ -30,7 +30,7 @@ export default function Footer() {
               </span>
             </Link>
             <p className="text-sage-200/85 text-sm lg:text-base max-w-xl">
-              Crianza avícola familiar en Jumbilla, Bongará, Amazonas · Venta de huevos, pollos ornamentales y servicio de incubación.
+              Crianza avícola familiar en Jumbilla, Bongará, Amazonas. Venta de huevos, pollos ornamentales y servicio de incubación.
             </p>
           </div>
 

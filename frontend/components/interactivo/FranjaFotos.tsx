@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 
 const PANELES = [
   {
@@ -40,20 +39,18 @@ export default function FranjaFotos() {
               alt={`${panel.nombre} (foto referencial)`}
               loading="lazy"
               decoding="async"
-              className={`w-full h-full object-cover ${panel.pos} transition-transform duration-700 ease-out group-hover:scale-110`}
+              className={`w-full h-full object-cover ${panel.pos} transition-transform duration-500 ease-out group-hover:scale-105`}
             />
 
-            {/* Tarjetita flotante estilo Zoom Caption Reveal */}
             <div className="absolute inset-x-3 bottom-3 sm:inset-x-4 sm:bottom-4 flex justify-center">
-              <div className="w-full max-w-[260px] bg-white/95 backdrop-blur-xs border border-stone-200/80 rounded-xl px-4 py-3 shadow-lg text-center transition-all duration-300 group-hover:-translate-y-1 group-hover:border-yolk-500">
+              <div className="w-full max-w-[260px] bg-white/95 border border-stone-200/80 rounded-xl px-4 py-3 shadow-md text-center transition-[transform,border-color] duration-200 group-hover:-translate-y-0.5 group-hover:border-yolk-500">
                 <span className="block font-serif text-xs sm:text-sm font-bold text-forest-900 leading-tight">
                   {panel.nombre}
                 </span>
-                <div className="grid grid-rows-[0fr] group-hover:grid-rows-[1fr] transition-[grid-template-rows] duration-300 ease-out">
+                <div className="grid grid-rows-[0fr] group-hover:grid-rows-[1fr] transition-[grid-template-rows] duration-200 ease-out">
                   <div className="overflow-hidden">
-                    <span className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold text-yolk-700 pt-1">
-                      <span>Ver en catálogo</span>
-                      <ArrowRight size={12} />
+                    <span className="block text-[11px] font-semibold text-yolk-700 pt-1">
+                      Ver en catálogo
                     </span>
                   </div>
                 </div>
