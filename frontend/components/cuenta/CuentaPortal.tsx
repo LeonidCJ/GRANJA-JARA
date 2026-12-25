@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   User,
   ShoppingBag,
@@ -26,6 +26,7 @@ import {
   LogIn,
   UserPlus,
   ArrowRight,
+  LayoutDashboard,
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import { useCustomerAuth } from '@/lib/customer-auth-context';
@@ -47,11 +48,13 @@ type CuentaTab = 'pedidos' | 'mensajes' | 'notificaciones' | 'datos';
 
 export default function CuentaPortal() {
   const baseId = useId();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get('tab') as CuentaTab | null;
 
   const {
     session,
+    isAdmin,
     profile,
     notifications,
     unreadCount,
@@ -150,7 +153,10 @@ export default function CuentaPortal() {
     setAuthBusy(true);
     try {
       if (authMode === 'login') {
-        await signIn(email, password);
+        const res = await signIn(email, password);
+        if (res.isAdmin) {
+          router.push('/admin');
+        }
       } else {
         const res = await signUp({
           email,
@@ -158,7 +164,9 @@ export default function CuentaPortal() {
           fullName: regName,
           phone: regPhone,
         });
-        if (res.needsEmailConfirmation) {
+        if (res.isAdmin) {
+          router.push('/admin');
+        } else if (res.needsEmailConfirmation) {
           setAuthInfo(
             '¡Cuenta creada! Revisa tu bandeja de entrada (o Spam), confirma el enlace de Supabase y luego inicia sesión aquí.'
           );
@@ -420,7 +428,7 @@ export default function CuentaPortal() {
             </span>
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
-                Cuenta de cliente
+                {isAdmin ? 'Administrador · Granja Jara' : 'Cuenta de cliente'}
               </p>
               <h1 className="font-serif text-2xl sm:text-3xl font-bold leading-tight truncate">
                 Hola, {displayName}
@@ -430,6 +438,15 @@ export default function CuentaPortal() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className="px-4 py-2 rounded-xl bg-yolk-500 hover:bg-yolk-600 text-forest-900 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs"
+              >
+                <LayoutDashboard size={14} />
+                <span>Ir al Panel Admin</span>
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => {

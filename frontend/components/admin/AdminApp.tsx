@@ -28,8 +28,10 @@ import {
   adminFetchOrders,
   fetchBusinessSettings,
   fetchProducts,
+  getStoredCustomerSession,
   getStoredSession,
   refreshAuthSession,
+  saveStoredCustomerSession,
   signOutSession,
   verifyIsAdmin,
 } from '@/lib/supabase';
@@ -170,6 +172,14 @@ export default function AdminApp() {
   }, [session, refreshAll]);
 
   const handleLogout = async () => {
+    const customerStored = getStoredCustomerSession();
+    if (
+      customerStored &&
+      session?.user.email &&
+      customerStored.user.email.toLowerCase() === session.user.email.toLowerCase()
+    ) {
+      saveStoredCustomerSession(null);
+    }
     await signOutSession(session?.access_token);
     setSession(null);
     setOrders([]);

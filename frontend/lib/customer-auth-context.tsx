@@ -19,7 +19,12 @@ import {
   customerSignUp,
   customerUpsertProfile,
   getStoredCustomerSession,
+  getStoredSession,
   isSupabaseConfigured,
+  refreshAuthSession,
+  saveStoredCustomerSession,
+  saveStoredSession,
+  verifyIsAdmin,
 } from '@/lib/supabase';
 import type {
   AuthSession,
@@ -30,11 +35,12 @@ import type {
 
 interface CustomerAuthContextValue {
   session: AuthSession | null;
+  isAdmin: boolean;
   profile: CustomerProfile | null;
   notifications: CustomerNotificationRecord[];
   unreadCount: number;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<AuthSession>;
+  signIn: (email: string, password: string) => Promise<{ session: AuthSession; isAdmin: boolean }>;
   signUp: (input: {
     email: string;
     password: string;
@@ -42,7 +48,7 @@ interface CustomerAuthContextValue {
     phone: string;
     preferredDelivery?: DeliveryMethod;
     address?: string;
-  }) => Promise<{ session: AuthSession | null; needsEmailConfirmation: boolean }>;
+  }) => Promise<{ session: AuthSession | null; isAdmin: boolean; needsEmailConfirmation: boolean }>;
   signOut: () => Promise<void>;
   refreshCustomerData: () => Promise<void>;
   saveProfile: (input: {
@@ -59,6 +65,7 @@ const CustomerAuthContext = createContext<CustomerAuthContextValue | null>(null)
 
 export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
   const [notifications, setNotifications] = useState<CustomerNotificationRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,7 +84,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Restaurar sesión guardada al montar
+  // Restaurar sesión unificada al montar (cliente o dueño autenticado en /admin)
   useEffect(() => {
     let mounted = true;
     const bootstrap = async () => {
@@ -85,31 +92,55 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
         if (mounted) setLoading(false);
         return;
       }
-      const stored = getStoredCustomerSession();
-      if (!stored) {
-        if (mounted) setLoading(false);
-        return;
-      }
+
+      const storedCustomer = getStoredCustomerSession();
+      const storedAdmin = getStoredSession();
+
       try {
-        let valid: AuthSession | null = stored;
-        if (Date.now() > stored.expires_at - 60_000) {
-          valid = await customerRefreshSession(stored);
+        let valid: AuthSession | null = storedCustomer;
+        if (valid && Date.now() > valid.expires_at - 60_000) {
+          valid = await customerRefreshSession(valid);
         }
-        if (mounted) {
-          setSession(valid);
-        }
-        if (valid && mounted) {
-          const [prof, notifs] = await Promise.all([
-            customerFetchProfile().catch(() => null),
-            customerFetchNotifications().catch(() => []),
-          ]);
-          if (mounted) {
-            setProfile(prof);
-            setNotifications(notifs);
+
+        // Si el dueño ya inició sesión en /admin, reflejar su sesión unificada aquí
+        if (!valid && storedAdmin) {
+          valid = storedAdmin;
+          if (Date.now() > valid.expires_at - 60_000) {
+            valid = await refreshAuthSession(valid);
+          }
+          if (valid) {
+            saveStoredCustomerSession(valid);
           }
         }
+
+        if (!valid) {
+          if (mounted) setLoading(false);
+          return;
+        }
+
+        const adminRole = await verifyIsAdmin(valid.access_token).catch(() => false);
+        if (adminRole) {
+          saveStoredSession(valid);
+        }
+
+        if (mounted) {
+          setSession(valid);
+          setIsAdmin(adminRole);
+        }
+
+        const [prof, notifs] = await Promise.all([
+          customerFetchProfile().catch(() => null),
+          customerFetchNotifications().catch(() => []),
+        ]);
+        if (mounted) {
+          setProfile(prof);
+          setNotifications(notifs);
+        }
       } catch {
-        if (mounted) setSession(null);
+        if (mounted) {
+          setSession(null);
+          setIsAdmin(false);
+        }
       } finally {
         if (mounted) setLoading(false);
       }
@@ -120,7 +151,6 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Actualizar notificaciones periódicamente cuando hay sesión activa
   useEffect(() => {
     if (!session) return;
     const timer = window.setInterval(() => {
@@ -134,9 +164,14 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     async (email: string, password: string) => {
       const next = await customerSignIn(email, password);
+      const adminRole = await verifyIsAdmin(next.access_token).catch(() => false);
+      if (adminRole) {
+        saveStoredSession(next);
+      }
       setSession(next);
+      setIsAdmin(adminRole);
       await loadAccountData();
-      return next;
+      return { session: next, isAdmin: adminRole };
     },
     [loadAccountData]
   );
@@ -152,20 +187,30 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     }) => {
       const res = await customerSignUp(input);
       if (res.session) {
+        const adminRole = await verifyIsAdmin(res.session.access_token).catch(() => false);
+        if (adminRole) {
+          saveStoredSession(res.session);
+        }
         setSession(res.session);
+        setIsAdmin(adminRole);
         await loadAccountData();
+        return { ...res, isAdmin: adminRole };
       }
-      return res;
+      return { ...res, isAdmin: false };
     },
     [loadAccountData]
   );
 
   const signOut = useCallback(async () => {
     await customerSignOut(session?.access_token);
+    if (isAdmin) {
+      saveStoredSession(null);
+    }
     setSession(null);
+    setIsAdmin(false);
     setProfile(null);
     setNotifications([]);
-  }, [session?.access_token]);
+  }, [session?.access_token, isAdmin]);
 
   const saveProfile = useCallback(
     async (input: {
@@ -199,6 +244,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     <CustomerAuthContext.Provider
       value={{
         session,
+        isAdmin,
         profile,
         notifications,
         unreadCount,

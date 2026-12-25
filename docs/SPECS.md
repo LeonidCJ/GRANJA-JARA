@@ -30,8 +30,10 @@ Documento de referencia funcional y técnica (estilo *Spec-Driven Development*).
 5. Modalidad de pago: **Yape / Transferencia** (con datos vivos de `business_settings` y subida privada a `vouchers/`) o **Cotizar primero**.
 6. Al confirmar, redirige a `/pedido/GJ-XXX?token=...` y registra la notificación inicial en `customer_notifications`.
 
-### 2.2 Portal de Clientes (`/cuenta`) y Notificaciones
-- **Sesión independiente:** Clientes usan `gj_customer_session_v1` y `/admin` usa `gj_admin_session_v1`. Los clientes jamás pueden entrar a `/admin` ni ver datos internos del negocio (`is_admin()` valida contra `public.admin_users`).
+### 2.2 Portal de Clientes (`/cuenta`), RBAC unificado y Notificaciones
+- **Login unificado con RBAC:** Cualquier usuario puede iniciar sesión desde **"Mi cuenta"** (`/cuenta`). El sistema valida el rol contra `public.admin_users` (`verifyIsAdmin` + RLS):
+  - **Cliente normal:** accede a `/cuenta` (jamás ve ni puede entrar a `/admin`).
+  - **Dueño / Admin autorizado:** redirige automáticamente a `/admin` y ve un acceso directo **"Panel Admin"** en el `Navbar` cuando navega la tienda pública. La ruta `/admin` sigue disponible directamente para instalarla como PWA móvil.
 - **Navbar:** botón **Mi cuenta** (muestra nombre cuando hay sesión), **campanita de notificaciones** con contador de no leídas y botón **Carrito**.
 - **4 pestañas en `/cuenta`:**
   1. **Mis pedidos:** historial completo de pedidos del cliente con estado de pago/envío y acceso al detalle.

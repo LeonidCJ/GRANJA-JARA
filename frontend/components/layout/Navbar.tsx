@@ -11,6 +11,7 @@ import {
   User,
   Bell,
   CheckCheck,
+  LayoutDashboard,
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import { NAV_LINKS, SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
@@ -23,6 +24,7 @@ export default function Navbar() {
   const { totalItems, openCart } = useCart();
   const {
     session,
+    isAdmin,
     profile,
     notifications,
     unreadCount,
@@ -228,7 +230,22 @@ export default function Navbar() {
               </div>
             )}
 
-            {/* Mi cuenta (solo clientes — separado de /admin) */}
+            {/* Acceso directo al Panel Admin (visible SOLO si la cuenta es admin por RBAC) */}
+            {session && isAdmin && (
+              <Link
+                href="/admin"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  setNotifOpen(false);
+                }}
+                className="hidden sm:inline-flex min-h-[40px] px-3 py-2 rounded-lg bg-white text-forest-900 hover:bg-cream-100 items-center justify-center gap-1.5 text-xs font-bold shadow-2xs transition-colors"
+              >
+                <LayoutDashboard size={15} aria-hidden="true" className="text-forest-800" />
+                <span>Panel Admin</span>
+              </Link>
+            )}
+
+            {/* Mi cuenta (login unificado con RBAC) */}
             <Link
               href="/cuenta"
               onClick={() => {
@@ -322,6 +339,15 @@ export default function Navbar() {
                 </Link>
               );
             })}
+            {session && isAdmin && (
+              <Link
+                href="/admin"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="block min-h-[44px] leading-6 px-3.5 py-2.5 rounded-lg text-sm font-bold text-center bg-white text-forest-900 transition-colors"
+              >
+                Ir al Panel Administrativo (/admin)
+              </Link>
+            )}
             <Link
               href="/cuenta"
               onClick={() => setIsMobileMenuOpen(false)}
