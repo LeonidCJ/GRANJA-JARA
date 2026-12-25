@@ -3,9 +3,7 @@ import Link from 'next/link';
 import {
   MessageCircle,
   Truck,
-  Sprout,
   MapPin,
-  Thermometer,
   Wind,
   ExternalLink,
 } from 'lucide-react';
@@ -39,24 +37,9 @@ export default function NosotrosPage() {
     <div className="bg-cream-100 min-h-screen">
       <PageHeader
         title="Nosotros"
-        description={`Un proyecto familiar en ${SITE_CONFIG.ubicacion} dedicado a la crianza de aves ornamentales, venta de huevos y servicio de incubación.`}
+        description={`Granja avícola familiar en ${SITE_CONFIG.ubicacion}.`}
         waveFillClass="fill-white"
-      >
-        <div className="flex flex-wrap justify-center gap-2.5 pt-2">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm text-sage-100">
-            <Sprout size={13} className="text-yolk-500" aria-hidden="true" />
-            <span>6 razas y 5 líneas Brahma</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm text-sage-100">
-            <Thermometer size={13} className="text-yolk-500" aria-hidden="true" />
-            <span>Incubadora aparte</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm text-sage-100">
-            <MapPin size={13} className="text-yolk-500" aria-hidden="true" />
-            <span>Jumbilla, Bongará</span>
-          </span>
-        </div>
-      </PageHeader>
+      />
 
       {/* 1. Historia breve + foto real enmarcada de Jumbilla */}
       <section className="py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-white overflow-x-clip">
@@ -81,7 +64,7 @@ export default function NosotrosPage() {
                   Crianza familiar y trato directo
                 </h2>
                 <p className="text-base lg:text-lg text-stone-600 leading-relaxed text-balance">
-                  En Granja Jara criamos aves ornamentales Brahma (en 5 líneas de color), Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie. Preferimos explicar con transparencia cómo trabajamos, sin exageraciones, y atender cada pedido de manera cercana.
+                  Criamos Brahma en 5 líneas, Colombiano Gigante, Orpington, Plymouth Rock, Cochinchino y Silkie, explicando siempre con transparencia nuestro manejo diario.
                 </p>
               </div>
             </Reveal>
@@ -113,12 +96,12 @@ export default function NosotrosPage() {
               </div>
 
               <div className="relative z-10 lg:col-span-6 p-7 pt-2 sm:p-10 sm:pt-2 lg:p-12 lg:pl-8 flex flex-col items-center justify-center text-center space-y-6">
-                <div className="space-y-2.5 max-w-lg mx-auto">
+                <div className="space-y-2 max-w-md mx-auto">
                   <h3 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-white leading-tight">
                     Jumbilla, Bongará
                   </h3>
                   <p className="text-sm sm:text-base text-sage-100/90 leading-relaxed text-balance">
-                    Estamos en la capital de la provincia de Bongará, rodeados de un pueblo tranquilo y con poca contaminación. Desde aquí atendemos retiros locales y coordinamos despachos hacia la región y Lima.
+                    Capital de la provincia de Bongará, en un entorno rural tranquilo con poca contaminación.
                   </p>
                 </div>
 
@@ -168,11 +151,11 @@ export default function NosotrosPage() {
       <section className="relative py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-white via-[#f7fbf7] to-forest-50/60 border-b border-stone-200/70 overflow-hidden">
         <CornerBotanicalLeaves
           side="left"
-          className="absolute top-0 left-0 w-28 sm:w-44 lg:w-52 z-0"
+          className="hidden sm:block absolute -top-2 -left-4 w-36 lg:w-44 z-0"
         />
         <CornerBotanicalLeaves
           side="right"
-          className="absolute top-0 right-0 w-28 sm:w-44 lg:w-52 z-0"
+          className="hidden sm:block absolute -top-2 -right-4 w-36 lg:w-44 z-0"
         />
 
         <div className="max-w-7xl mx-auto relative z-10 space-y-10 pb-8">
@@ -181,7 +164,7 @@ export default function NosotrosPage() {
             botanical
             title="Cómo hacer un"
             accent="pedido"
-            subtitle="Puedes comprar directo desde la web con tu cuenta o coordinar por WhatsApp."
+            subtitle="Compra desde la web con tu cuenta o coordina por WhatsApp."
           />
 
           <PasosPedidoInteractivo />
@@ -200,13 +183,13 @@ export default function NosotrosPage() {
 
           <FaqAcordeon />
 
-          <div className="max-w-5xl mx-auto bg-forest-900 text-white rounded-3xl p-7 sm:p-10 shadow-soft flex flex-col md:flex-row items-start md:items-center justify-between gap-6 text-left">
-            <div className="space-y-1.5 max-w-xl">
+          <div className="max-w-5xl mx-auto bg-forest-900 text-white rounded-3xl p-7 sm:p-9 shadow-soft flex flex-col md:flex-row items-start md:items-center justify-between gap-6 text-left">
+            <div className="space-y-1 max-w-lg">
               <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white leading-tight">
                 ¿Tienes otra consulta?
               </h3>
               <p className="text-sm sm:text-base text-sage-200/90 leading-relaxed">
-                Escríbenos directamente por WhatsApp o explora los productos y razas disponibles en el catálogo.
+                Escríbenos por WhatsApp o explora el catálogo disponible.
               </p>
             </div>
 

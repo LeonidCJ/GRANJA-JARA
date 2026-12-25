@@ -4,21 +4,22 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Pause, Play } from 'lucide-react';
 import WaveDivider from '@/components/ui/WaveDivider';
+import { CornerBotanicalLeaves } from '@/components/ui/FarmDecorations';
 
 const SLIDES = [
   {
     src: '/images/hero/hero-amazonas.jpg',
-    alt: 'Vista real de Jumbilla, Bongará, Amazonas, Perú',
-    pos: 'object-[center_45%]',
+    alt: 'Ave ornamental Brahma en pradera verde',
+    pos: 'object-[center_35%]',
   },
   {
     src: '/images/hero/hero-huevos.jpg',
-    alt: 'Canasta con huevos frescos de granja',
+    alt: 'Huevos frescos de granja en tonos naturales',
     pos: 'object-center',
   },
   {
     src: '/images/hero/hero-granja.jpg',
-    alt: 'Interior del ambiente destinado a las aves',
+    alt: 'Paisaje de montañas de Amazonas, Perú',
     pos: 'object-center',
   },
 ];
@@ -74,8 +75,18 @@ export default function HeroCarrusel() {
           />
         ))}
         {/* Velo verde bosque limpio con luz natural superior */}
-        <div className="absolute inset-0 bg-gradient-to-b from-forest-900/82 via-forest-900/68 to-forest-900/92" />
+        <div className="absolute inset-0 bg-gradient-to-b from-forest-900/76 via-forest-900/60 to-forest-900/88" />
       </div>
+
+      {/* Ramas botánicas sutiles integradas en esquinas superiores en escritorio */}
+      <CornerBotanicalLeaves
+        side="left"
+        className="hidden sm:block absolute top-14 -left-4 w-36 lg:w-48 z-[5] opacity-75"
+      />
+      <CornerBotanicalLeaves
+        side="right"
+        className="hidden sm:block absolute top-14 -right-4 w-36 lg:w-48 z-[5] opacity-75"
+      />
 
       {/* Bloque protagonista centrado con aire generoso */}
       <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center max-w-5xl mx-auto py-8 sm:py-12 space-y-6 lg:space-y-8">
@@ -84,8 +95,8 @@ export default function HeroCarrusel() {
           <span className="text-yolk-500">incubación</span>.
         </h1>
 
-        <p className="text-base sm:text-lg lg:text-xl text-sage-100/90 max-w-2xl mx-auto leading-relaxed text-balance">
-          Granja avícola familiar en Jumbilla, Bongará. Criamos Brahma en 5 líneas y otras razas ornamentales, con pedidos en línea por Yape o transferencia.
+        <p className="text-base sm:text-lg lg:text-xl text-sage-100/90 max-w-xl mx-auto leading-relaxed text-balance">
+          Crianza familiar en Jumbilla, Amazonas. Pide en línea con Yape o coordina directo por WhatsApp.
         </p>
 
         <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2 w-full sm:w-auto">

@@ -9,13 +9,12 @@ import {
   MapPin,
   ChevronLeft,
   ChevronRight,
-  Plus,
+  ChevronDown,
 } from 'lucide-react';
 
 interface PilarItem {
   id: string;
   titulo: string;
-  resumenCorto: string;
   descripcion: string;
   datoReal: string;
   imagen: string;
@@ -30,57 +29,53 @@ const PILARES: PilarItem[] = [
   {
     id: 'gallinas',
     titulo: 'Ambiente propio para nuestras gallinas',
-    resumenCorto: 'Espacio dedicado para crianza y postura diaria',
     descripcion:
-      'Mantenemos un ambiente destinado exclusivamente a nuestras gallinas ornamentales, separado del área de incubación para cuidar el orden, la limpieza y la recolección de huevos.',
-    datoReal: 'Área de aves separada de la incubadora',
+      'Espacio dedicado exclusivamente a nuestras aves ornamentales, separado de la incubadora.',
+    datoReal: 'Área independiente de crianza',
     imagen: '/images/editorial/nosotros-gallinas.jpg',
     alt: 'Aves ornamentales Brahma fotografiadas en Granja Jara, Jumbilla',
     objectPosition: 'object-[center_32%]',
     href: '/nosotros',
-    ctaLabel: 'Ver recorrido de nuestras áreas',
+    ctaLabel: 'Ver recorrido de áreas',
     icon: 'home',
   },
   {
     id: 'incubadora',
     titulo: 'Incubadora Brinsea Ova-Easy aparte',
-    resumenCorto: 'Ambiente independiente para tandas de incubación',
     descripcion:
-      'La incubación se realiza en un espacio aparte equipado con nuestra incubadora Brinsea Ova-Easy, donde organizamos cada tanda de huevos propios o del servicio de incubación.',
-    datoReal: 'Equipo Brinsea Ova-Easy en ambiente independiente',
+      'Incubamos nuestras tandas y brindamos el servicio de incubación en un ambiente dedicado.',
+    datoReal: 'Equipo Brinsea Ova-Easy',
     imagen: '/images/editorial/nosotros-incubacion.jpg',
     alt: 'Pollitos nacidos en Granja Jara, Jumbilla, Amazonas',
     objectPosition: 'object-[center_28%]',
     href: '/catalogo?categoria=SERVICIOS',
-    ctaLabel: 'Consultar servicio de incubación',
+    ctaLabel: 'Consultar incubación',
     icon: 'thermometer',
   },
   {
     id: 'alimentacion',
     titulo: 'Alimento especial y vacunas al día',
-    resumenCorto: 'Comida formulada y cuidados preventivos',
     descripcion:
-      'Alimentamos a las aves con comida especial adecuada para su etapa y aplicamos las vacunas preventivas correspondientes, siempre explicando nuestro manejo familiar con total honestidad.',
-    datoReal: 'Comida especial y vacunas preventivas',
+      'Usamos comida especial según etapa y aplicamos las vacunas preventivas correspondientes.',
+    datoReal: 'Nutrición y prevención',
     imagen: '/images/editorial/nosotros-alimento.jpg',
-    alt: 'Alimento especial seleccionado para las aves de Granja Jara',
+    alt: 'Granos seleccionados para la alimentación de las aves',
     objectPosition: 'object-center',
     href: '/catalogo',
-    ctaLabel: 'Explorar pollos ornamentales y huevos',
+    ctaLabel: 'Explorar catálogo',
     icon: 'shield',
   },
   {
     id: 'ubicacion',
     titulo: 'Jumbilla, envíos a Amazonas y Lima',
-    resumenCorto: 'Retiro directo, ETSA y empresa Framel',
     descripcion:
-      'Trabajamos desde Jumbilla, Bongará, un pueblo tranquilo con poca contaminación. Atendemos retiros en el establecimiento, envíos dentro de Amazonas por ETSA y envíos a Lima mediante Framel.',
-    datoReal: 'Domingo a Viernes, de 8:00 a.m. a 8:00 p.m.',
+      'Retiro en Jumbilla, despachos en Amazonas por ETSA y envíos a Lima mediante Framel.',
+    datoReal: 'Dom a Vie · 8:00 a.m. – 8:00 p.m.',
     imagen: '/images/jumbilla-amazonas.jpg',
     alt: 'Vista real de Jumbilla, Bongará, Amazonas, Perú',
     objectPosition: 'object-center',
     href: '/contacto',
-    ctaLabel: 'Ver modalidades de envío y contacto',
+    ctaLabel: 'Ver rutas de envío',
     icon: 'map',
   },
 ];
@@ -99,24 +94,34 @@ function PilarIcon({ type }: { type: PilarItem['icon'] }) {
 }
 
 export default function ComoTrabajamosInteractivo() {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const current = PILARES[activeIndex];
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(0);
+  const current = PILARES[photoIndex];
+
+  const handleToggleRow = (idx: number) => {
+    setPhotoIndex(idx);
+    setExpandedIndex((prev) => (prev === idx ? null : idx));
+  };
 
   const handlePrev = () => {
-    setActiveIndex((prev) => (prev - 1 + PILARES.length) % PILARES.length);
+    const next = (photoIndex - 1 + PILARES.length) % PILARES.length;
+    setPhotoIndex(next);
+    setExpandedIndex(next);
   };
 
   const handleNext = () => {
-    setActiveIndex((prev) => (prev + 1) % PILARES.length);
+    const next = (photoIndex + 1) % PILARES.length;
+    setPhotoIndex(next);
+    setExpandedIndex(next);
   };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-      {/* Escenario fotográfico interactivo (izquierda) */}
+      {/* Escenario fotográfico interactivo (altura fija uniforme) */}
       <div className="lg:col-span-6 flex flex-col">
-        <div className="relative flex-1 min-h-[320px] sm:min-h-[390px] lg:min-h-[450px] rounded-3xl overflow-hidden bg-forest-900 shadow-soft">
+        <div className="relative w-full aspect-[4/3] lg:aspect-auto lg:h-[420px] rounded-3xl overflow-hidden bg-forest-900 shadow-soft">
           {PILARES.map((pilar, idx) => {
-            const isActive = idx === activeIndex;
+            const isActive = idx === photoIndex;
             return (
               <div
                 key={pilar.id}
@@ -124,7 +129,7 @@ export default function ComoTrabajamosInteractivo() {
                 className={`absolute inset-0 transition-[opacity,transform] duration-500 ease-out ${
                   isActive
                     ? 'opacity-100 scale-100 z-10'
-                    : 'opacity-0 scale-[1.04] z-0 pointer-events-none'
+                    : 'opacity-0 scale-[1.03] z-0 pointer-events-none'
                 }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -139,23 +144,25 @@ export default function ComoTrabajamosInteractivo() {
             );
           })}
 
-          {/* Degradado sobrio para lectura impecable */}
-          <div className="absolute inset-0 z-20 bg-gradient-to-t from-forest-900/95 via-forest-900/35 to-forest-900/10 pointer-events-none" />
+          <div className="absolute inset-0 z-20 bg-gradient-to-t from-forest-900/90 via-forest-900/25 to-forest-900/10 pointer-events-none" />
 
-          {/* Barra superior de progreso por segmentos + controles táctiles */}
+          {/* Barra superior de progreso + controles */}
           <div className="absolute top-4 inset-x-4 sm:top-5 sm:inset-x-5 z-30 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-1.5 flex-1 max-w-[180px]" aria-hidden="true">
+            <div className="flex items-center gap-1.5 flex-1 max-w-[160px]" aria-hidden="true">
               {PILARES.map((pilar, idx) => (
                 <button
                   key={pilar.id}
                   type="button"
                   tabIndex={-1}
-                  onClick={() => setActiveIndex(idx)}
+                  onClick={() => {
+                    setPhotoIndex(idx);
+                    setExpandedIndex(idx);
+                  }}
                   className="h-1 flex-1 rounded-full bg-white/25 overflow-hidden cursor-pointer"
                 >
                   <span
                     className={`block h-full bg-yolk-500 rounded-full transition-transform duration-300 ease-out origin-left ${
-                      idx <= activeIndex ? 'scale-x-100' : 'scale-x-0'
+                      idx <= photoIndex ? 'scale-x-100' : 'scale-x-0'
                     }`}
                   />
                 </button>
@@ -167,7 +174,7 @@ export default function ComoTrabajamosInteractivo() {
                 type="button"
                 onClick={handlePrev}
                 aria-label="Ver aspecto anterior"
-                className="w-9 h-9 rounded-full bg-forest-900/70 hover:bg-forest-900 text-white border border-white/20 backdrop-blur-sm flex items-center justify-center transition-[transform,background-color] duration-150 active:scale-95 cursor-pointer"
+                className="w-9 h-9 rounded-full bg-forest-900/75 hover:bg-forest-900 text-white border border-white/20 backdrop-blur-sm flex items-center justify-center transition-[transform,background-color] duration-150 active:scale-95 cursor-pointer"
               >
                 <ChevronLeft size={16} />
               </button>
@@ -175,99 +182,89 @@ export default function ComoTrabajamosInteractivo() {
                 type="button"
                 onClick={handleNext}
                 aria-label="Ver siguiente aspecto"
-                className="w-9 h-9 rounded-full bg-forest-900/70 hover:bg-forest-900 text-white border border-white/20 backdrop-blur-sm flex items-center justify-center transition-[transform,background-color] duration-150 active:scale-95 cursor-pointer"
+                className="w-9 h-9 rounded-full bg-forest-900/75 hover:bg-forest-900 text-white border border-white/20 backdrop-blur-sm flex items-center justify-center transition-[transform,background-color] duration-150 active:scale-95 cursor-pointer"
               >
                 <ChevronRight size={16} />
               </button>
             </div>
           </div>
 
-          {/* Pie editorial interactivo sincronizado con la fila activa */}
-          <div className="absolute bottom-0 inset-x-0 z-30 p-5 sm:p-7">
-            <div key={current.id} className="animate-panel-reveal space-y-2">
-              <p className="text-xs font-bold text-yolk-500 tracking-wide">
+          {/* Pie conciso sin texto repetido */}
+          <div className="absolute bottom-0 inset-x-0 z-30 p-5 sm:p-6">
+            <div key={current.id} className="animate-panel-reveal space-y-1">
+              <p className="text-xs font-bold text-yolk-500">
                 {current.datoReal}
               </p>
-              <h3 className="font-serif text-xl sm:text-2xl lg:text-[1.7rem] font-bold text-white leading-snug text-balance">
+              <h3 className="font-serif text-xl sm:text-2xl font-bold text-white leading-snug text-balance">
                 {current.titulo}
               </h3>
-              <p className="text-xs sm:text-sm text-sage-100/90 leading-relaxed max-w-lg">
-                {current.resumenCorto}
-              </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Lista editorial interactiva sincronizada (derecha) */}
-      <div className="lg:col-span-6 flex flex-col justify-between divide-y divide-stone-200 border-y border-stone-200">
+      {/* Lista acordeón funcional (abre y cierra con ChevronDown) */}
+      <div className="lg:col-span-6 flex flex-col justify-center divide-y divide-stone-200 border-y border-stone-200">
         {PILARES.map((pilar, idx) => {
-          const isActive = idx === activeIndex;
+          const isOpen = idx === expandedIndex;
+          const isSelectedPhoto = idx === photoIndex;
           return (
             <div
               key={pilar.id}
               className={`relative transition-colors duration-200 ${
-                isActive ? 'bg-cream-100/70 rounded-2xl' : ''
+                isOpen ? 'bg-cream-100/75 rounded-2xl my-1' : ''
               }`}
             >
               <button
                 type="button"
-                aria-expanded={isActive}
-                onClick={() => setActiveIndex(idx)}
-                className="group w-full text-left py-5 sm:py-6 px-3 sm:px-4 transition-colors duration-200 cursor-pointer"
+                aria-expanded={isOpen}
+                onClick={() => handleToggleRow(idx)}
+                className="group w-full text-left py-4 sm:py-5 px-3 sm:px-4 transition-colors duration-200 cursor-pointer"
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5 min-w-0">
                     <span
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-[background-color,color,transform] duration-200 ${
-                        isActive
-                          ? 'bg-forest-900 text-yolk-500 scale-100'
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors duration-200 ${
+                        isSelectedPhoto
+                          ? 'bg-forest-900 text-yolk-500'
                           : 'bg-cream-100 text-forest-900 group-hover:bg-forest-50'
                       }`}
                     >
                       <PilarIcon type={pilar.icon} />
                     </span>
 
-                    <div className="min-w-0">
-                      <h3
-                        className={`font-serif text-lg sm:text-xl font-bold leading-snug transition-colors duration-200 ${
-                          isActive
-                            ? 'text-forest-900'
-                            : 'text-stone-700 group-hover:text-forest-900'
-                        }`}
-                      >
-                        {pilar.titulo}
-                      </h3>
-                      {!isActive && (
-                        <p className="text-xs sm:text-sm text-stone-500 truncate mt-0.5">
-                          {pilar.resumenCorto}
-                        </p>
-                      )}
-                    </div>
+                    <h3
+                      className={`font-serif text-lg sm:text-xl font-bold leading-snug transition-colors duration-200 ${
+                        isSelectedPhoto
+                          ? 'text-forest-900'
+                          : 'text-stone-700 group-hover:text-forest-900'
+                      }`}
+                    >
+                      {pilar.titulo}
+                    </h3>
                   </div>
 
                   <span
                     aria-hidden="true"
                     className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-[transform,background-color,color] duration-250 ease-out ${
-                      isActive
-                        ? 'bg-yolk-500/20 text-forest-900 rotate-45'
+                      isOpen
+                        ? 'bg-yolk-500/20 text-forest-900 rotate-180'
                         : 'bg-stone-100 text-stone-500 group-hover:bg-forest-50 group-hover:text-forest-900'
                     }`}
                   >
-                    <Plus size={16} strokeWidth={2.2} />
+                    <ChevronDown size={16} strokeWidth={2.2} />
                   </span>
                 </div>
               </button>
 
-              {/* Contenido desplegable suave con CSS grid-rows */}
               <div
                 className={`grid transition-[grid-template-rows,opacity] duration-250 ease-out ${
-                  isActive ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                  isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
                 }`}
               >
                 <div className="overflow-hidden">
-                  <div className="pl-[4.25rem] pr-4 pb-6 space-y-3">
-                    <p className="text-sm sm:text-[15px] text-stone-600 leading-relaxed text-justify">
+                  <div className="pl-[4.25rem] pr-4 pb-5 space-y-2.5">
+                    <p className="text-sm sm:text-[15px] text-stone-600 leading-relaxed">
                       {pilar.descripcion}
                     </p>
                     <Link

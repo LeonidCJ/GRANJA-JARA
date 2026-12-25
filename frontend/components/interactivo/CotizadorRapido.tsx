@@ -157,12 +157,12 @@ export default function CotizadorRapido() {
       {/* Columna izquierda: configuración interactiva con alineación uniforme */}
       <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 space-y-7 flex flex-col justify-between">
         <div className="space-y-7">
-          <div className="space-y-1.5 text-left">
+          <div className="space-y-1 text-left">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-forest-900 leading-tight">
               Arma tu pedido
             </h2>
-            <p className="text-sm sm:text-base text-stone-600 max-w-lg leading-relaxed">
-              Configura el producto, la raza y la cantidad para agregarlo al carrito o consultarlo por WhatsApp.
+            <p className="text-sm sm:text-base text-stone-600 max-w-lg">
+              Elige producto, raza y cantidad para pedir o consultar por WhatsApp.
             </p>
           </div>
 

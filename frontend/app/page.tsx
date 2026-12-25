@@ -21,7 +21,7 @@ export default function Home() {
             <SectionHeading
               align="left"
               title="Qué ofrecemos"
-              subtitle="Huevos fértiles y de consumo, aves ornamentales y servicio de incubación desde Jumbilla."
+              subtitle="Huevos, aves ornamentales y servicio de incubación."
             />
             <Link
               href="/catalogo"
@@ -42,7 +42,7 @@ export default function Home() {
             <SectionHeading
               align="left"
               title="Cómo trabajamos"
-              subtitle="Selecciona cada área para conocer nuestras instalaciones, alimentación y modalidad de entregas."
+              subtitle="Explora nuestras instalaciones, alimentación y entregas."
             />
             <Link
               href="/nosotros"

@@ -32,10 +32,10 @@ export default function ContactoPage() {
   );
 
   const tipsConsulta = [
-    'Respondemos directamente, sin intermediarios',
-    'Atención de Domingo a Viernes (8:00 a.m. – 8:00 p.m.)',
-    'Te compartimos fotos reales actuales antes de confirmar',
-    'Acordamos fecha y hora de entrega antes de cada despacho',
+    'Atención directa sin intermediarios',
+    'Domingo a Viernes, de 8:00 a.m. a 8:00 p.m.',
+    'Fotos reales actuales antes de confirmar',
+    'Coordinación previa de fecha y entrega',
   ];
 
   return (
@@ -199,11 +199,11 @@ export default function ContactoPage() {
       <section className="relative py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-cream-200 border-t border-stone-200/70 overflow-hidden">
         <CornerBotanicalLeaves
           side="left"
-          className="absolute top-0 left-0 w-24 sm:w-40 z-0 opacity-80"
+          className="hidden sm:block absolute -top-2 -left-4 w-32 lg:w-40 z-0 opacity-90"
         />
         <CornerBotanicalLeaves
           side="right"
-          className="absolute top-0 right-0 w-24 sm:w-40 z-0 opacity-80"
+          className="hidden sm:block absolute -top-2 -right-4 w-32 lg:w-40 z-0 opacity-90"
         />
         <div className="max-w-7xl mx-auto relative z-10 space-y-10">
           <SectionHeading
@@ -211,7 +211,7 @@ export default function ContactoPage() {
             botanical
             title="Amazonas y"
             accent="Lima"
-            subtitle="Selecciona un destino para ver cómo coordinamos el retiro o el envío desde Jumbilla."
+            subtitle="Elige tu destino para ver cómo coordinamos la entrega."
           />
 
           <MapaEnviosInteractivo />
