@@ -94,8 +94,8 @@ export default function NosotrosPage() {
                 <div className="relative rounded-2xl overflow-hidden border-2 border-yolk-500/60 shadow-2xl aspect-[16/10] bg-forest-800 group">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/images/jumbilla-amazonas.jpg"
-                    alt="Vista panorámica real de Jumbilla, Bongará, Amazonas, Perú"
+                    src="/images/jumbilla-plaza.jpg"
+                    alt="Vista panorámica real de la Plaza de Armas de Jumbilla, Bongará, Amazonas, Perú"
                     loading="lazy"
                     decoding="async"
                     className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"

@@ -8,8 +8,8 @@ import WaveDivider from '@/components/ui/WaveDivider';
 const SLIDES = [
   {
     src: '/images/hero/hero-amazonas.jpg',
-    alt: 'Amanecer en pueblo tranquilo de Amazonas, Perú',
-    pos: 'object-center',
+    alt: 'Vista real de Jumbilla, Bongará, Amazonas, Perú',
+    pos: 'object-[center_45%]',
   },
   {
     src: '/images/hero/hero-huevos.jpg',

@@ -24,7 +24,8 @@ const AREAS = [
     descripcion:
       'Aquí viven nuestras aves de distintas razas en un ambiente propio, con comederos, cama seca y manejo familiar diario.',
     imagen: '/images/editorial/nosotros-gallinas.jpg',
-    imagenAlt: 'Imagen referencial de gallinas alimentándose en un espacio cerrado de madera',
+    imagenAlt: 'Aves ornamentales Brahma fotografiadas en Granja Jara',
+    objectPosition: 'object-[center_32%]',
     icon: Home,
     destacadoPrincipal: {
       icon: Home,
@@ -46,7 +47,8 @@ const AREAS = [
     descripcion:
       'Contamos con un ambiente separado exclusivamente para la incubadora, donde acompañamos el nacimiento de nuestros pollos y también brindamos el servicio de incubación.',
     imagen: '/images/editorial/nosotros-incubacion.jpg',
-    imagenAlt: 'Imagen referencial de pollitos recién nacidos descansando bajo luz cálida',
+    imagenAlt: 'Pollitos nacidos en Granja Jara, Jumbilla',
+    objectPosition: 'object-[center_28%]',
     icon: Thermometer,
     destacadoPrincipal: {
       icon: ShieldCheck,
@@ -68,7 +70,8 @@ const AREAS = [
     descripcion:
       'Alimentamos a nuestras aves con comida especial formulada para su etapa de desarrollo y postura, y aplicamos sus vacunas correspondientes.',
     imagen: '/images/editorial/nosotros-alimento.jpg',
-    imagenAlt: 'Imagen referencial de alimento especial balanceado para aves',
+    imagenAlt: 'Grano de maíz seleccionado para la alimentación de las aves',
+    objectPosition: 'object-center',
     icon: Wheat,
     destacadoPrincipal: {
       icon: Wheat,
@@ -180,7 +183,7 @@ export default function RecorridoGranja() {
             alt={activeArea.imagenAlt}
             loading="lazy"
             decoding="async"
-            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+            className={`w-full h-full object-cover ${activeArea.objectPosition} group-hover:scale-105 transition-transform duration-700`}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-forest-900/90 via-forest-900/20 to-transparent" />
 
@@ -265,7 +268,7 @@ export default function RecorridoGranja() {
       </div>
 
       <p className="text-xs sm:text-sm text-stone-500">
-        Imágenes ilustrativas referenciales. Puedes solicitar fotos reales actuales por WhatsApp.
+        Fotografías reales de Granja Jara y de referencia. También puedes solicitar fotos actuales por WhatsApp.
       </p>
     </div>
   );
