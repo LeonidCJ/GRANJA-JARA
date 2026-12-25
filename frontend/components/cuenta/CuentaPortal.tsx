@@ -230,8 +230,8 @@ export default function CuentaPortal() {
   if (!session) {
     return (
       <div className="min-h-screen bg-cream-100 flex flex-col justify-between relative overflow-hidden">
-        <div className="flex-1 flex flex-col items-center justify-center px-5 pt-10 pb-8 relative z-20">
-          <div className="w-full max-w-[410px] sm:bg-white sm:rounded-[32px] sm:border sm:border-stone-200/90 sm:shadow-soft sm:p-8 space-y-6">
+        <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pt-10 pb-8 relative z-20">
+          <div className="w-full max-w-md mx-auto sm:bg-white sm:rounded-3xl sm:border sm:border-stone-200/90 sm:shadow-soft sm:p-8 space-y-6">
             {/* Emblema de marca centrado */}
             <div className="text-center space-y-2">
               <div className="relative inline-flex items-center justify-center">
