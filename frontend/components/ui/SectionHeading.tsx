@@ -1,3 +1,5 @@
+import { HeadingLeafAccent } from '@/components/ui/FarmDecorations';
+
 interface SectionHeadingProps {
   /** Conservado opcional por compatibilidad */
   eyebrow?: string;
@@ -6,6 +8,8 @@ interface SectionHeadingProps {
   accent?: string;
   subtitle?: string;
   align?: 'center' | 'left';
+  /** Hojas botánicas orgánicas flanqueando el título centrado */
+  botanical?: boolean;
 }
 
 export function BurstStrokes({ className = '' }: { className?: string }) {
@@ -28,6 +32,7 @@ export default function SectionHeading({
   accent,
   subtitle,
   align = 'center',
+  botanical = false,
 }: SectionHeadingProps) {
   const isLeft = align === 'left';
 
@@ -37,10 +42,20 @@ export default function SectionHeading({
         isLeft ? 'text-left max-w-2xl' : 'text-center max-w-3xl mx-auto'
       }`}
     >
-      <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-serif font-bold text-forest-900 text-balance leading-[1.12]">
-        {title}
-        {accent ? ` ${accent}` : ''}
-      </h2>
+      <div
+        className={`flex items-center gap-2.5 sm:gap-3.5 ${
+          isLeft ? 'justify-start' : 'justify-center'
+        }`}
+      >
+        {botanical && !isLeft && <HeadingLeafAccent side="left" />}
+        <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-serif font-bold text-forest-900 text-balance leading-[1.12]">
+          {title}
+          {accent ? (
+            <span className="text-forest-600">{` ${accent}`}</span>
+          ) : null}
+        </h2>
+        {botanical && !isLeft && <HeadingLeafAccent side="right" />}
+      </div>
       {subtitle && (
         <p
           className={`text-sm sm:text-base text-stone-600 leading-relaxed text-balance ${
@@ -49,6 +64,12 @@ export default function SectionHeading({
         >
           {subtitle}
         </p>
+      )}
+      {botanical && !isLeft && (
+        <span
+          aria-hidden="true"
+          className="block w-14 h-0.5 rounded-full bg-forest-500/45 mx-auto pt-0.5"
+        />
       )}
     </div>
   );

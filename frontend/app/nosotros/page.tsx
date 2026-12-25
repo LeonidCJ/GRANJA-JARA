@@ -10,6 +10,10 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { FarmHouseEmblem } from '@/components/ui/FarmIcons';
+import {
+  CornerBotanicalLeaves,
+  SoftFarmHills,
+} from '@/components/ui/FarmDecorations';
 import Reveal from '@/components/ui/Reveal';
 import RecorridoGranja from '@/components/interactivo/RecorridoGranja';
 import PasosPedidoInteractivo from '@/components/interactivo/PasosPedidoInteractivo';
@@ -160,25 +164,30 @@ export default function NosotrosPage() {
         </div>
       </section>
 
-      {/* 3. Cómo hacer un pedido (recorrido interactivo con riel animado) */}
-      <section className="py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-white border-b border-stone-200/70">
-        <div className="max-w-7xl mx-auto space-y-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <SectionHeading
-              align="left"
-              title="Cómo hacer un pedido"
-              subtitle="Haz clic en cada paso para ver cómo comprar desde la web o coordinar por WhatsApp."
-            />
-            <Link
-              href="/catalogo"
-              className="link-editorial text-sm sm:text-base font-semibold text-forest-900 hover:text-yolk-700 shrink-0 w-fit"
-            >
-              Ver catálogo disponible
-            </Link>
-          </div>
+      {/* 3. Cómo hacer un pedido (con decoraciones botánicas orgánicas y pasos centrados) */}
+      <section className="relative py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-white via-[#f7fbf7] to-forest-50/60 border-b border-stone-200/70 overflow-hidden">
+        <CornerBotanicalLeaves
+          side="left"
+          className="absolute top-0 left-0 w-28 sm:w-44 lg:w-52 z-0"
+        />
+        <CornerBotanicalLeaves
+          side="right"
+          className="absolute top-0 right-0 w-28 sm:w-44 lg:w-52 z-0"
+        />
+
+        <div className="max-w-7xl mx-auto relative z-10 space-y-10 pb-8">
+          <SectionHeading
+            align="center"
+            botanical
+            title="Cómo hacer un"
+            accent="pedido"
+            subtitle="Puedes comprar directo desde la web con tu cuenta o coordinar por WhatsApp."
+          />
 
           <PasosPedidoInteractivo />
         </div>
+
+        <SoftFarmHills className="absolute bottom-0 inset-x-0 z-0" />
       </section>
 
       {/* 4. Preguntas frecuentes + cierre proporcionado */}

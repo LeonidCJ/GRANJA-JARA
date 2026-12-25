@@ -11,6 +11,7 @@ import {
 import ContactoForm from '@/components/contacto/ContactoForm';
 import CopyButton from '@/components/contacto/CopyButton';
 import MapaEnviosInteractivo from '@/components/interactivo/MapaEnviosInteractivo';
+import { CornerBotanicalLeaves } from '@/components/ui/FarmDecorations';
 import WaveDivider from '@/components/ui/WaveDivider';
 import PageHeader from '@/components/ui/PageHeader';
 import SectionHeading from '@/components/ui/SectionHeading';
@@ -195,23 +196,23 @@ export default function ContactoPage() {
       </section>
 
       {/* 3. Modalidades de entrega y envíos (visor interactivo con rutas animadas) */}
-      <section className="py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-cream-200 border-t border-stone-200/70">
-        <div className="max-w-7xl mx-auto space-y-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <SectionHeading
-              align="left"
-              title="Amazonas y Lima"
-              subtitle="Selecciona un destino para ver cómo coordinamos el retiro o el envío desde Jumbilla."
-            />
-            <a
-              href={whatsappDirecto}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="link-editorial text-sm sm:text-base font-semibold text-forest-900 hover:text-yolk-700 shrink-0 w-fit"
-            >
-              Consultar fecha de envío
-            </a>
-          </div>
+      <section className="relative py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-cream-200 border-t border-stone-200/70 overflow-hidden">
+        <CornerBotanicalLeaves
+          side="left"
+          className="absolute top-0 left-0 w-24 sm:w-40 z-0 opacity-80"
+        />
+        <CornerBotanicalLeaves
+          side="right"
+          className="absolute top-0 right-0 w-24 sm:w-40 z-0 opacity-80"
+        />
+        <div className="max-w-7xl mx-auto relative z-10 space-y-10">
+          <SectionHeading
+            align="center"
+            botanical
+            title="Amazonas y"
+            accent="Lima"
+            subtitle="Selecciona un destino para ver cómo coordinamos el retiro o el envío desde Jumbilla."
+          />
 
           <MapaEnviosInteractivo />
         </div>

@@ -327,22 +327,28 @@ export default function MapaEnviosInteractivo() {
           </svg>
         </div>
 
-        {/* Detalles y botón de coordinación directa sincronizado */}
-        <div key={active.id} className="animate-panel-reveal space-y-5">
-          <div className="space-y-2">
-            <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white leading-tight">
+        {/* Detalles y botón de coordinación directa centrados y equilibrados */}
+        <div
+          key={active.id}
+          className="animate-panel-reveal text-center flex flex-col items-center space-y-5"
+        >
+          <div className="space-y-2 max-w-lg mx-auto">
+            <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white leading-tight text-balance">
               {active.titulo}
             </h3>
-            <p className="text-sm sm:text-base text-sage-100/90 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base text-sage-100/90 leading-relaxed text-balance">
               {active.descripcion}
             </p>
           </div>
 
-          <ul className="space-y-2.5 text-sm text-sage-100">
+          <ul className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 text-xs sm:text-sm text-sage-100">
             {active.puntos.map((punto) => (
-              <li key={punto} className="flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-full bg-yolk-500 text-forest-900 flex items-center justify-center shrink-0 mt-0.5">
-                  <Check size={12} strokeWidth={3} aria-hidden="true" />
+              <li
+                key={punto}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/[0.07] border border-white/12"
+              >
+                <span className="w-4 h-4 rounded-full bg-yolk-500 text-forest-900 flex items-center justify-center shrink-0">
+                  <Check size={11} strokeWidth={3} aria-hidden="true" />
                 </span>
                 <span>{punto}</span>
               </li>

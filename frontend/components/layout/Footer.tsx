@@ -184,16 +184,6 @@ export default function Footer() {
           </div>
         </div>
       </div>
-
-      {/* Firma tipográfica editorial a ancho completo */}
-      <div
-        aria-hidden="true"
-        className="max-w-7xl mx-auto mt-8 pt-2 border-t border-white/[0.06] select-none pointer-events-none overflow-hidden"
-      >
-        <p className="font-serif font-bold text-center text-white/[0.06] tracking-tight leading-[0.88] text-[clamp(3.2rem,12vw,9.5rem)] whitespace-nowrap">
-          Granja Jara
-        </p>
-      </div>
     </footer>
   );
 }
