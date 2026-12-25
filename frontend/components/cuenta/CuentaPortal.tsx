@@ -25,6 +25,7 @@ import {
   RefreshCw,
   LogIn,
   UserPlus,
+  ArrowLeft,
   ArrowRight,
   LayoutDashboard,
 } from 'lucide-react';
@@ -214,9 +215,9 @@ export default function CuentaPortal() {
 
   if (loading) {
     return (
-      <div className="min-h-[75vh] bg-cream-100 pt-28 pb-16 px-4 flex flex-col items-center justify-center gap-3">
-        <BrandLogo size={56} priority alt="" />
-        <p className="text-xs font-semibold uppercase tracking-widest text-forest-900/70">
+      <div className="min-h-screen bg-forest-900 flex flex-col items-center justify-center gap-3 text-white">
+        <BrandLogo size={74} priority alt="" className="drop-shadow-md" />
+        <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
           Cargando tu cuenta...
         </p>
       </div>
@@ -224,190 +225,253 @@ export default function CuentaPortal() {
   }
 
   // ==============================================================
-  // VISTA SIN SESIÓN: LOGIN / REGISTRO DE CLIENTE
+  // VISTA SIN SESIÓN: LOGIN / REGISTRO FULL-SCREEN (ESTILO /admin)
   // ==============================================================
   if (!session) {
     return (
-      <div className="min-h-screen bg-cream-100 pt-24 sm:pt-28 pb-16 px-4 sm:px-6 flex items-center justify-center">
-        <div className="w-full max-w-md bg-white rounded-[30px] border border-stone-200/90 shadow-soft p-6 sm:p-8 space-y-6">
-          <div className="text-center space-y-2">
-            <BrandLogo size={76} priority alt="Logo Granja Jara" className="mx-auto" />
-            <div>
-              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-forest-900">
-                Mi cuenta
-              </h1>
-              <p className="text-xs sm:text-sm text-stone-600 mt-0.5">
-                Guarda tus datos, revisa tus pedidos, envía mensajes y recibe avisos de envío.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 bg-cream-100 p-1 rounded-2xl border border-stone-200 gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('login');
-                setAuthError(null);
-                setAuthInfo(null);
-              }}
-              className={`py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
-                authMode === 'login'
-                  ? 'bg-forest-900 text-white shadow-2xs'
-                  : 'text-stone-600 hover:text-forest-900'
-              }`}
-            >
-              Iniciar sesión
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('register');
-                setAuthError(null);
-                setAuthInfo(null);
-              }}
-              className={`py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
-                authMode === 'register'
-                  ? 'bg-forest-900 text-white shadow-2xs'
-                  : 'text-stone-600 hover:text-forest-900'
-              }`}
-            >
-              Crear cuenta
-            </button>
-          </div>
-
-          {authError && (
-            <div className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
-              <AlertCircle size={15} className="shrink-0 mt-0.5" />
-              <span>{authError}</span>
-            </div>
-          )}
-
-          {authInfo && (
-            <div className="rounded-2xl bg-forest-50 border border-forest-200 p-3 text-xs text-forest-900 flex items-start gap-2">
-              <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-forest-800" />
-              <span>{authInfo}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleAuthSubmit} className="space-y-3.5">
-            {authMode === 'register' && (
-              <>
-                <div className="relative">
-                  <label htmlFor={`${baseId}-rname`} className="sr-only">
-                    Nombre completo
-                  </label>
-                  <User
-                    size={16}
-                    aria-hidden="true"
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
-                  />
-                  <input
-                    id={`${baseId}-rname`}
-                    type="text"
-                    required
-                    minLength={2}
-                    value={regName}
-                    onChange={(e) => setRegName(e.target.value)}
-                    placeholder="Nombre completo *"
-                    className="w-full min-h-[46px] bg-cream-100 border border-stone-200 pl-10 pr-4 py-2.5 rounded-2xl text-sm outline-none focus:border-forest-900 focus:bg-white"
-                  />
-                </div>
-                <div className="relative">
-                  <label htmlFor={`${baseId}-rphone`} className="sr-only">
-                    Celular / WhatsApp
-                  </label>
-                  <Phone
-                    size={16}
-                    aria-hidden="true"
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
-                  />
-                  <input
-                    id={`${baseId}-rphone`}
-                    type="tel"
-                    required
-                    minLength={6}
-                    value={regPhone}
-                    onChange={(e) => setRegPhone(e.target.value)}
-                    placeholder="Celular / WhatsApp *"
-                    className="w-full min-h-[46px] bg-cream-100 border border-stone-200 pl-10 pr-4 py-2.5 rounded-2xl text-sm outline-none focus:border-forest-900 focus:bg-white"
-                  />
-                </div>
-              </>
-            )}
-
-            <div className="relative">
-              <label htmlFor={`${baseId}-email`} className="sr-only">
-                Correo electrónico
-              </label>
-              <Mail
-                size={16}
-                aria-hidden="true"
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
-              />
-              <input
-                id={`${baseId}-email`}
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Correo electrónico *"
-                className="w-full min-h-[46px] bg-cream-100 border border-stone-200 pl-10 pr-4 py-2.5 rounded-2xl text-sm outline-none focus:border-forest-900 focus:bg-white"
-              />
+      <div className="min-h-screen bg-cream-100 flex flex-col justify-between relative overflow-hidden">
+        <div className="flex-1 flex flex-col items-center justify-center px-5 pt-10 pb-8 relative z-20">
+          <div className="w-full max-w-[410px] sm:bg-white sm:rounded-[32px] sm:border sm:border-stone-200/90 sm:shadow-soft sm:p-8 space-y-6">
+            {/* Emblema de marca centrado */}
+            <div className="text-center space-y-2">
+              <div className="relative inline-flex items-center justify-center">
+                <span
+                  aria-hidden="true"
+                  className="absolute -inset-2 rounded-full bg-forest-500/15 blur-md"
+                />
+                <BrandLogo
+                  size={96}
+                  priority
+                  alt="Logo Granja Jara"
+                  className="relative drop-shadow-sm"
+                />
+              </div>
+              <div>
+                <h1 className="font-serif text-3xl font-bold text-forest-900 leading-tight">
+                  Granja Jara
+                </h1>
+                <p className="text-xs font-semibold text-stone-500 tracking-wide mt-0.5">
+                  Acceso a tu cuenta
+                </p>
+              </div>
             </div>
 
-            <div className="relative">
-              <label htmlFor={`${baseId}-pass`} className="sr-only">
-                Contraseña
-              </label>
-              <Lock
-                size={16}
-                aria-hidden="true"
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
-              />
-              <input
-                id={`${baseId}-pass`}
-                type={showPass ? 'text' : 'password'}
-                required
-                minLength={6}
-                autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={
-                  authMode === 'login' ? 'Contraseña *' : 'Crea una contraseña (mín. 6) *'
-                }
-                className="w-full min-h-[46px] bg-cream-100 border border-stone-200 pl-10 pr-11 py-2.5 rounded-2xl text-sm outline-none focus:border-forest-900 focus:bg-white"
-              />
+            {/* Selector Iniciar sesión / Crear cuenta */}
+            <div className="grid grid-cols-2 bg-cream-200/80 p-1 rounded-2xl border border-stone-200/80 gap-1">
               <button
                 type="button"
-                onClick={() => setShowPass((p) => !p)}
-                aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl text-stone-500 hover:text-forest-900 flex items-center justify-center cursor-pointer"
+                onClick={() => {
+                  setAuthMode('login');
+                  setAuthError(null);
+                  setAuthInfo(null);
+                }}
+                className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  authMode === 'login'
+                    ? 'bg-forest-900 text-white shadow-2xs'
+                    : 'text-stone-600 hover:text-forest-900'
+                }`}
               >
-                {showPass ? <EyeOff size={17} /> : <Eye size={17} />}
+                Ingresar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('register');
+                  setAuthError(null);
+                  setAuthInfo(null);
+                }}
+                className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  authMode === 'register'
+                    ? 'bg-forest-900 text-white shadow-2xs'
+                    : 'text-stone-600 hover:text-forest-900'
+                }`}
+              >
+                Crear cuenta
               </button>
             </div>
 
-            <button
-              type="submit"
-              disabled={authBusy}
-              className="btn-sheen w-full min-h-[48px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-soft"
-            >
-              {authMode === 'login' ? (
-                <LogIn size={17} className="text-yolk-500" />
-              ) : (
-                <UserPlus size={17} className="text-yolk-500" />
+            <div className="text-center space-y-0.5">
+              <h2 className="font-serif text-2xl font-bold text-forest-900">
+                {authMode === 'login' ? 'Bienvenido' : 'Crea tu cuenta'}
+              </h2>
+              <p className="text-xs text-stone-500">
+                {authMode === 'login'
+                  ? 'Ingresa para ver tus pedidos, mensajes o panel'
+                  : 'Guarda tus datos de envío y sigue tus pedidos'}
+              </p>
+            </div>
+
+            {authError && (
+              <div className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
+                <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                <span>{authError}</span>
+              </div>
+            )}
+
+            {authInfo && (
+              <div className="rounded-2xl bg-forest-50 border border-forest-200 p-3 text-xs text-forest-900 flex items-start gap-2">
+                <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-forest-800" />
+                <span>{authInfo}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleAuthSubmit} className="space-y-3.5">
+              {authMode === 'register' && (
+                <>
+                  <div className="relative">
+                    <label htmlFor={`${baseId}-rname`} className="sr-only">
+                      Nombre completo
+                    </label>
+                    <User
+                      size={17}
+                      aria-hidden="true"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
+                    />
+                    <input
+                      id={`${baseId}-rname`}
+                      type="text"
+                      required
+                      minLength={2}
+                      value={regName}
+                      onChange={(e) => setRegName(e.target.value)}
+                      placeholder="Nombre completo"
+                      className="w-full min-h-[50px] bg-white sm:bg-cream-100 border border-stone-200/90 pl-11 pr-4 py-3 rounded-2xl text-sm text-stone-800 outline-none focus:border-forest-900 focus:bg-white shadow-2xs"
+                    />
+                  </div>
+                  <div className="relative">
+                    <label htmlFor={`${baseId}-rphone`} className="sr-only">
+                      Celular / WhatsApp
+                    </label>
+                    <Phone
+                      size={17}
+                      aria-hidden="true"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
+                    />
+                    <input
+                      id={`${baseId}-rphone`}
+                      type="tel"
+                      required
+                      minLength={6}
+                      value={regPhone}
+                      onChange={(e) => setRegPhone(e.target.value)}
+                      placeholder="Celular / WhatsApp"
+                      className="w-full min-h-[50px] bg-white sm:bg-cream-100 border border-stone-200/90 pl-11 pr-4 py-3 rounded-2xl text-sm text-stone-800 outline-none focus:border-forest-900 focus:bg-white shadow-2xs"
+                    />
+                  </div>
+                </>
               )}
-              <span>
-                {authBusy
-                  ? 'Procesando...'
-                  : authMode === 'login'
-                  ? 'Ingresar a mi cuenta'
-                  : 'Crear mi cuenta'}
-              </span>
-            </button>
-          </form>
+
+              <div className="relative">
+                <label htmlFor={`${baseId}-email`} className="sr-only">
+                  Correo electrónico
+                </label>
+                <Mail
+                  size={17}
+                  aria-hidden="true"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
+                />
+                <input
+                  id={`${baseId}-email`}
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Correo electrónico"
+                  className="w-full min-h-[50px] bg-white sm:bg-cream-100 border border-stone-200/90 pl-11 pr-4 py-3 rounded-2xl text-sm text-stone-800 outline-none focus:border-forest-900 focus:bg-white shadow-2xs"
+                />
+              </div>
+
+              <div className="relative">
+                <label htmlFor={`${baseId}-pass`} className="sr-only">
+                  Contraseña
+                </label>
+                <Lock
+                  size={17}
+                  aria-hidden="true"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
+                />
+                <input
+                  id={`${baseId}-pass`}
+                  type={showPass ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={
+                    authMode === 'login' ? 'Contraseña' : 'Crea una contraseña (mín. 6)'
+                  }
+                  className="w-full min-h-[50px] bg-white sm:bg-cream-100 border border-stone-200/90 pl-11 pr-12 py-3 rounded-2xl text-sm text-stone-800 outline-none focus:border-forest-900 focus:bg-white shadow-2xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((p) => !p)}
+                  aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl text-stone-500 hover:text-forest-900 flex items-center justify-center cursor-pointer"
+                >
+                  {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="btn-sheen w-full min-h-[52px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-2xl font-bold text-base flex items-center justify-center gap-2 cursor-pointer shadow-soft mt-1"
+              >
+                {authMode === 'login' ? (
+                  <LogIn size={18} className="text-yolk-500" />
+                ) : (
+                  <UserPlus size={18} className="text-yolk-500" />
+                )}
+                <span>
+                  {authBusy
+                    ? 'Verificando...'
+                    : authMode === 'login'
+                    ? 'Ingresar'
+                    : 'Crear cuenta'}
+                </span>
+              </button>
+            </form>
+
+            <div className="pt-1 text-center">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-forest-900 transition-colors"
+              >
+                <ArrowLeft size={13} />
+                <span>Volver a la tienda</span>
+              </Link>
+            </div>
+          </div>
         </div>
+
+        {/* Pie curvo verde bosque idéntico al de /admin */}
+        <footer className="relative w-full mt-auto select-none">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1440 150"
+            preserveAspectRatio="none"
+            className="w-full h-24 sm:h-28 block"
+          >
+            <path
+              d="M0,90 C280,25 560,120 920,65 C1150,30 1320,55 1440,80 L1440,150 L0,150 Z"
+              fill="#d9e8dc"
+            />
+            <path
+              d="M0,105 C360,55 720,125 1100,82 C1260,64 1360,72 1440,86 L1440,150 L0,150 Z"
+              fill="#264d32"
+            />
+          </svg>
+          <div className="bg-forest-900 pb-6 pt-1 text-center px-4">
+            <p className="text-sm font-medium text-white/95 tracking-wide">
+              Crianza avícola familiar
+            </p>
+            <p className="text-[11px] text-yolk-500/90 mt-0.5">
+              Granja Jara · Jumbilla, Amazonas
+            </p>
+          </div>
+        </footer>
       </div>
     );
   }

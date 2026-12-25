@@ -8,7 +8,47 @@ import ScrollToTop from '@/components/layout/ScrollToTop';
 import SplashScreen from '@/components/layout/SplashScreen';
 import CartDrawer from '@/components/tienda/CartDrawer';
 import { CartProvider } from '@/lib/cart-context';
-import { CustomerAuthProvider } from '@/lib/customer-auth-context';
+import { CustomerAuthProvider, useCustomerAuth } from '@/lib/customer-auth-context';
+
+function PublicShellContent({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const { session } = useCustomerAuth();
+
+  // En /cuenta sin sesión mostramos la pantalla de acceso limpia (estilo /admin),
+  // sin el Navbar/Footer gigante ni botones flotantes encima.
+  const isStandaloneAuthView = pathname === '/cuenta' && !session;
+
+  if (isStandaloneAuthView) {
+    return (
+      <>
+        <main id="contenido-principal" tabIndex={-1} className="flex-1 overflow-x-clip outline-none">
+          {children}
+        </main>
+        <CartDrawer />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <SplashScreen />
+      <a
+        href="#contenido-principal"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-yolk-500 focus:text-forest-900 focus:font-bold focus:text-sm focus:shadow-lg"
+      >
+        Saltar al contenido principal
+      </a>
+      <Navbar />
+      <main id="contenido-principal" tabIndex={-1} className="flex-1 overflow-x-clip outline-none">
+        {children}
+      </main>
+      <Footer />
+      <CartDrawer />
+      <ScrollToTop />
+      <WhatsAppFloat />
+    </>
+  );
+}
 
 export default function SiteShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -21,21 +61,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
   return (
     <CustomerAuthProvider>
       <CartProvider>
-        <SplashScreen />
-        <a
-          href="#contenido-principal"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-yolk-500 focus:text-forest-900 focus:font-bold focus:text-sm focus:shadow-lg"
-        >
-          Saltar al contenido principal
-        </a>
-        <Navbar />
-        <main id="contenido-principal" tabIndex={-1} className="flex-1 overflow-x-clip outline-none">
-          {children}
-        </main>
-        <Footer />
-        <CartDrawer />
-        <ScrollToTop />
-        <WhatsAppFloat />
+        <PublicShellContent>{children}</PublicShellContent>
       </CartProvider>
     </CustomerAuthProvider>
   );
