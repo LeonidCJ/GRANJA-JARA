@@ -13,6 +13,7 @@ import {
 import {
   adminCreateLedgerEntry,
   adminGetSignedVoucherUrl,
+  adminNotifyCustomer,
   adminSendMessage,
   adminUpdateOrder,
 } from '@/lib/supabase';
@@ -100,6 +101,14 @@ export default function AdminPagosView({
         activeOrder.id,
         '¡Pago verificado y aprobado! Ya estamos preparando tu pedido para la entrega.'
       ).catch(() => {});
+      await adminNotifyCustomer({
+        userId: activeOrder.customer_user_id,
+        orderId: activeOrder.id,
+        orderCode: activeOrder.code,
+        kind: 'payment_approved',
+        title: `Pago aprobado · Pedido #${activeOrder.code}`,
+        body: 'Tu comprobante fue validado por Granja Jara. Estamos preparando tu entrega.',
+      }).catch(() => {});
 
       setFeedback(`Pago de #${activeOrder.code} aprobado correctamente.`);
       await onRefresh();
@@ -123,6 +132,14 @@ export default function AdminPagosView({
         unread_admin: false,
       });
       await adminSendMessage(activeOrder.id, `Observación en tu pago: ${reason}`).catch(() => {});
+      await adminNotifyCustomer({
+        userId: activeOrder.customer_user_id,
+        orderId: activeOrder.id,
+        orderCode: activeOrder.code,
+        kind: 'payment_observed',
+        title: `Comprobante observado · #${activeOrder.code}`,
+        body: reason,
+      }).catch(() => {});
       setShowObserveForm(false);
       setObserveReason('');
       setFeedback(`Se solicitó una nueva captura para #${activeOrder.code}.`);

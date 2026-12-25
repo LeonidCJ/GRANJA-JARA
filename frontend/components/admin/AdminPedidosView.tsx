@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import {
   adminMarkMessagesRead,
+  adminNotifyCustomer,
   adminSendMessage,
   adminUpdateOrder,
 } from '@/lib/supabase';
@@ -174,6 +175,14 @@ export default function AdminPedidosView({
         activeOrder.id,
         `El monto total confirmado de tu pedido #${activeOrder.code} es ${formatPEN(numeric)}. Ya puedes subir tu comprobante de Yape o transferencia aquí.`
       ).catch(() => {});
+      await adminNotifyCustomer({
+        userId: activeOrder.customer_user_id,
+        orderId: activeOrder.id,
+        orderCode: activeOrder.code,
+        kind: 'quote_ready',
+        title: `Monto confirmado para #${activeOrder.code}`,
+        body: `El total de tu pedido es ${formatPEN(numeric)}. Ya puedes subir tu comprobante de Yape o transferencia.`,
+      }).catch(() => {});
       setFeedback('Monto actualizado y notificado al cliente en el chat.');
       await onRefresh();
     } finally {
@@ -201,6 +210,17 @@ export default function AdminPedidosView({
           : `Tu pedido #${activeOrder.code} fue despachado por ${DELIVERY_LABELS[agency].label}.${guide.trim() ? ` Guía/boleta: ${guide.trim()}.` : ''}${agencyNote.trim() ? ` ${agencyNote.trim()}` : ''}`;
 
       await adminSendMessage(activeOrder.id, dispatchMsg).catch(() => {});
+      await adminNotifyCustomer({
+        userId: activeOrder.customer_user_id,
+        orderId: activeOrder.id,
+        orderCode: activeOrder.code,
+        kind: 'order_dispatched',
+        title:
+          agency === 'ESTABLECIMIENTO'
+            ? `Pedido #${activeOrder.code} listo para retiro`
+            : `Pedido #${activeOrder.code} enviado por ${agency}`,
+        body: dispatchMsg,
+      }).catch(() => {});
       setFeedback(`Pedido #${activeOrder.code} marcado como enviado.`);
       await onRefresh();
     } finally {
@@ -213,7 +233,16 @@ export default function AdminPedidosView({
     if (!activeOrder || !replyText.trim()) return;
     setBusy(true);
     try {
-      await adminSendMessage(activeOrder.id, replyText);
+      const text = replyText.trim();
+      await adminSendMessage(activeOrder.id, text);
+      await adminNotifyCustomer({
+        userId: activeOrder.customer_user_id,
+        orderId: activeOrder.id,
+        orderCode: activeOrder.code,
+        kind: 'admin_message',
+        title: `Mensaje de Granja Jara (#${activeOrder.code})`,
+        body: text.length > 140 ? `${text.slice(0, 137)}...` : text,
+      }).catch(() => {});
       setReplyText('');
       await onRefresh();
     } finally {

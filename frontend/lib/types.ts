@@ -5,6 +5,35 @@ export type PaymentMethod = 'YAPE' | 'TRANSFERENCIA' | 'POR_DEFINIR';
 export type PaymentStatus = 'quote_requested' | 'pending' | 'approved' | 'observed';
 export type OrderStatus = 'new' | 'to_dispatch' | 'dispatched' | 'cancelled';
 export type LedgerType = 'venta' | 'gasto';
+export type CustomerNotificationKind =
+  | 'order_created'
+  | 'quote_ready'
+  | 'payment_approved'
+  | 'payment_observed'
+  | 'order_dispatched'
+  | 'admin_message';
+
+export interface CustomerProfile {
+  user_id: string;
+  full_name: string;
+  phone: string;
+  preferred_delivery: DeliveryMethod;
+  address: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface CustomerNotificationRecord {
+  id: string;
+  user_id: string;
+  order_id: string | null;
+  order_code: string;
+  kind: CustomerNotificationKind;
+  title: string;
+  body: string;
+  is_read: boolean;
+  created_at: string;
+}
 
 export interface DbProduct {
   id: string;
@@ -63,6 +92,7 @@ export interface OrderRecord {
   id: string;
   code: string;
   tracking_token: string;
+  customer_user_id?: string | null;
   client_name: string;
   client_phone: string;
   client_address: string;

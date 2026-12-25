@@ -3,19 +3,38 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
-import { Menu, X, MessageCircle, ShoppingBag } from 'lucide-react';
+import {
+  Menu,
+  X,
+  MessageCircle,
+  ShoppingBag,
+  User,
+  Bell,
+  CheckCheck,
+} from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import { NAV_LINKS, SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 import { useCart } from '@/lib/cart-context';
+import { useCustomerAuth } from '@/lib/customer-auth-context';
+import { formatRelativeTime } from '@/lib/types';
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { totalItems, openCart, recentOrders } = useCart();
+  const { totalItems, openCart } = useCart();
+  const {
+    session,
+    profile,
+    notifications,
+    unreadCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+  } = useCustomerAuth();
+
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const progressRef = useRef<HTMLDivElement>(null);
 
-  // Actualiza barra de progreso en GPU sin provocar re-renders en cada píxel de scroll
   useEffect(() => {
     let rafId = 0;
 
@@ -49,15 +68,17 @@ export default function Navbar() {
     };
   }, [pathname]);
 
-  // Cierra el menú móvil con la tecla Escape
   useEffect(() => {
-    if (!isMobileMenuOpen) return;
+    if (!isMobileMenuOpen && !notifOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsMobileMenuOpen(false);
+      if (e.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+        setNotifOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isMobileMenuOpen]);
+  }, [isMobileMenuOpen, notifOpen]);
 
   const isActive = (path: string) =>
     pathname === path || (path !== '/' && pathname.startsWith(path));
@@ -65,6 +86,11 @@ export default function Navbar() {
   const whatsappUrl = getWhatsAppUrl(
     'Hola Granja Jara, quisiera información sobre sus huevos y aves disponibles.'
   );
+
+  const firstName =
+    profile?.full_name?.trim().split(/\s+/)[0] ||
+    session?.user.email.split('@')[0] ||
+    'Mi cuenta';
 
   return (
     <>
@@ -75,12 +101,15 @@ export default function Navbar() {
             : 'bg-forest-900 border-b border-white/5'
         }`}
       >
-        <div className="max-w-7xl mx-auto h-16 lg:h-18 flex justify-between items-center gap-4">
+        <div className="max-w-7xl mx-auto h-16 lg:h-18 flex justify-between items-center gap-3">
           {/* Logo */}
           <Link
             href="/"
             className="flex items-center gap-2.5 text-white shrink-0 group rounded-lg"
-            onClick={() => setIsMobileMenuOpen(false)}
+            onClick={() => {
+              setIsMobileMenuOpen(false);
+              setNotifOpen(false);
+            }}
           >
             <span className="transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3 flex items-center justify-center shrink-0">
               <BrandLogo size={40} priority alt="" />
@@ -115,54 +144,154 @@ export default function Navbar() {
             })}
           </nav>
 
-          {/* Actions */}
-          <div className="flex items-center gap-2">
+          {/* Actions: Notificaciones + Mi cuenta + Carrito + Menú móvil */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Campanita de notificaciones (visible cuando el cliente inició sesión) */}
+            {session && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen((prev) => !prev)}
+                  aria-label={`Notificaciones (${unreadCount} sin leer)`}
+                  aria-expanded={notifOpen}
+                  className="relative min-h-[40px] min-w-[40px] rounded-lg bg-white/10 hover:bg-white/18 border border-white/15 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <Bell size={17} aria-hidden="true" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-forest-900">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div
+                    role="dialog"
+                    aria-label="Notificaciones recientes"
+                    className="absolute right-0 mt-2 w-80 max-w-[88vw] bg-white text-forest-900 rounded-2xl border border-stone-200 shadow-2xl overflow-hidden z-50 animate-tab-in"
+                  >
+                    <div className="px-4 py-3 bg-cream-100 border-b border-stone-200 flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-forest-900">
+                        Notificaciones
+                      </span>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => void markAllNotificationsRead()}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-forest-800 hover:underline cursor-pointer"
+                        >
+                          <CheckCheck size={13} />
+                          <span>Leer todas</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {notifications.length === 0 ? (
+                      <p className="p-5 text-xs text-stone-500 text-center">
+                        Aún no tienes notificaciones.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-stone-100 max-h-72 overflow-y-auto">
+                        {notifications.slice(0, 5).map((n) => (
+                          <Link
+                            key={n.id}
+                            href="/cuenta?tab=notificaciones"
+                            onClick={() => {
+                              if (!n.is_read) void markNotificationRead(n.id);
+                              setNotifOpen(false);
+                            }}
+                            className={`block px-4 py-3 hover:bg-cream-100/80 transition-colors ${
+                              n.is_read ? 'bg-white' : 'bg-forest-50/70'
+                            }`}
+                          >
+                            <p className="text-xs font-bold text-forest-900">{n.title}</p>
+                            <p className="text-[11px] text-stone-600 line-clamp-2 mt-0.5">
+                              {n.body}
+                            </p>
+                            <p className="text-[10px] text-stone-400 mt-1">
+                              {formatRelativeTime(n.created_at)}
+                            </p>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+
+                    <Link
+                      href="/cuenta?tab=notificaciones"
+                      onClick={() => setNotifOpen(false)}
+                      className="block px-4 py-2.5 text-center text-xs font-bold text-forest-900 bg-cream-100 hover:bg-cream-200 border-t border-stone-200 transition-colors"
+                    >
+                      Ver todo en Mi cuenta
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Mi cuenta (solo clientes — separado de /admin) */}
+            <Link
+              href="/cuenta"
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                setNotifOpen(false);
+              }}
+              aria-current={isActive('/cuenta') ? 'page' : undefined}
+              className={`min-h-[40px] px-2.5 sm:px-3.5 py-2 rounded-lg border inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold transition-colors ${
+                isActive('/cuenta')
+                  ? 'bg-yolk-500 text-forest-900 border-yolk-500'
+                  : 'bg-white/10 hover:bg-white/18 border-white/15 text-white'
+              }`}
+            >
+              <User size={16} aria-hidden="true" />
+              <span className="hidden sm:inline max-w-[100px] truncate">
+                {session ? firstName : 'Mi cuenta'}
+              </span>
+            </Link>
+
+            {/* Carrito */}
             <button
               type="button"
-              onClick={openCart}
+              onClick={() => {
+                setNotifOpen(false);
+                openCart();
+              }}
               aria-label={`Abrir carrito (${totalItems} productos)`}
-              className="relative min-h-[40px] min-w-[40px] px-3 py-2 rounded-lg bg-white/10 hover:bg-white/18 border border-white/15 text-white inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+              className="btn-sheen relative min-h-[40px] min-w-[40px] px-3 py-2 rounded-lg bg-yolk-500 hover:bg-yolk-600 text-forest-900 inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
             >
-              <ShoppingBag size={17} aria-hidden="true" className="text-yolk-500" />
+              <ShoppingBag size={17} aria-hidden="true" />
               <span className="hidden lg:inline">Carrito</span>
-              {totalItems > 0 ? (
-                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-yolk-500 text-forest-900 text-[11px] font-extrabold inline-flex items-center justify-center tabular-nums">
+              {totalItems > 0 && (
+                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-forest-900 text-yolk-500 text-[11px] font-extrabold inline-flex items-center justify-center tabular-nums">
                   {totalItems}
                 </span>
-              ) : recentOrders.length > 0 ? (
-                <span
-                  aria-hidden="true"
-                  className="w-2 h-2 rounded-full bg-yolk-500"
-                  title="Tienes pedidos recientes"
-                />
-              ) : null}
+              )}
             </button>
-
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-sheen hidden sm:inline-flex items-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm"
-            >
-              <MessageCircle size={16} aria-hidden="true" />
-              <span>WhatsApp</span>
-            </a>
 
             <button
               type="button"
               aria-label={isMobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
               aria-expanded={isMobileMenuOpen}
               aria-controls="menu-movil"
-              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-              className="md:hidden w-11 h-11 rounded-lg bg-white/10 text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition-[background-color,transform] cursor-pointer"
+              onClick={() => {
+                setNotifOpen(false);
+                setIsMobileMenuOpen((prev) => !prev);
+              }}
+              className="md:hidden w-10 h-10 rounded-lg bg-white/10 text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition-[background-color,transform] cursor-pointer"
             >
-              {isMobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+              {isMobileMenuOpen ? (
+                <X size={20} aria-hidden="true" />
+              ) : (
+                <Menu size={20} aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
 
-        {/* Barra sutil de progreso de lectura (GPU-composited) */}
-        <div aria-hidden="true" className="absolute bottom-0 left-0 right-0 h-[2px] bg-transparent pointer-events-none">
+        {/* Barra sutil de progreso de lectura */}
+        <div
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 right-0 h-[2px] bg-transparent pointer-events-none"
+        >
           <div
             ref={progressRef}
             className="h-full w-full bg-yolk-500 origin-left"
@@ -186,15 +315,24 @@ export default function Navbar() {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={`block min-h-[44px] leading-6 px-3.5 py-2.5 rounded-lg text-sm font-medium text-center transition-colors ${
-                    active
-                      ? 'bg-white/10 text-yolk-500'
-                      : 'text-white/90 hover:bg-white/5'
+                    active ? 'bg-white/10 text-yolk-500' : 'text-white/90 hover:bg-white/5'
                   }`}
                 >
                   {link.label}
                 </Link>
               );
             })}
+            <Link
+              href="/cuenta"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={`block min-h-[44px] leading-6 px-3.5 py-2.5 rounded-lg text-sm font-semibold text-center transition-colors ${
+                isActive('/cuenta')
+                  ? 'bg-white/10 text-yolk-500'
+                  : 'text-white/90 hover:bg-white/5'
+              }`}
+            >
+              {session ? `Mi cuenta (${firstName})` : 'Iniciar sesión / Crear cuenta'}
+            </Link>
             <div className="pt-2">
               <a
                 href={whatsappUrl}
@@ -211,12 +349,14 @@ export default function Navbar() {
         )}
       </header>
 
-      {/* Fondo atenuado al abrir menú móvil */}
-      {isMobileMenuOpen && (
+      {(isMobileMenuOpen || notifOpen) && (
         <div
           aria-hidden="true"
-          onClick={() => setIsMobileMenuOpen(false)}
-          className="fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px] md:hidden"
+          onClick={() => {
+            setIsMobileMenuOpen(false);
+            setNotifOpen(false);
+          }}
+          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[1px]"
         />
       )}
     </>

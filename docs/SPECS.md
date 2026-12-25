@@ -13,24 +13,31 @@ Documento de referencia funcional y técnica (estilo *Spec-Driven Development*).
 | `/aves` | Pública | Redirección / galería complementaria de aves ornamentales. |
 | `/nosotros` | Pública | Historia real en Jumbilla, áreas (gallinas, incubadora Brinsea, alimento/vacunas) y ubicación real. |
 | `/contacto` | Pública | WhatsApp, horario, correo, Facebook, TikTok y modalidades de envío (`Establecimiento`, `ETSA`, `Framel`). |
-| `/pedido/[code]?token=...` | Privada por token | Seguimiento en vivo del pedido del cliente, subida/reenvío de comprobante Yape/transferencia y chat directo con el dueño. |
-| `/admin` | Privada (Admin Auth) | PWA instalable para celular y Dashboard para PC. Excluida de buscadores (`robots.ts` + `noindex`). |
+| `/cuenta` | Clientes (Auth) | Portal del cliente: inicio de sesión / registro, **Mis datos** (autocompleta checkout), **Mis pedidos**, **Mensajes** y **Notificaciones**. |
+| `/pedido/[code]?token=...` | Privada (cliente dueño o token) | Seguimiento en vivo del pedido, subida/reenvío de comprobante Yape/transferencia y chat directo con el dueño. |
+| `/admin` | Privada (Admin Auth) | PWA instalable para celular y Dashboard para PC. Sesión separada de `/cuenta` y excluida de buscadores (`robots.ts` + `noindex`). |
 | `/manifest.webmanifest` | Técnica | Manifiesto PWA (`start_url: '/admin'`, `display: 'standalone'`, íconos oficiales). |
 
 ---
 
 ## 2. Flujos principales implementados
 
-### 2.1 Carrito y Checkout del cliente (`CartDrawer.tsx`)
-1. El cliente agrega productos (incluyendo la línea exacta de Brahma si aplica) desde `/catalogo`.
-2. El carrito persiste en `localStorage` (`gj_cart_v1`) y guarda accesos rápidos a pedidos recientes del navegador (`gj_my_orders_v1`).
-3. En el paso 2 del carrito elige:
-   - Nombre completo y celular/WhatsApp.
-   - Modalidad de entrega: `ESTABLECIMIENTO` (Jumbilla), `ETSA` (Amazonas) o `FRAMEL` (Lima) + referencia/dirección opcional.
-   - Modalidad de pago:
-     - **Yape / Transferencia:** muestra los datos cargados desde `business_settings` y permite adjuntar la captura del recibo (subida al bucket privado `vouchers/{tracking_token}/...`) + número de operación opcional.
-     - **Cotizar primero:** crea el pedido sin comprobante para que el dueño fije el monto total y el cliente pague después.
-4. Al confirmar, redirige a `/pedido/GJ-XXX?token=...`.
+### 2.1 Tienda completa, Carrito y Checkout autenticado (`CartDrawer.tsx`)
+1. El cliente puede agregar productos al carrito directamente desde **Inicio (`/`)** (destacados + armador rápido) y desde **Catálogo (`/catalogo`)** con precios/disponibilidad vivos de Supabase.
+2. El carrito persiste en `localStorage` (`gj_cart_v1`).
+3. Para confirmar el pedido (paso 2 del carrito), se exige iniciar sesión o crear cuenta de cliente (correo y contraseña). Se ofrece acceso rápido integrado en el mismo carrito sin perder los productos elegidos.
+4. Los datos guardados del cliente (`customer_profiles`) autocompletan nombre, WhatsApp, agencia preferida y dirección; al confirmar el pedido, también se guardan automáticamente para futuras compras.
+5. Modalidad de pago: **Yape / Transferencia** (con datos vivos de `business_settings` y subida privada a `vouchers/`) o **Cotizar primero**.
+6. Al confirmar, redirige a `/pedido/GJ-XXX?token=...` y registra la notificación inicial en `customer_notifications`.
+
+### 2.2 Portal de Clientes (`/cuenta`) y Notificaciones
+- **Sesión independiente:** Clientes usan `gj_customer_session_v1` y `/admin` usa `gj_admin_session_v1`. Los clientes jamás pueden entrar a `/admin` ni ver datos internos del negocio (`is_admin()` valida contra `public.admin_users`).
+- **Navbar:** botón **Mi cuenta** (muestra nombre cuando hay sesión), **campanita de notificaciones** con contador de no leídas y botón **Carrito**.
+- **4 pestañas en `/cuenta`:**
+  1. **Mis pedidos:** historial completo de pedidos del cliente con estado de pago/envío y acceso al detalle.
+  2. **Mensajes:** bandeja de conversaciones con Granja Jara agrupadas por pedido con respuesta directa.
+  3. **Notificaciones:** avisos en tiempo real cuando el dueño fija un monto, aprueba el pago, observa un comprobante, despacha por `Local`/`ETSA`/`Framel` o envía un mensaje (marcar como leídas).
+  4. **Mis datos:** edición de perfil (nombre, WhatsApp, entrega favorita, dirección) + cerrar sesión.
 
 ### 2.2 Seguimiento y Chat por pedido (`/pedido/[code]`)
 - Muestra progreso de 3 pasos (*Pedido recibido → Pago aprobado → Enviado / Listo*), lista de ítems, alertas si el comprobante fue observado y datos de guía/agencia al despacharse.
@@ -56,11 +63,13 @@ Documento de referencia funcional y técnica (estilo *Spec-Driven Development*).
 | Tabla | Rol | Acceso RLS |
 | --- | --- | --- |
 | `admin_users` | Correos autorizados para `/admin` | Solo lectura del propio correo autenticado |
+| `customer_profiles` | Perfil guardado del cliente (nombre, celular, entrega, dirección) | Solo el propio cliente (`auth.uid() = user_id`) o admin |
 | `business_settings` | Singleton (`id = 1`) con datos Yape y banco | Lectura pública / edición solo admin |
 | `products` | 9 productos reales del catálogo | Lectura pública / CRUD solo admin |
-| `orders` | Pedidos (`GJ-101+`), estado pago/envío, `tracking_token` | Invitado solo su pedido por token / admin todo |
-| `order_items` | Líneas de producto por pedido | Invitado solo su pedido / admin todo |
-| `order_messages` | Chat cliente ↔ dueño por pedido | Invitado solo su pedido / admin todo |
+| `orders` | Pedidos (`GJ-101+`), `customer_user_id`, estado pago/envío, `tracking_token` | Cliente dueño (`auth.uid() = customer_user_id`) o token / admin todo |
+| `order_items` | Líneas de producto por pedido | Cliente dueño o token / admin todo |
+| `order_messages` | Chat cliente ↔ dueño por pedido | Cliente dueño o token / admin todo |
+| `customer_notifications` | Avisos de estado de pago, despacho y mensajes para cada cliente | Lectura/actualización solo dueño de la cuenta / creación cliente o admin |
 | `ledger_entries` | Libro diario de ventas y gastos | 100 % privado (solo admin) |
 
 ---

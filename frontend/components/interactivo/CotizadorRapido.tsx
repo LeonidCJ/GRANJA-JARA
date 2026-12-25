@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Minus, Plus, MessageCircle, ClipboardList, Truck } from 'lucide-react';
-import { LINEAS_BRAHMA, TODAS_LAS_RAZAS_CONSULTA } from '@/data/productos';
+import { Minus, Plus, MessageCircle, ClipboardList, Truck, ShoppingBag, Check } from 'lucide-react';
+import { LINEAS_BRAHMA, PRODUCTOS, TODAS_LAS_RAZAS_CONSULTA } from '@/data/productos';
 import { SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
+import { useCart } from '@/lib/cart-context';
 
 const OPCIONES_INTERES = [
   { id: 'Huevos fértiles', label: 'Huevos fértiles', unidad: 'huevo', plural: 'huevos', defaultQty: 12, presets: [6, 12, 30], eligeRaza: true },
@@ -13,11 +14,13 @@ const OPCIONES_INTERES = [
 ] as const;
 
 export default function CotizadorRapido() {
+  const { addItem, openCart } = useCart();
   const [interesId, setInteresId] = useState<(typeof OPCIONES_INTERES)[number]['id']>('Huevos fértiles');
   const [raza, setRaza] = useState<string>('Brahma');
   const [lineaBrahma, setLineaBrahma] = useState<string>('Armiñado negro');
   const [cantidad, setCantidad] = useState<number>(12);
   const [envioId, setEnvioId] = useState<string>(SITE_CONFIG.envios[0].id);
+  const [justAdded, setJustAdded] = useState(false);
 
   const opcion = OPCIONES_INTERES.find((o) => o.id === interesId) ?? OPCIONES_INTERES[0];
   const envio = SITE_CONFIG.envios.find((e) => e.id === envioId) ?? SITE_CONFIG.envios[0];
@@ -43,6 +46,51 @@ export default function CotizadorRapido() {
 
   const whatsappUrl = getWhatsAppUrl(mensajeWhatsApp);
 
+  const handleAddConfiguredToCart = () => {
+    const productLookupId =
+      opcion.id === 'Huevos fértiles'
+        ? 'huevos-fertiles'
+        : opcion.id === 'Huevos de consumo'
+        ? 'huevos-consumo'
+        : opcion.id === 'Servicio de incubación'
+        ? 'servicio-incubacion'
+        : raza === 'Brahma'
+        ? 'pollos-brahma'
+        : raza === 'Colombiano Gigante'
+        ? 'pollo-colombiano-gigante'
+        : raza === 'Orpington'
+        ? 'pollo-orpington'
+        : raza === 'Plymouth Rock'
+        ? 'pollo-plymouth-rock'
+        : raza === 'Cochinchino'
+        ? 'pollo-cochinchino'
+        : 'pollo-silkie';
+
+    const matched = PRODUCTOS.find((p) => p.id === productLookupId);
+    addItem({
+      productId: matched?.id ?? productLookupId,
+      name:
+        opcion.id === 'Pollos ornamentales'
+          ? matched?.nombre ?? `Pollos ${raza}`
+          : opcion.label,
+      variantLabel:
+        opcion.id === 'Pollos ornamentales'
+          ? raza === 'Brahma'
+            ? `Línea ${lineaBrahma}`
+            : ''
+          : detalleRaza
+          ? `Raza ${detalleRaza}`
+          : '',
+      unitLabel: opcion.unidad,
+      unitPrice: matched?.precioReferencial ?? null,
+      quantity: cantidad,
+      image: matched?.imagen ?? null,
+    });
+    setJustAdded(true);
+    window.setTimeout(() => setJustAdded(false), 1800);
+    openCart();
+  };
+
   return (
     <div className="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden grid grid-cols-1 lg:grid-cols-12">
       {/* Columna izquierda: selección de producto y raza */}
@@ -50,13 +98,13 @@ export default function CotizadorRapido() {
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-forest-50 border border-forest-100 text-forest-800 text-xs font-semibold">
             <ClipboardList size={14} />
-            <span>Consulta rápida</span>
+            <span>Armador rápido</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-serif font-bold text-forest-900">
-            Arma tu <span className="font-medium italic text-forest-700">consulta</span>
+            Arma tu <span className="font-medium italic text-forest-700">pedido</span>
           </h2>
           <p className="text-sm text-stone-600 max-w-md mx-auto">
-            Selecciona qué necesitas y te preparamos el mensaje directo para WhatsApp.
+            Elige qué necesitas y agrégalo directo al carrito o envíanos tu consulta por WhatsApp.
           </p>
         </div>
 
@@ -235,15 +283,26 @@ export default function CotizadorRapido() {
             {detalleRaza ? ` · ${detalleRaza}` : ''}
           </p>
 
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-sheen w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-6 py-3 rounded-xl font-bold text-sm shadow-vibrant"
-          >
-            <MessageCircle size={18} />
-            <span>Consultar por WhatsApp</span>
-          </a>
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={handleAddConfiguredToCart}
+              className="btn-sheen w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-6 py-3 rounded-xl font-bold text-sm shadow-vibrant cursor-pointer"
+            >
+              {justAdded ? <Check size={18} /> : <ShoppingBag size={18} />}
+              <span>{justAdded ? 'Agregado al carrito' : 'Agregar al carrito'}</span>
+            </button>
+
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/18 border border-white/20 text-white px-5 py-2.5 rounded-xl font-semibold text-xs transition-colors"
+            >
+              <MessageCircle size={15} className="text-yolk-500" />
+              <span>O consultar por WhatsApp</span>
+            </a>
+          </div>
         </div>
       </div>
     </div>

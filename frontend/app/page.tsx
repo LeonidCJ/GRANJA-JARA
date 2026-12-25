@@ -8,7 +8,7 @@ import {
   Check,
   MapPin,
 } from 'lucide-react';
-import ProductCard from '@/components/tienda/ProductCard';
+import ProductosDestacadosLive from '@/components/tienda/ProductosDestacadosLive';
 import Reveal from '@/components/ui/Reveal';
 import SectionHeading from '@/components/ui/SectionHeading';
 import HeroCarrusel from '@/components/interactivo/HeroCarrusel';
@@ -16,11 +16,8 @@ import EggStats from '@/components/interactivo/EggStats';
 import FranjaFotos from '@/components/interactivo/FranjaFotos';
 import CotizadorRapido from '@/components/interactivo/CotizadorRapido';
 import WaveDivider from '@/components/ui/WaveDivider';
-import { PRODUCTOS } from '@/data/productos';
 
 export default function Home() {
-  const destacados = PRODUCTOS.filter((p) => p.destacado);
-
   return (
     <div className="bg-cream-100 min-h-screen">
       {/* 1. HERO CON FOTO DE FONDO, VELO VERDE Y SEPARADOR ORGÁNICO */}
@@ -33,13 +30,7 @@ export default function Home() {
             <SectionHeading eyebrow="Catálogo" title="Qué" accent="ofrecemos" />
           </Reveal>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7">
-            {destacados.map((product, idx) => (
-              <Reveal key={product.id} delay={idx * 90} className="h-full">
-                <ProductCard product={product} />
-              </Reveal>
-            ))}
-          </div>
+          <ProductosDestacadosLive />
 
           <Reveal delay={120}>
             <div className="text-center">

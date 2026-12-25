@@ -18,11 +18,18 @@ import {
   CheckCircle2,
   PackageSearch,
   AlertCircle,
+  Lock,
+  Mail,
+  User,
+  Phone,
+  LogIn,
+  UserPlus,
 } from 'lucide-react';
 import CopyButton from '@/components/contacto/CopyButton';
 import { useCart } from '@/lib/cart-context';
+import { useCustomerAuth } from '@/lib/customer-auth-context';
 import {
-  createGuestOrder,
+  customerCreateOrder,
   fetchBusinessSettings,
   isSupabaseConfigured,
 } from '@/lib/supabase';
@@ -64,12 +71,18 @@ export default function CartDrawer() {
     saveGuestOrderRef,
   } = useCart();
 
+  const { session, profile, signIn, signUp, refreshCustomerData } = useCustomerAuth();
+
   const [step, setStep] = useState<'cart' | 'checkout'>('cart');
   const [settings, setSettings] = useState<BusinessSettings>(DEFAULT_SETTINGS);
-  const [clientName, setClientName] = useState('');
-  const [clientPhone, setClientPhone] = useState('');
-  const [clientAddress, setClientAddress] = useState('');
-  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('ESTABLECIMIENTO');
+
+  // Overrides del formulario (si están undefined, heredan los datos guardados del perfil)
+  const [formOverrides, setFormOverrides] = useState<{
+    clientName?: string;
+    clientPhone?: string;
+    clientAddress?: string;
+    deliveryMethod?: DeliveryMethod;
+  }>({});
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('YAPE');
   const [operationNumber, setOperationNumber] = useState('');
   const [clientNote, setClientNote] = useState('');
@@ -77,6 +90,22 @@ export default function CartDrawer() {
   const [voucherPreview, setVoucherPreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Acceso rápido integrado en el checkout (obligatorio para confirmar pedido)
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authName, setAuthName] = useState('');
+  const [authPhone, setAuthPhone] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authInfo, setAuthInfo] = useState<string | null>(null);
+
+  const clientName = formOverrides.clientName ?? profile?.full_name ?? '';
+  const clientPhone = formOverrides.clientPhone ?? profile?.phone ?? '';
+  const clientAddress = formOverrides.clientAddress ?? profile?.address ?? '';
+  const deliveryMethod: DeliveryMethod =
+    formOverrides.deliveryMethod ?? profile?.preferred_delivery ?? 'ESTABLECIMIENTO';
 
   useEffect(() => {
     if (!isOpen) return;
@@ -132,14 +161,43 @@ export default function CartDrawer() {
     setVoucherPreview(URL.createObjectURL(file));
   };
 
+  const handleInlineAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthInfo(null);
+    setAuthBusy(true);
+    try {
+      if (authMode === 'login') {
+        await signIn(authEmail, authPassword);
+      } else {
+        const res = await signUp({
+          email: authEmail,
+          password: authPassword,
+          fullName: authName,
+          phone: authPhone,
+        });
+        if (res.needsEmailConfirmation) {
+          setAuthInfo(
+            '¡Cuenta creada! Confirma el enlace que enviamos a tu correo (revisa Spam) y luego inicia sesión aquí para terminar tu pedido.'
+          );
+          setAuthMode('login');
+        }
+      }
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'No se pudo autenticar.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (items.length === 0) return;
+    if (items.length === 0 || !session) return;
 
     setErrorMsg(null);
     setSubmitting(true);
     try {
-      const result = await createGuestOrder({
+      const result = await customerCreateOrder({
         clientName,
         clientPhone,
         clientAddress,
@@ -157,8 +215,10 @@ export default function CartDrawer() {
         createdAt: new Date().toISOString(),
       });
 
+      await refreshCustomerData().catch(() => {});
       clearCart();
       setStep('cart');
+      setFormOverrides({});
       setVoucherFile(null);
       setOperationNumber('');
       setClientNote('');
@@ -179,15 +239,18 @@ export default function CartDrawer() {
     'w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl focus:border-forest-900 focus:bg-white outline-none text-sm text-stone-800';
 
   return (
-    <div className="fixed inset-0 z-[80] flex justify-end" role="dialog" aria-modal="true" aria-label="Carrito de compras">
-      {/* Backdrop */}
+    <div
+      className="fixed inset-0 z-[80] flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Carrito de compras"
+    >
       <div
         aria-hidden="true"
         onClick={closeCart}
         className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
       />
 
-      {/* Panel lateral */}
       <div className="relative z-10 w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-tab-in">
         {/* Cabecera verde bosque */}
         <div className="bg-forest-900 text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
@@ -198,6 +261,7 @@ export default function CartDrawer() {
                 onClick={() => {
                   setStep('cart');
                   setErrorMsg(null);
+                  setAuthError(null);
                 }}
                 aria-label="Volver al carrito"
                 className="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
@@ -211,12 +275,18 @@ export default function CartDrawer() {
             )}
             <div>
               <h2 className="font-serif text-lg font-bold leading-tight">
-                {step === 'cart' ? 'Tu carrito' : 'Finalizar pedido'}
+                {step === 'cart'
+                  ? 'Tu carrito'
+                  : session
+                  ? 'Finalizar pedido'
+                  : 'Inicia sesión para pedir'}
               </h2>
               <p className="text-xs text-sage-200">
                 {step === 'cart'
                   ? `${totalItems} ${totalItems === 1 ? 'producto' : 'productos'}`
-                  : 'Sin registro ni contraseña'}
+                  : session
+                  ? `Conectado como ${session.user.email}`
+                  : 'Tu carrito se mantiene guardado'}
               </p>
             </div>
           </div>
@@ -330,34 +400,195 @@ export default function CartDrawer() {
                 </ul>
               )}
 
-              {/* Pedidos recientes guardados en este dispositivo */}
-              {recentOrders.length > 0 && (
-                <div className="bg-white rounded-2xl border border-stone-200/90 p-4 space-y-2.5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-yolk-700 flex items-center gap-1.5">
-                    <PackageSearch size={14} />
-                    <span>Tus pedidos recientes</span>
-                  </p>
-                  <div className="space-y-1.5">
-                    {recentOrders.slice(0, 3).map((ref) => (
-                      <Link
-                        key={ref.code}
-                        href={`/pedido/${ref.code}?token=${ref.token}`}
-                        onClick={closeCart}
-                        className="flex items-center justify-between px-3 py-2 rounded-xl bg-cream-100 hover:bg-forest-50 border border-stone-200/80 text-xs font-semibold text-forest-900 transition-colors"
-                      >
-                        <span>Pedido #{ref.code}</span>
-                        <span className="inline-flex items-center gap-1 text-yolk-700">
-                          <span>Ver estado y chat</span>
-                          <ArrowRight size={12} />
-                        </span>
-                      </Link>
-                    ))}
+              {/* Acceso directo al historial */}
+              {session ? (
+                <Link
+                  href="/cuenta?tab=pedidos"
+                  onClick={closeCart}
+                  className="flex items-center justify-between px-4 py-3 rounded-2xl bg-white hover:bg-forest-50 border border-stone-200/90 text-xs font-bold text-forest-900 transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <PackageSearch size={15} className="text-yolk-700" />
+                    <span>Ver mi historial de pedidos y mensajes</span>
+                  </span>
+                  <ArrowRight size={14} className="text-yolk-700" />
+                </Link>
+              ) : (
+                recentOrders.length > 0 && (
+                  <div className="bg-white rounded-2xl border border-stone-200/90 p-4 space-y-2.5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-yolk-700 flex items-center gap-1.5">
+                      <PackageSearch size={14} />
+                      <span>Tus pedidos recientes</span>
+                    </p>
+                    <div className="space-y-1.5">
+                      {recentOrders.slice(0, 3).map((ref) => (
+                        <Link
+                          key={ref.code}
+                          href={`/pedido/${ref.code}?token=${ref.token}`}
+                          onClick={closeCart}
+                          className="flex items-center justify-between px-3 py-2 rounded-xl bg-cream-100 hover:bg-forest-50 border border-stone-200/80 text-xs font-semibold text-forest-900 transition-colors"
+                        >
+                          <span>Pedido #{ref.code}</span>
+                          <span className="inline-flex items-center gap-1 text-yolk-700">
+                            <span>Ver estado</span>
+                            <ArrowRight size={12} />
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )
               )}
             </>
+          ) : !session ? (
+            /* PASO 2A: LOGIN / REGISTRO OBLIGATORIO INTEGRADO SIN PERDER CARRITO */
+            <div className="bg-white rounded-2xl border border-stone-200/90 p-5 space-y-4 shadow-2xs">
+              <div className="space-y-1 text-center">
+                <p className="text-xs font-bold uppercase tracking-wider text-yolk-700">
+                  Paso requerido
+                </p>
+                <h3 className="font-serif text-xl font-bold text-forest-900">
+                  {authMode === 'login' ? 'Ingresa a tu cuenta' : 'Crea tu cuenta gratis'}
+                </h3>
+                <p className="text-xs text-stone-600">
+                  Así guardamos tus datos de envío, tu historial de pedidos y tus notificaciones de pago.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 bg-cream-100 p-1 rounded-xl border border-stone-200 gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('login');
+                    setAuthError(null);
+                    setAuthInfo(null);
+                  }}
+                  className={`py-2 rounded-lg text-xs font-bold cursor-pointer ${
+                    authMode === 'login' ? 'bg-forest-900 text-white' : 'text-stone-600'
+                  }`}
+                >
+                  Ya tengo cuenta
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('register');
+                    setAuthError(null);
+                    setAuthInfo(null);
+                  }}
+                  className={`py-2 rounded-lg text-xs font-bold cursor-pointer ${
+                    authMode === 'register' ? 'bg-forest-900 text-white' : 'text-stone-600'
+                  }`}
+                >
+                  Crear cuenta
+                </button>
+              </div>
+
+              {authError && (
+                <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
+                  <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                  <span>{authError}</span>
+                </div>
+              )}
+
+              {authInfo && (
+                <div className="rounded-xl bg-forest-50 border border-forest-200 p-3 text-xs text-forest-900 flex items-start gap-2">
+                  <CheckCircle2 size={14} className="shrink-0 mt-0.5" />
+                  <span>{authInfo}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleInlineAuth} className="space-y-3">
+                {authMode === 'register' && (
+                  <>
+                    <div className="relative">
+                      <User
+                        size={15}
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
+                      />
+                      <input
+                        type="text"
+                        required
+                        minLength={2}
+                        value={authName}
+                        onChange={(e) => setAuthName(e.target.value)}
+                        placeholder="Nombre completo *"
+                        className={`${inputClass} pl-10`}
+                      />
+                    </div>
+                    <div className="relative">
+                      <Phone
+                        size={15}
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
+                      />
+                      <input
+                        type="tel"
+                        required
+                        minLength={6}
+                        value={authPhone}
+                        onChange={(e) => setAuthPhone(e.target.value)}
+                        placeholder="Celular / WhatsApp *"
+                        className={`${inputClass} pl-10`}
+                      />
+                    </div>
+                  </>
+                )}
+
+                <div className="relative">
+                  <Mail
+                    size={15}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
+                  />
+                  <input
+                    type="email"
+                    required
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    placeholder="Correo electrónico *"
+                    className={`${inputClass} pl-10`}
+                  />
+                </div>
+
+                <div className="relative">
+                  <Lock
+                    size={15}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
+                  />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    placeholder={
+                      authMode === 'login' ? 'Contraseña *' : 'Crea una contraseña (mín. 6) *'
+                    }
+                    className={`${inputClass} pl-10`}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="btn-sheen w-full min-h-[46px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {authMode === 'login' ? (
+                    <LogIn size={16} className="text-yolk-500" />
+                  ) : (
+                    <UserPlus size={16} className="text-yolk-500" />
+                  )}
+                  <span>
+                    {authBusy
+                      ? 'Verificando...'
+                      : authMode === 'login'
+                      ? 'Ingresar y continuar pedido'
+                      : 'Crear cuenta y continuar'}
+                  </span>
+                </button>
+              </form>
+            </div>
           ) : (
-            /* PASO 2: CHECKOUT + COMPROBANTE YAPE / TRANSFERENCIA */
+            /* PASO 2B: CHECKOUT AUTENTICADO CON DATOS AUTOCOMPLETADOS + COMPROBANTE */
             <form id={`${baseId}-checkout`} onSubmit={handleSubmitOrder} className="space-y-4">
               {errorMsg && (
                 <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
@@ -368,7 +599,7 @@ export default function CartDrawer() {
 
               <div className="bg-white rounded-2xl border border-stone-200/90 p-4 space-y-3">
                 <p className="text-xs font-bold uppercase tracking-wider text-yolk-700">
-                  1. Tus datos
+                  1. Tus datos (se guardan en tu cuenta)
                 </p>
                 <div className="space-y-1">
                   <label htmlFor={`${baseId}-name`} className="block text-xs font-semibold text-forest-900">
@@ -381,7 +612,9 @@ export default function CartDrawer() {
                     minLength={2}
                     placeholder="Ej: María López"
                     value={clientName}
-                    onChange={(e) => setClientName(e.target.value)}
+                    onChange={(e) =>
+                      setFormOverrides((p) => ({ ...p, clientName: e.target.value }))
+                    }
                     className={inputClass}
                   />
                 </div>
@@ -396,7 +629,9 @@ export default function CartDrawer() {
                     minLength={6}
                     placeholder="Ej: 987 654 321"
                     value={clientPhone}
-                    onChange={(e) => setClientPhone(e.target.value)}
+                    onChange={(e) =>
+                      setFormOverrides((p) => ({ ...p, clientPhone: e.target.value }))
+                    }
                     className={inputClass}
                   />
                 </div>
@@ -414,7 +649,9 @@ export default function CartDrawer() {
                       <button
                         key={method}
                         type="button"
-                        onClick={() => setDeliveryMethod(method)}
+                        onClick={() =>
+                          setFormOverrides((p) => ({ ...p, deliveryMethod: method }))
+                        }
                         className={`p-3 rounded-xl border text-left flex items-center gap-3 transition-colors cursor-pointer ${
                           active
                             ? 'bg-forest-900 text-white border-forest-900'
@@ -450,7 +687,9 @@ export default function CartDrawer() {
                           : 'Ej: Chachapoyas / Bagua · Agencia ETSA'
                       }
                       value={clientAddress}
-                      onChange={(e) => setClientAddress(e.target.value)}
+                      onChange={(e) =>
+                        setFormOverrides((p) => ({ ...p, clientAddress: e.target.value }))
+                      }
                       className={inputClass}
                     />
                   </div>
@@ -490,27 +729,24 @@ export default function CartDrawer() {
 
                 {paymentMethod === 'POR_DEFINIR' ? (
                   <div className="rounded-xl bg-forest-50 border border-forest-100 p-3 text-xs text-forest-900 leading-relaxed">
-                    Enviaremos tu pedido al dueño para que confirme el monto total. Apenas te responda, podrás subir tu captura de Yape o transferencia desde el enlace de tu pedido.
+                    Enviaremos tu pedido al dueño para que confirme el monto total. Te llegará una notificación en Mi cuenta apenas esté listo para yapear.
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {/* Datos reales editables desde /admin */}
                     <div className="rounded-xl bg-cream-100 border border-stone-200 p-3.5 space-y-2 text-xs">
                       {paymentMethod === 'YAPE' ? (
-                        <>
-                          <div className="flex items-center justify-between gap-2">
-                            <div>
-                              <p className="text-[11px] uppercase tracking-wider text-stone-500 font-semibold">
-                                Número Yape
-                              </p>
-                              <p className="font-serif text-base font-bold text-forest-900">
-                                {settings.yape_number}
-                              </p>
-                              <p className="text-stone-600">Titular: {settings.yape_holder}</p>
-                            </div>
-                            <CopyButton value={settings.yape_number} label="Copiar" />
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <p className="text-[11px] uppercase tracking-wider text-stone-500 font-semibold">
+                              Número Yape
+                            </p>
+                            <p className="font-serif text-base font-bold text-forest-900">
+                              {settings.yape_number}
+                            </p>
+                            <p className="text-stone-600">Titular: {settings.yape_holder}</p>
                           </div>
-                        </>
+                          <CopyButton value={settings.yape_number} label="Copiar" />
+                        </div>
                       ) : (
                         <div className="space-y-1.5">
                           <p className="font-bold text-forest-900">
@@ -525,7 +761,7 @@ export default function CartDrawer() {
                             </div>
                           ) : (
                             <p className="text-stone-600">
-                              Si no ves el número de cuenta aquí, puedes enviar el pedido y el dueño te lo compartirá en el chat del pedido.
+                              Si no ves el número de cuenta aquí, envía el pedido y el dueño te lo compartirá en el chat.
                             </p>
                           )}
                           {settings.bank_cci && (
@@ -545,7 +781,6 @@ export default function CartDrawer() {
                       )}
                     </div>
 
-                    {/* Subir captura del recibo */}
                     <div className="space-y-1.5">
                       <label htmlFor={`${baseId}-voucher`} className="block text-xs font-semibold text-forest-900">
                         Foto del comprobante (opcional ahora, también puedes subirla luego)
@@ -640,7 +875,7 @@ export default function CartDrawer() {
                   }}
                   className="btn-sheen w-full min-h-[48px] bg-forest-900 hover:bg-forest-800 text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-soft"
                 >
-                  <span>Continuar al pedido</span>
+                  <span>{session ? 'Continuar al pedido' : 'Iniciar sesión y pedir'}</span>
                   <ArrowRight size={16} />
                 </button>
                 <a
@@ -653,7 +888,7 @@ export default function CartDrawer() {
                   <span>O enviar carrito por WhatsApp</span>
                 </a>
               </div>
-            ) : (
+            ) : session ? (
               <button
                 type="submit"
                 form={`${baseId}-checkout`}
@@ -669,7 +904,7 @@ export default function CartDrawer() {
                 </span>
                 {!submitting && <ArrowRight size={16} />}
               </button>
-            )}
+            ) : null}
           </div>
         )}
       </div>

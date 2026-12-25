@@ -2,6 +2,9 @@ import type {
   AuthSession,
   BusinessSettings,
   CartItem,
+  CustomerNotificationKind,
+  CustomerNotificationRecord,
+  CustomerProfile,
   DbProduct,
   DeliveryMethod,
   LedgerEntryRecord,
@@ -14,6 +17,8 @@ import type {
 const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/+$/, '');
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
 const SESSION_STORAGE_KEY = 'gj_admin_session_v1';
+const CUSTOMER_SESSION_STORAGE_KEY = 'gj_customer_session_v1';
+const PENDING_PROFILE_STORAGE_KEY = 'gj_pending_customer_profile_v1';
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_KEY);
@@ -688,4 +693,455 @@ export async function adminDeleteLedgerEntry(entryId: string): Promise<void> {
     method: 'DELETE',
     accessToken,
   });
+}
+
+export async function adminNotifyCustomer(input: {
+  userId?: string | null;
+  orderId: string;
+  orderCode: string;
+  kind: CustomerNotificationKind;
+  title: string;
+  body: string;
+}): Promise<void> {
+  if (!input.userId) return;
+  const accessToken = await getValidAdminToken();
+  await restFetch('customer_notifications', {
+    method: 'POST',
+    accessToken,
+    body: {
+      user_id: input.userId,
+      order_id: input.orderId,
+      order_code: input.orderCode,
+      kind: input.kind,
+      title: input.title,
+      body: input.body,
+      is_read: false,
+    },
+  });
+}
+
+// ============================================================
+// AUTENTICACIÓN Y PORTAL DE CLIENTES (/cuenta) — SEPARADO DE /admin
+// ============================================================
+
+export function getStoredCustomerSession(): AuthSession | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(CUSTOMER_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthSession;
+    if (!parsed?.access_token || !parsed?.user?.email) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveStoredCustomerSession(session: AuthSession | null): void {
+  if (typeof window === 'undefined') return;
+  if (!session) {
+    window.localStorage.removeItem(CUSTOMER_SESSION_STORAGE_KEY);
+    return;
+  }
+  window.localStorage.setItem(CUSTOMER_SESSION_STORAGE_KEY, JSON.stringify(session));
+}
+
+export async function customerRefreshSession(
+  current: AuthSession
+): Promise<AuthSession | null> {
+  if (!current.refresh_token) return null;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ refresh_token: current.refresh_token }),
+  });
+
+  if (!res.ok) {
+    saveStoredCustomerSession(null);
+    return null;
+  }
+
+  const data = (await res.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user?: { id: string; email?: string };
+  };
+
+  if (!data.access_token || !data.user?.email) {
+    saveStoredCustomerSession(null);
+    return null;
+  }
+
+  const next: AuthSession = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token ?? current.refresh_token,
+    expires_at: Date.now() + (data.expires_in ?? 3600) * 1000,
+    user: { id: data.user.id, email: data.user.email },
+  };
+  saveStoredCustomerSession(next);
+  return next;
+}
+
+export async function getValidCustomerSession(): Promise<AuthSession> {
+  const session = getStoredCustomerSession();
+  if (!session) throw new Error('Inicia sesión con tu cuenta de cliente para continuar.');
+  if (Date.now() > session.expires_at - 60_000) {
+    const refreshed = await customerRefreshSession(session);
+    if (!refreshed) throw new Error('Tu sesión venció. Vuelve a iniciar sesión.');
+    return refreshed;
+  }
+  return session;
+}
+
+export async function customerSignIn(email: string, password: string): Promise<AuthSession> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+  });
+
+  const data = (await res.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user?: { id: string; email?: string };
+    error_description?: string;
+    msg?: string;
+  };
+
+  if (!res.ok || !data.access_token || !data.user?.email) {
+    throw new Error(
+      translateAuthError(data.error_description || data.msg, 'Correo o contraseña incorrectos.')
+    );
+  }
+
+  const session: AuthSession = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token ?? '',
+    expires_at: Date.now() + (data.expires_in ?? 3600) * 1000,
+    user: { id: data.user.id, email: data.user.email },
+  };
+  saveStoredCustomerSession(session);
+
+  if (typeof window !== 'undefined') {
+    const pendingRaw = window.localStorage.getItem(PENDING_PROFILE_STORAGE_KEY);
+    if (pendingRaw) {
+      try {
+        const pending = JSON.parse(pendingRaw) as {
+          email?: string;
+          full_name?: string;
+          phone?: string;
+          preferred_delivery?: DeliveryMethod;
+          address?: string;
+        };
+        if (pending.email?.toLowerCase() === session.user.email.toLowerCase()) {
+          await customerUpsertProfile({
+            full_name: pending.full_name ?? '',
+            phone: pending.phone ?? '',
+            preferred_delivery: pending.preferred_delivery ?? 'ESTABLECIMIENTO',
+            address: pending.address ?? '',
+          }).catch(() => {});
+          window.localStorage.removeItem(PENDING_PROFILE_STORAGE_KEY);
+        }
+      } catch {
+        window.localStorage.removeItem(PENDING_PROFILE_STORAGE_KEY);
+      }
+    }
+  }
+
+  return session;
+}
+
+export async function customerSignUp(input: {
+  email: string;
+  password: string;
+  fullName: string;
+  phone: string;
+  preferredDelivery?: DeliveryMethod;
+  address?: string;
+}): Promise<{ session: AuthSession | null; needsEmailConfirmation: boolean }> {
+  const normalizedEmail = input.email.trim().toLowerCase();
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      email: normalizedEmail,
+      password: input.password,
+    }),
+  });
+
+  const data = (await res.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user?: { id: string; email?: string };
+    error_description?: string;
+    msg?: string;
+  };
+
+  if (!res.ok) {
+    throw new Error(
+      translateAuthError(data.error_description || data.msg, 'No se pudo crear tu cuenta.')
+    );
+  }
+
+  if (data.access_token && data.user?.email) {
+    const session: AuthSession = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token ?? '',
+      expires_at: Date.now() + (data.expires_in ?? 3600) * 1000,
+      user: { id: data.user.id, email: data.user.email },
+    };
+    saveStoredCustomerSession(session);
+    await customerUpsertProfile({
+      full_name: input.fullName.trim(),
+      phone: input.phone.trim(),
+      preferred_delivery: input.preferredDelivery ?? 'ESTABLECIMIENTO',
+      address: input.address?.trim() ?? '',
+    }).catch(() => {});
+    return { session, needsEmailConfirmation: false };
+  }
+
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem(
+      PENDING_PROFILE_STORAGE_KEY,
+      JSON.stringify({
+        email: normalizedEmail,
+        full_name: input.fullName.trim(),
+        phone: input.phone.trim(),
+        preferred_delivery: input.preferredDelivery ?? 'ESTABLECIMIENTO',
+        address: input.address?.trim() ?? '',
+      })
+    );
+  }
+
+  return { session: null, needsEmailConfirmation: true };
+}
+
+export async function customerSignOut(accessToken?: string): Promise<void> {
+  const token = accessToken ?? getStoredCustomerSession()?.access_token;
+  saveStoredCustomerSession(null);
+  if (!token || !isSupabaseConfigured()) return;
+  await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${token}`,
+    },
+  }).catch(() => {});
+}
+
+export async function customerFetchProfile(): Promise<CustomerProfile | null> {
+  const session = await getValidCustomerSession();
+  const rows = await restFetch<CustomerProfile[]>(
+    `customer_profiles?select=*&user_id=eq.${session.user.id}`,
+    { accessToken: session.access_token }
+  );
+  return rows[0] ?? null;
+}
+
+export async function customerUpsertProfile(input: {
+  full_name: string;
+  phone: string;
+  preferred_delivery: DeliveryMethod;
+  address: string;
+}): Promise<CustomerProfile> {
+  const session = await getValidCustomerSession();
+  const rows = await restFetch<CustomerProfile[]>('customer_profiles?on_conflict=user_id', {
+    method: 'POST',
+    accessToken: session.access_token,
+    prefer: 'resolution=merge-duplicates,return=representation',
+    body: {
+      user_id: session.user.id,
+      full_name: input.full_name.trim(),
+      phone: input.phone.trim(),
+      preferred_delivery: input.preferred_delivery,
+      address: input.address.trim(),
+      updated_at: new Date().toISOString(),
+    },
+  });
+  return rows[0];
+}
+
+export async function customerCreateOrder(
+  input: CreateGuestOrderInput
+): Promise<{ code: string; trackingToken: string; orderId: string }> {
+  const session = await getValidCustomerSession();
+  const trackingToken = crypto.randomUUID();
+  const allPriced = input.items.length > 0 && input.items.every((item) => item.unitPrice !== null);
+  const computedTotal = allPriced
+    ? input.items.reduce((sum, item) => sum + (item.unitPrice ?? 0) * item.quantity, 0)
+    : null;
+
+  const hasVoucher = Boolean(input.voucherFile);
+  const paymentStatus = hasVoucher
+    ? 'pending'
+    : computedTotal === null || input.paymentMethod === 'POR_DEFINIR'
+    ? 'quote_requested'
+    : 'pending';
+
+  const createdRows = await restFetch<OrderRecord[]>('orders', {
+    method: 'POST',
+    accessToken: session.access_token,
+    prefer: 'return=representation',
+    body: {
+      tracking_token: trackingToken,
+      customer_user_id: session.user.id,
+      client_name: input.clientName.trim(),
+      client_phone: input.clientPhone.trim(),
+      client_address: input.clientAddress.trim(),
+      delivery_method: input.deliveryMethod,
+      payment_method: input.paymentMethod,
+      payment_status: paymentStatus,
+      order_status: 'new',
+      total_amount: computedTotal,
+      operation_number: input.operationNumber?.trim() || null,
+      client_note: input.clientNote.trim(),
+      unread_admin: true,
+    },
+  });
+
+  const order = createdRows[0];
+  if (!order) throw new Error('No se pudo crear el pedido.');
+
+  if (input.voucherFile) {
+    const voucherPath = await uploadVoucherToStorage(
+      trackingToken,
+      input.voucherFile,
+      session.access_token
+    );
+    await restFetch(`orders?id=eq.${order.id}`, {
+      method: 'PATCH',
+      accessToken: session.access_token,
+      body: {
+        voucher_path: voucherPath,
+        payment_status: 'pending',
+        operation_number: input.operationNumber?.trim() || null,
+      },
+    });
+  }
+
+  await restFetch('order_items', {
+    method: 'POST',
+    accessToken: session.access_token,
+    body: input.items.map((item) => ({
+      order_id: order.id,
+      product_id: item.productId || null,
+      product_name: item.name,
+      variant_label: item.variantLabel || '',
+      quantity: item.quantity,
+      unit_label: item.unitLabel || 'unidad',
+      unit_price: item.unitPrice,
+      image_url: item.image,
+    })),
+  });
+
+  if (input.clientNote.trim()) {
+    await restFetch('order_messages', {
+      method: 'POST',
+      accessToken: session.access_token,
+      body: {
+        order_id: order.id,
+        sender: 'client',
+        body: input.clientNote.trim(),
+        read_by_admin: false,
+      },
+    });
+  }
+
+  await Promise.all([
+    customerUpsertProfile({
+      full_name: input.clientName.trim(),
+      phone: input.clientPhone.trim(),
+      preferred_delivery: input.deliveryMethod,
+      address: input.clientAddress.trim(),
+    }).catch(() => {}),
+    restFetch('customer_notifications', {
+      method: 'POST',
+      accessToken: session.access_token,
+      body: {
+        user_id: session.user.id,
+        order_id: order.id,
+        order_code: order.code,
+        kind: 'order_created',
+        title: `Pedido #${order.code} registrado`,
+        body: hasVoucher
+          ? 'Recibimos tu comprobante. Te avisaremos apenas el dueño valide tu pago.'
+          : 'Tu pedido fue recibido por Granja Jara. Revisa aquí los avisos y mensajes.',
+        is_read: false,
+      },
+    }).catch(() => {}),
+  ]);
+
+  return {
+    code: order.code,
+    trackingToken: order.tracking_token,
+    orderId: order.id,
+  };
+}
+
+export async function customerFetchOrders(): Promise<OrderRecord[]> {
+  const session = await getValidCustomerSession();
+  return restFetch<OrderRecord[]>(
+    `orders?select=*,order_items(*),order_messages(*)&customer_user_id=eq.${session.user.id}&order=created_at.desc`,
+    { accessToken: session.access_token }
+  );
+}
+
+export async function customerSendMessage(
+  orderId: string,
+  body: string
+): Promise<OrderMessageRecord> {
+  const session = await getValidCustomerSession();
+  const rows = await restFetch<OrderMessageRecord[]>('order_messages', {
+    method: 'POST',
+    accessToken: session.access_token,
+    prefer: 'return=representation',
+    body: {
+      order_id: orderId,
+      sender: 'client',
+      body: body.trim(),
+      read_by_admin: false,
+    },
+  });
+  return rows[0];
+}
+
+export async function customerFetchNotifications(): Promise<CustomerNotificationRecord[]> {
+  const session = await getValidCustomerSession();
+  return restFetch<CustomerNotificationRecord[]>(
+    `customer_notifications?select=*&user_id=eq.${session.user.id}&order=created_at.desc&limit=50`,
+    { accessToken: session.access_token }
+  );
+}
+
+export async function customerMarkNotificationRead(id: string): Promise<void> {
+  const session = await getValidCustomerSession();
+  await restFetch(`customer_notifications?id=eq.${id}`, {
+    method: 'PATCH',
+    accessToken: session.access_token,
+    body: { is_read: true },
+  });
+}
+
+export async function customerMarkAllNotificationsRead(): Promise<void> {
+  const session = await getValidCustomerSession();
+  await restFetch(
+    `customer_notifications?user_id=eq.${session.user.id}&is_read=eq.false`,
+    {
+      method: 'PATCH',
+      accessToken: session.access_token,
+      body: { is_read: true },
+    }
+  );
 }
