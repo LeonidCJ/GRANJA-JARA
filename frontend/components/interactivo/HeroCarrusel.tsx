@@ -37,7 +37,7 @@ export default function HeroCarrusel() {
 
     const timer = window.setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % SLIDES.length);
-    }, 6000);
+    }, 6500);
 
     return () => window.clearInterval(timer);
   }, [effectivelyPaused]);
@@ -55,9 +55,9 @@ export default function HeroCarrusel() {
           setIsInteracting(false);
         }
       }}
-      className="relative bg-forest-900 pt-28 pb-20 sm:pt-36 sm:pb-28 lg:pt-44 lg:pb-36 px-4 sm:px-6 lg:px-8 text-center overflow-hidden"
+      className="relative bg-forest-900 min-h-[78svh] sm:min-h-[82svh] flex flex-col justify-between pt-28 pb-16 sm:pt-36 sm:pb-20 lg:pt-40 lg:pb-24 px-4 sm:px-6 lg:px-10 overflow-hidden"
     >
-      {/* Fotografías de fondo con transición suave */}
+      {/* Fotografías de fondo con una sola transición sutil */}
       <div aria-hidden="true" className="absolute inset-0">
         {SLIDES.map((slide, idx) => (
           // eslint-disable-next-line @next/next/no-img-element
@@ -68,44 +68,54 @@ export default function HeroCarrusel() {
             loading={idx === 0 ? 'eager' : 'lazy'}
             decoding={idx === 0 ? 'sync' : 'async'}
             fetchPriority={idx === 0 ? 'high' : 'low'}
-            className={`absolute inset-0 w-full h-full object-cover ${slide.pos} ease-in-out ${
-              idx === activeSlide ? 'opacity-100 scale-105' : 'opacity-0 scale-100'
+            className={`absolute inset-0 w-full h-full object-cover ${slide.pos} transition-opacity duration-1000 ease-out ${
+              idx === activeSlide ? 'opacity-100' : 'opacity-0'
             }`}
-            style={{ transitionProperty: 'opacity, transform', transitionDuration: '1200ms, 6500ms' }}
           />
         ))}
-        {/* Velo verde bosque profundo para mantener legibilidad e identidad */}
-        <div className="absolute inset-0 bg-gradient-to-b from-forest-900/86 via-forest-900/72 to-forest-900/94" />
+        {/* Velo verde bosque limpio con luz natural superior */}
+        <div className="absolute inset-0 bg-gradient-to-b from-forest-900/82 via-forest-900/68 to-forest-900/92" />
       </div>
 
-      {/* Contenido centrado */}
-      <div className="max-w-4xl mx-auto space-y-6 lg:space-y-7 relative z-10">
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-serif font-bold text-white leading-[1.08] tracking-[-0.025em] text-balance">
+      {/* Bloque protagonista centrado con aire generoso */}
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center max-w-5xl mx-auto py-8 sm:py-12 space-y-6 lg:space-y-8">
+        <h1 className="text-4xl sm:text-6xl lg:text-7xl xl:text-[5rem] font-serif font-bold text-white leading-[1.04] tracking-[-0.03em] text-balance">
           Aves ornamentales, huevos y servicio de{' '}
           <span className="text-yolk-500">incubación</span>.
         </h1>
 
-        <p className="text-base sm:text-lg lg:text-xl text-sage-100/95 max-w-2xl mx-auto leading-relaxed text-balance">
-          Granja avícola familiar en Jumbilla, Bongará, Amazonas. Criamos Brahma en 5 líneas y otras razas ornamentales, con pedidos en línea y envíos a Amazonas y Lima.
+        <p className="text-base sm:text-lg lg:text-xl text-sage-100/90 max-w-2xl mx-auto leading-relaxed text-balance">
+          Granja avícola familiar en Jumbilla, Bongará. Criamos Brahma en 5 líneas y otras razas ornamentales, con pedidos en línea por Yape o transferencia.
         </p>
 
-        <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+        <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2 w-full sm:w-auto">
           <Link
             href="/catalogo"
-            className="btn-sheen min-h-[48px] inline-flex items-center justify-center bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-8 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-vibrant"
+            className="btn-sheen min-h-[50px] inline-flex items-center justify-center bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-9 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-vibrant"
           >
             Explorar y pedir
           </Link>
           <Link
             href="/nosotros"
-            className="btn-sheen min-h-[48px] inline-flex items-center justify-center bg-forest-900/50 border border-white/30 hover:border-yolk-500 hover:bg-forest-900/75 text-white px-8 py-3.5 rounded-xl font-medium text-sm sm:text-base"
+            className="btn-sheen min-h-[50px] inline-flex items-center justify-center bg-white/10 backdrop-blur-sm border border-white/25 hover:border-yolk-500 hover:bg-white/15 text-white px-8 py-3.5 rounded-xl font-semibold text-sm sm:text-base"
           >
             Cómo trabajamos
           </Link>
         </div>
+      </div>
 
-        {/* Controles accesibles del carrusel con progreso y pausa */}
-        <div className="flex items-center justify-center gap-1 pt-2" role="group" aria-label="Controles de imagen de fondo">
+      {/* Franja inferior editorial: datos reales en las esquinas y controles discretos al centro */}
+      <div className="relative z-10 max-w-7xl w-full mx-auto pt-6 pb-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-sage-200/85">
+        <p className="font-medium tracking-wide text-center sm:text-left">
+          Jumbilla, Bongará, Amazonas
+        </p>
+
+        {/* Controles discretos del fondo */}
+        <div
+          className="flex items-center justify-center gap-1"
+          role="group"
+          aria-label="Controles de imagen de fondo"
+        >
           {SLIDES.map((slide, idx) => {
             const active = idx === activeSlide;
             return (
@@ -118,8 +128,8 @@ export default function HeroCarrusel() {
                 className="p-2 flex items-center justify-center cursor-pointer rounded-full"
               >
                 <span
-                  className={`block h-2 rounded-full overflow-hidden transition-[width,background-color] duration-300 ${
-                    active ? 'w-10 bg-white/30' : 'w-2.5 bg-white/40 hover:bg-white/65'
+                  className={`block h-1.5 rounded-full overflow-hidden transition-[width,background-color] duration-200 ${
+                    active ? 'w-9 bg-white/30' : 'w-2 bg-white/40 hover:bg-white/70'
                   }`}
                 >
                   {active && (
@@ -140,11 +150,15 @@ export default function HeroCarrusel() {
             onClick={() => setIsPaused((prev) => !prev)}
             aria-label={isPaused ? 'Reanudar cambio automático de fondo' : 'Pausar cambio automático de fondo'}
             aria-pressed={isPaused}
-            className="ml-1.5 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="ml-1 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
           >
             {isPaused ? <Play size={12} aria-hidden="true" /> : <Pause size={12} aria-hidden="true" />}
           </button>
         </div>
+
+        <p className="font-medium tracking-wide text-center sm:text-right">
+          Retiro local, ETSA y Framel
+        </p>
       </div>
 
       {/* Separador orgánico inferior hacia el fondo crema */}
