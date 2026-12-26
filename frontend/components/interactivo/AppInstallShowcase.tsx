@@ -417,19 +417,19 @@ export default function AppInstallShowcase() {
                     </p>
                     {[
                       {
-                        name: 'Huevos fértiles',
+                        name: 'Huevos fértiles Brahma',
                         sub: 'Por unidad · Disponibles',
                         price: 'S/ 15.00',
                       },
                       {
-                        name: 'Pollos Brahma',
-                        sub: 'Por unidad · 5 líneas',
-                        price: 'S/ 85.00',
-                      },
-                      {
                         name: 'Servicio de incubación',
                         sub: 'Por huevo · Brinsea',
-                        price: 'S/ 3.50',
+                        price: 'S/ 5.00',
+                      },
+                      {
+                        name: 'Pollos Brahma',
+                        sub: 'Según edad y color',
+                        price: 'A cotizar',
                       },
                     ].map((prod) => (
                       <div

@@ -110,7 +110,9 @@ export default function ProductCard({ product, priority = false }: ProductCardPr
             </p>
           ) : (
             <p className="text-sm font-serif text-forest-900 font-semibold">
-              Consultar según raza o cantidad
+              {product.categoria === 'POLLOS'
+                ? 'Precio según edad y color'
+                : 'Consultar precio'}
             </p>
           )}
 

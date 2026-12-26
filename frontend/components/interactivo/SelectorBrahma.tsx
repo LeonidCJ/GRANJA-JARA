@@ -137,7 +137,7 @@ export default function SelectorBrahma({
               </p>
             ) : (
               <p className="text-sm font-serif text-forest-900 font-semibold">
-                Consultar según línea o cantidad
+                Precio según edad y color
               </p>
             )}
 

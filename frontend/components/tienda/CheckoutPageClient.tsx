@@ -135,6 +135,7 @@ export default function CheckoutPageClient() {
   const {
     items,
     estimatedTotal,
+    hasQuotedItems,
     updateQuantity,
     removeItem,
     syncPrices,
@@ -850,6 +851,21 @@ export default function CheckoutPageClient() {
                       Realiza el pago por Yape o transferencia bancaria / interbancaria y adjunta la captura de tu recibo.
                     </p>
                   </div>
+
+                  {hasQuotedItems && paymentMethod !== 'POR_DEFINIR' && (
+                    <div className="rounded-2xl bg-amber-50 border border-amber-200/90 px-4 py-3 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <p className="leading-relaxed text-justify">
+                        Tu pedido incluye productos cuyo precio varía según <strong>edad y color</strong>. Si aún no coordinaste el monto exacto, elige <strong>Cotizar primero</strong> para confirmarte el total antes de pagar.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod('POR_DEFINIR')}
+                        className="shrink-0 px-3 py-1.5 rounded-xl bg-white hover:bg-cream-100 border border-amber-300 text-forest-900 font-bold text-xs cursor-pointer transition-colors"
+                      >
+                        Elegir cotizar
+                      </button>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {(
