@@ -434,7 +434,9 @@ export default function CuentaPortal() {
           return;
         }
         if (res.isAdmin) {
-          router.push('/admin');
+          router.replace('/admin');
+        } else {
+          router.replace('/');
         }
       } else {
         const res = await signUp({
@@ -444,7 +446,9 @@ export default function CuentaPortal() {
           phone: regPhone,
         });
         if (res.isAdmin) {
-          router.push('/admin');
+          router.replace('/admin');
+        } else if (res.session) {
+          router.replace('/');
         } else if (res.needsEmailConfirmation) {
           const cleanMail = email.trim().toLowerCase();
           setPendingConfirmEmail(cleanMail);
@@ -500,7 +504,9 @@ export default function CuentaPortal() {
       setMfaChallenge(null);
       setMfaLoginCode('');
       if (res.isAdmin) {
-        router.push('/admin');
+        router.replace('/admin');
+      } else {
+        router.replace('/');
       }
     } catch (err) {
       setAuthError(
