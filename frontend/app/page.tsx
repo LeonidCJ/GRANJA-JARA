@@ -11,6 +11,7 @@ import HeroCarrusel from '@/components/interactivo/HeroCarrusel';
 import EggStats from '@/components/interactivo/EggStats';
 import ComoTrabajamosInteractivo from '@/components/interactivo/ComoTrabajamosInteractivo';
 import FranjaFotos from '@/components/interactivo/FranjaFotos';
+import AppInstallShowcase from '@/components/interactivo/AppInstallShowcase';
 import WaveDivider from '@/components/ui/WaveDivider';
 import {
   CornerBotanicalLeaves,
@@ -80,7 +81,21 @@ export default function Home() {
       {/* 4. FRANJA FOTOGRÁFICA DE BORDE A BORDE */}
       <FranjaFotos />
 
-      {/* 5. SECCIÓN PROPIA DE CUENTA, PAGOS Y MENSAJERÍA EN LÍNEA + PAISAJE DE GRANJA */}
+      {/* 5. APP WEB INSTALABLE (PWA) CON MOCKUP INTERACTIVO */}
+      <section
+        aria-label="Instalar aplicación web de Granja Jara"
+        className="relative py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-white border-y border-stone-200/70 overflow-hidden"
+      >
+        <CornerBotanicalLeaves
+          side="right"
+          className="hidden lg:block absolute -top-2 -right-4 w-36 z-0 opacity-65"
+        />
+        <div className="relative z-10">
+          <AppInstallShowcase />
+        </div>
+      </section>
+
+      {/* 6. SECCIÓN PROPIA DE CUENTA, PAGOS Y MENSAJERÍA EN LÍNEA + PAISAJE DE GRANJA */}
       <section className="relative pt-14 sm:pt-18 lg:pt-20 pb-32 sm:pb-40 lg:pb-44 px-4 sm:px-6 lg:px-8 bg-cream-100 overflow-hidden">
         <CornerBotanicalLeaves
           side="left"

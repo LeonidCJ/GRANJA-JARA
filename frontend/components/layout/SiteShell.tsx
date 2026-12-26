@@ -10,6 +10,7 @@ import OfflineBanner from '@/components/ui/OfflineBanner';
 import CartDrawer from '@/components/tienda/CartDrawer';
 import { CartProvider } from '@/lib/cart-context';
 import { CustomerAuthProvider } from '@/lib/customer-auth-context';
+import { PwaInstallProvider } from '@/lib/pwa-install-context';
 
 function PublicShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -64,19 +65,21 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
 
   if (isAdminRoute) {
     return (
-      <>
+      <PwaInstallProvider>
         {children}
         <OfflineBanner />
-      </>
+      </PwaInstallProvider>
     );
   }
 
   return (
-    <CustomerAuthProvider>
-      <CartProvider>
-        <PublicShellContent>{children}</PublicShellContent>
-        <OfflineBanner />
-      </CartProvider>
-    </CustomerAuthProvider>
+    <PwaInstallProvider>
+      <CustomerAuthProvider>
+        <CartProvider>
+          <PublicShellContent>{children}</PublicShellContent>
+          <OfflineBanner />
+        </CartProvider>
+      </CustomerAuthProvider>
+    </PwaInstallProvider>
   );
 }

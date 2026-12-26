@@ -2,17 +2,18 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Granja Jara · Panel de Gestión',
+    name: 'Granja Jara · Huevos y Aves Ornamentales',
     short_name: 'Granja Jara',
     description:
-      'Panel privado de Granja Jara para gestionar pedidos, pagos Yape, mensajes de clientes, catálogo y finanzas.',
-    start_url: '/admin',
+      'Granja avícola familiar en Jumbilla, Amazonas. Compra huevos fértiles y de consumo, pollos ornamentales, servicio de incubación y sigue tus pedidos.',
+    start_url: '/',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait-primary',
-    background_color: '#264d32',
+    background_color: '#F9F7F2',
     theme_color: '#264d32',
     lang: 'es-PE',
+    categories: ['shopping', 'food'],
     icons: [
       {
         src: '/images/logo-granja-jara-icon-192.png',
@@ -30,6 +31,23 @@ export default function manifest(): MetadataRoute.Manifest {
         src: '/apple-icon.png',
         sizes: '180x180',
         type: 'image/png',
+      },
+    ],
+    shortcuts: [
+      {
+        name: 'Ver catálogo',
+        short_name: 'Catálogo',
+        url: '/catalogo',
+      },
+      {
+        name: 'Mis pedidos y cuenta',
+        short_name: 'Mi cuenta',
+        url: '/cuenta',
+      },
+      {
+        name: 'Panel administrativo',
+        short_name: 'Admin',
+        url: '/admin',
       },
     ],
   };
