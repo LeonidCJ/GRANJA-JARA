@@ -115,7 +115,7 @@ export default function AlertDialog({
             >
               {title}
             </h2>
-            <p id={descId} className="text-sm text-stone-600 leading-relaxed">
+            <p id={descId} className="text-sm text-stone-600 leading-relaxed text-justify">
               {description}
             </p>
           </div>

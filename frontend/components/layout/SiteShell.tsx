@@ -8,19 +8,24 @@ import ScrollToTop from '@/components/layout/ScrollToTop';
 import SplashScreen from '@/components/layout/SplashScreen';
 import CartDrawer from '@/components/tienda/CartDrawer';
 import { CartProvider } from '@/lib/cart-context';
-import { CustomerAuthProvider, useCustomerAuth } from '@/lib/customer-auth-context';
+import { CustomerAuthProvider } from '@/lib/customer-auth-context';
 
 function PublicShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { session } = useCustomerAuth();
 
-  // En /cuenta sin sesión mostramos el Navbar público para no dejar la vista vacía,
-  // manteniendo un cierre compacto de acceso sin Footer gigante.
-  const isStandaloneAuthView = pathname === '/cuenta' && !session;
+  // En /cuenta (con o sin sesión) usamos un shell tipo portal sin el Footer
+  // promocional grande ni el botón flotante ScrollToTop para mantener una vista limpia.
+  const isAccountPortal = pathname === '/cuenta';
 
-  if (isStandaloneAuthView) {
+  if (isAccountPortal) {
     return (
       <>
+        <a
+          href="#contenido-principal"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-yolk-500 focus:text-forest-900 focus:font-bold focus:text-sm focus:shadow-lg"
+        >
+          Saltar al contenido principal
+        </a>
         <Navbar />
         <main id="contenido-principal" tabIndex={-1} className="flex-1 overflow-x-clip outline-none">
           {children}

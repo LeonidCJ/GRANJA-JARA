@@ -965,8 +965,8 @@ export default function CuentaPortal() {
   const allNavItems = navGroups.flatMap((g) => g.items);
 
   return (
-    <div className="min-h-screen bg-cream-100 pt-22 sm:pt-26 pb-28 sm:pb-24 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-5 sm:space-y-6">
+    <div className="min-h-screen bg-cream-100 pt-22 sm:pt-26 pb-20 sm:pb-12 px-4 sm:px-6 lg:px-8 flex flex-col">
+      <div className="max-w-6xl w-full mx-auto space-y-5 sm:space-y-6 flex-1">
         {/* Cabecera limpia y responsive (saludo corto con apodo o primer nombre) */}
         <header className="bg-white rounded-[24px] sm:rounded-[26px] border border-stone-200/90 shadow-2xs p-4 sm:px-6 sm:py-5 space-y-4 md:space-y-0 md:flex md:items-center md:justify-between md:gap-4">
           <div className="flex items-start sm:items-center justify-between gap-3 min-w-0">
@@ -1214,8 +1214,8 @@ export default function CuentaPortal() {
             {/* Tarjeta compacta de ayuda */}
             <div className="bg-white rounded-[22px] border border-stone-200/80 p-4 space-y-2.5">
               <p className="text-xs font-bold text-forest-900">¿Necesitas ayuda?</p>
-              <p className="text-xs text-stone-500 leading-relaxed">
-                Atención directa para consultas de pedidos, razas y envíos.
+              <p className="text-xs text-stone-500 leading-relaxed text-justify">
+                Atención directa para consultas de pedidos, disponibilidad de razas y envíos.
               </p>
               <a
                 href={getWhatsAppUrl('Hola Granja Jara, necesito ayuda con mi cuenta o pedido.')}
@@ -1586,8 +1586,8 @@ export default function CuentaPortal() {
                 {notifications.length === 0 ? (
                   <div className="p-10 text-center space-y-2 text-stone-500">
                     <Bell size={28} className="mx-auto text-stone-300" />
-                    <p className="text-sm">
-                      Aquí verás avisos cuando aprobemos tus pagos, despachemos por ETSA/Framel o te enviemos un mensaje.
+                    <p className="text-sm max-w-md mx-auto text-justify sm:text-center leading-relaxed">
+                      Aquí verás avisos cuando aprobemos tus pagos, despachemos por ETSA o Framel o te enviemos un mensaje.
                     </p>
                   </div>
                 ) : (
@@ -1600,19 +1600,23 @@ export default function CuentaPortal() {
                           onClick={() => {
                             if (!n.is_read) void markNotificationRead(n.id);
                           }}
-                          className={`p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 transition-colors cursor-pointer ${
-                            n.is_read ? 'bg-white' : 'bg-forest-50/60'
+                          className={`p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors cursor-pointer ${
+                            n.is_read ? 'bg-white hover:bg-cream-50/70' : 'bg-forest-50/60 hover:bg-forest-50'
                           }`}
                         >
-                          <div className="flex items-start gap-3 min-w-0">
+                          <div className="flex items-start gap-3 min-w-0 flex-1">
                             <span
                               className={`mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 ${
                                 n.is_read ? 'bg-stone-300' : 'bg-yolk-500'
                               }`}
                             />
-                            <div className="min-w-0 space-y-0.5">
-                              <p className="text-sm font-bold text-forest-900">{n.title}</p>
-                              <p className="text-xs sm:text-sm text-stone-600">{n.body}</p>
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <p className="text-sm font-bold text-forest-900 leading-snug">
+                                {n.title}
+                              </p>
+                              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed text-justify">
+                                {n.body}
+                              </p>
                               <p className="text-[11px] text-stone-400">
                                 {formatRelativeTime(n.created_at)}
                               </p>
@@ -1625,7 +1629,7 @@ export default function CuentaPortal() {
                               onClick={() => {
                                 if (!n.is_read) void markNotificationRead(n.id);
                               }}
-                              className="self-start sm:self-center ml-5 sm:ml-0 shrink-0 px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-forest-900 hover:text-white text-forest-900 text-xs font-bold whitespace-nowrap transition-colors"
+                              className="self-start sm:self-center ml-5 sm:ml-2 shrink-0 px-3.5 py-2 rounded-xl bg-cream-100 hover:bg-forest-900 hover:text-white border border-stone-200/80 hover:border-forest-900 text-forest-900 text-xs font-bold whitespace-nowrap transition-colors"
                             >
                               Ver #{relatedOrder.code}
                             </Link>
@@ -1639,40 +1643,72 @@ export default function CuentaPortal() {
             )}
 
             {/* ====================================================
-                PESTAÑA 4: PERFIL Y ENVÍOS (APODO + TELÉFONO + ENTREGA)
+                PESTAÑA 4: PERFIL Y ENVÍOS (2 BLOQUES LIMPIOS PARA PC Y MÓVIL)
             ==================================================== */}
             {activeTab === 'datos' && (
-              <div className="space-y-5">
-                <form
-                  onSubmit={handleSaveProfile}
-                  className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-7 space-y-6"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-stone-100">
-                    <div>
+              <form onSubmit={handleSaveProfile} className="space-y-5">
+                {profileError && (
+                  <div
+                    role="alert"
+                    className="rounded-2xl bg-red-50 border border-red-200 p-3.5 text-xs text-red-800 flex items-start gap-2"
+                  >
+                    <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                    <span>{profileError}</span>
+                  </div>
+                )}
+
+                {/* Bloque 1: Identidad y contacto */}
+                <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-100">
+                    <div className="space-y-0.5">
                       <h2 className="font-serif text-xl font-bold text-forest-900">
-                        Perfil y datos de envío
+                        Identidad y contacto
                       </h2>
-                      <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-                        Elige cómo prefieres que te saludemos y guarda tus datos para pedir más rápido.
+                      <p className="text-xs sm:text-sm text-stone-500 text-justify leading-relaxed">
+                        Personaliza cómo te saludamos en el portal y mantén actualizado tu número de contacto.
                       </p>
                     </div>
-                    <span className="px-3 py-1 rounded-full bg-cream-100 border border-stone-200 text-xs font-bold text-forest-900 tabular-nums">
-                      Perfil al {profileCompletionPct}%
+                    <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-center">
+                      <div className="text-right">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                          Completado
+                        </p>
+                        <p className="text-xs font-extrabold text-forest-900 tabular-nums">
+                          {profileCompletionPct}%
+                        </p>
+                      </div>
+                      <div className="w-20 h-2 rounded-full bg-cream-200 overflow-hidden">
+                        <div
+                          style={{ width: `${profileCompletionPct}%` }}
+                          className="h-full bg-forest-900 rounded-full transition-[width] duration-300"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Vista previa de saludo */}
+                  <div className="rounded-2xl bg-cream-100/90 border border-stone-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-9 h-9 rounded-xl bg-forest-900 text-yolk-500 font-serif text-base font-bold flex items-center justify-center shrink-0">
+                        {(previewShortName[0] || 'C').toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold text-stone-500">
+                          Vista previa de tu saludo
+                        </p>
+                        <p className="text-sm font-bold text-forest-900 truncate">
+                          Hola, {previewShortName}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-[11px] font-medium text-stone-500">
+                      {nickname.trim()
+                        ? 'Usando tu apodo personalizado'
+                        : 'Usando automáticamente tu primer nombre'}
                     </span>
                   </div>
 
-                  {profileError && (
-                    <div
-                      role="alert"
-                      className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2"
-                    >
-                      <AlertCircle size={15} className="shrink-0 mt-0.5" />
-                      <span>{profileError}</span>
-                    </div>
-                  )}
-
-                  {/* Identidad + Apodo */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                     <div className="space-y-1.5">
                       <label
                         htmlFor={`${baseId}-fullname`}
@@ -1689,9 +1725,12 @@ export default function CuentaPortal() {
                         onChange={(e) =>
                           setProfileDraft((p) => ({ ...p, full_name: e.target.value }))
                         }
-                        placeholder="Para boletas y envíos por agencia"
+                        placeholder="Tu nombre y apellidos"
                         className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
                       />
+                      <p className="text-[11px] text-stone-500">
+                        Se usa para tus boletas y recojo en agencia.
+                      </p>
                     </div>
 
                     <div className="space-y-1.5">
@@ -1714,8 +1753,7 @@ export default function CuentaPortal() {
                         className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
                       />
                       <p className="text-[11px] text-stone-500">
-                        Si lo dejas vacío usamos tu primer nombre:{' '}
-                        <strong className="text-forest-900">Hola, {previewShortName}</strong>
+                        Déjalo vacío para mostrar solo tu primer nombre.
                       </p>
                     </div>
 
@@ -1738,6 +1776,9 @@ export default function CuentaPortal() {
                         placeholder="Ej: 942 815 304"
                         className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
                       />
+                      <p className="text-[11px] text-stone-500">
+                        Para coordinar entregas y envíos por agencia.
+                      </p>
                     </div>
 
                     <div className="space-y-1.5">
@@ -1749,54 +1790,70 @@ export default function CuentaPortal() {
                         <button
                           type="button"
                           onClick={() => setActiveTabOverride('seguridad')}
-                          className="text-xs font-bold text-forest-900 hover:underline shrink-0 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-white hover:bg-forest-900 hover:text-white border border-stone-200 text-[11px] font-bold text-forest-900 shrink-0 cursor-pointer transition-colors"
                         >
                           Cambiar
                         </button>
                       </div>
+                      <p className="text-[11px] text-stone-500">
+                        El cambio de correo requiere verificación en Seguridad y 2FA.
+                      </p>
                     </div>
                   </div>
+                </section>
 
-                  {/* Entrega favorita */}
-                  <div className="space-y-2.5 pt-2 border-t border-stone-100">
-                    <p className="text-xs font-bold text-forest-900">
-                      Modalidad de entrega favorita
+                {/* Bloque 2: Preferencias de entrega */}
+                <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-5">
+                  <div className="space-y-0.5 pb-4 border-b border-stone-100">
+                    <h2 className="font-serif text-xl font-bold text-forest-900">
+                      Entrega predeterminada
+                    </h2>
+                    <p className="text-xs sm:text-sm text-stone-500 text-justify leading-relaxed">
+                      Estos datos se autocompletan en el checkout para que confirmes tus pedidos sin volver a escribirlos.
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                      {(['ESTABLECIMIENTO', 'ETSA', 'FRAMEL'] as DeliveryMethod[]).map((m) => {
-                        const active = preferredDelivery === m;
-                        const Icon = m === 'ESTABLECIMIENTO' ? Store : Truck;
-                        return (
-                          <button
-                            key={m}
-                            type="button"
-                            onClick={() =>
-                              setProfileDraft((p) => ({ ...p, preferred_delivery: m }))
-                            }
-                            className={`p-3.5 rounded-2xl border text-left space-y-1 cursor-pointer transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] ${
-                              active
-                                ? 'bg-forest-900 text-white border-forest-900 shadow-2xs'
-                                : 'bg-cream-100 text-forest-900 border-stone-200 hover:border-forest-400'
-                            }`}
-                          >
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {(['ESTABLECIMIENTO', 'ETSA', 'FRAMEL'] as DeliveryMethod[]).map((m) => {
+                      const active = preferredDelivery === m;
+                      const Icon = m === 'ESTABLECIMIENTO' ? Store : Truck;
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() =>
+                            setProfileDraft((p) => ({ ...p, preferred_delivery: m }))
+                          }
+                          className={`p-4 rounded-2xl border text-left space-y-1.5 cursor-pointer transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] ${
+                            active
+                              ? 'bg-forest-900 text-white border-forest-900 shadow-2xs'
+                              : 'bg-cream-100 text-forest-900 border-stone-200 hover:border-forest-400'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
                             <Icon
-                              size={16}
+                              size={17}
                               className={active ? 'text-yolk-500' : 'text-forest-800'}
                             />
-                            <p className="text-xs font-bold leading-tight">
-                              {DELIVERY_LABELS[m].short}
-                            </p>
-                            <p
-                              className={`text-[11px] ${
-                                active ? 'text-sage-200' : 'text-stone-500'
-                              }`}
-                            >
-                              {DELIVERY_LABELS[m].zone}
-                            </p>
-                          </button>
-                        );
-                      })}
-                    </div>
+                            {active && (
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-yolk-500">
+                                Activa
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs font-bold leading-tight">
+                            {DELIVERY_LABELS[m].short}
+                          </p>
+                          <p
+                            className={`text-[11px] ${
+                              active ? 'text-sage-200' : 'text-stone-500'
+                            }`}
+                          >
+                            {DELIVERY_LABELS[m].zone}
+                          </p>
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="space-y-1.5">
@@ -1827,7 +1884,7 @@ export default function CuentaPortal() {
                       </span>
                     ) : (
                       <span className="text-xs text-stone-400">
-                        Tus datos se autocompletan en el checkout.
+                        Puedes modificar estos datos cuando lo necesites.
                       </span>
                     )}
                     <button
@@ -1838,8 +1895,8 @@ export default function CuentaPortal() {
                       {savingProfile ? 'Guardando...' : 'Guardar cambios'}
                     </button>
                   </div>
-                </form>
-              </div>
+                </section>
+              </form>
             )}
 
             {/* ====================================================
@@ -1848,9 +1905,9 @@ export default function CuentaPortal() {
             {activeTab === 'seguridad' && (
               <div className="space-y-5">
                 {/* 1. Doble autenticación (2FA TOTP real) */}
-                <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
+                <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                    <div className="flex items-start gap-3.5 min-w-0">
                       <span
                         className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
                           verifiedTotpFactor
@@ -1858,18 +1915,18 @@ export default function CuentaPortal() {
                             : 'bg-forest-50 text-forest-900 border border-forest-200'
                         }`}
                       >
-                        {verifiedTotpFactor ? <ShieldCheck size={20} /> : <Shield size={20} />}
+                        {verifiedTotpFactor ? <ShieldCheck size={21} /> : <Shield size={21} />}
                       </span>
-                      <div>
+                      <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h2 className="font-serif text-lg font-bold text-forest-900">
+                          <h2 className="font-serif text-xl font-bold text-forest-900">
                             Doble autenticación (2FA)
                           </h2>
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                               verifiedTotpFactor
                                 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                : 'bg-stone-100 text-stone-600'
+                                : 'bg-amber-50 text-amber-800 border border-amber-200'
                             }`}
                           >
                             {loadingMfa
@@ -1879,8 +1936,8 @@ export default function CuentaPortal() {
                               : 'Desactivada'}
                           </span>
                         </div>
-                        <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-                          Añade un código temporal de 6 dígitos con Google Authenticator, Authy o Microsoft Authenticator cada vez que inicies sesión.
+                        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed text-justify max-w-2xl">
+                          Protege tu cuenta con un código temporal de 6 dígitos generado en tu celular mediante Google Authenticator, Authy o Microsoft Authenticator cada vez que inicies sesión.
                         </p>
                       </div>
                     </div>
@@ -1891,7 +1948,7 @@ export default function CuentaPortal() {
                           type="button"
                           disabled={mfaBusy}
                           onClick={() => setDisableMfaDialog(verifiedTotpFactor)}
-                          className="w-full sm:w-auto min-h-[42px] px-4 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold inline-flex items-center justify-center cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
+                          className="w-full sm:w-auto min-h-[42px] px-4 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold inline-flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
                         >
                           Desactivar 2FA
                         </button>
@@ -1900,10 +1957,10 @@ export default function CuentaPortal() {
                           type="button"
                           disabled={mfaBusy}
                           onClick={handleStartEnrollTotp}
-                          className="w-full sm:w-auto min-h-[42px] px-4 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
+                          className="btn-sheen w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-2xs"
                         >
-                          <Smartphone size={14} className="text-yolk-500" />
-                          <span>{mfaBusy ? 'Preparando...' : 'Activar 2FA'}</span>
+                          <Smartphone size={15} className="text-yolk-500 shrink-0" />
+                          <span>{mfaBusy ? 'Preparando QR...' : 'Activar 2FA'}</span>
                         </button>
                       )
                     )}
@@ -1912,7 +1969,7 @@ export default function CuentaPortal() {
                   {mfaError && (
                     <div
                       role="alert"
-                      className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2"
+                      className="rounded-2xl bg-red-50 border border-red-200 p-3.5 text-xs text-red-800 flex items-start gap-2"
                     >
                       <AlertCircle size={15} className="shrink-0 mt-0.5" />
                       <span>{mfaError}</span>
@@ -1920,16 +1977,55 @@ export default function CuentaPortal() {
                   )}
 
                   {mfaSuccess && (
-                    <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-semibold text-emerald-900 flex items-start gap-2">
+                    <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs font-semibold text-emerald-900 flex items-start gap-2">
                       <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-emerald-700" />
                       <span>{mfaSuccess}</span>
                     </div>
                   )}
 
+                  {/* Guía clara de 3 pasos cuando está desactivada */}
+                  {!loadingMfa && !verifiedTotpFactor && !enrollingTotp && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                      <div className="rounded-2xl bg-cream-100/90 border border-stone-200/80 p-3.5 space-y-1">
+                        <p className="text-xs font-bold text-forest-900">1. Abre tu app</p>
+                        <p className="text-xs text-stone-600 leading-relaxed text-justify">
+                          Usa Google Authenticator, Authy o Microsoft Authenticator en tu teléfono.
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-cream-100/90 border border-stone-200/80 p-3.5 space-y-1">
+                        <p className="text-xs font-bold text-forest-900">2. Escanea el QR</p>
+                        <p className="text-xs text-stone-600 leading-relaxed text-justify">
+                          Al pulsar Activar 2FA generaremos un código QR único y una clave manual de respaldo.
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-cream-100/90 border border-stone-200/80 p-3.5 space-y-1">
+                        <p className="text-xs font-bold text-forest-900">3. Confirma el código</p>
+                        <p className="text-xs text-stone-600 leading-relaxed text-justify">
+                          Escribe los 6 dígitos temporales para dejar activa la verificación en dos pasos.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Banner de confirmación cuando ya está activa */}
+                  {!loadingMfa && verifiedTotpFactor && !enrollingTotp && (
+                    <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/90 px-4 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950">
+                      <span className="inline-flex items-center gap-2 font-semibold">
+                        <CheckCircle2 size={16} className="text-emerald-700 shrink-0" />
+                        <span>
+                          Tu acceso en {isAdmin ? '/cuenta, /checkout y /admin' : '/cuenta y /checkout'} solicita código de 6 dígitos.
+                        </span>
+                      </span>
+                      <span className="text-[11px] text-emerald-800/80 font-medium">
+                        {verifiedTotpFactor.friendly_name || 'App autenticadora'}
+                      </span>
+                    </div>
+                  )}
+
                   {enrollingTotp && (
                     <div className="rounded-2xl bg-cream-100 border border-stone-200/90 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-center animate-panel-reveal">
-                      <div className="md:col-span-5 flex flex-col items-center gap-3">
-                        <div className="bg-white p-3 rounded-2xl border border-stone-200 shadow-2xs">
+                      <div className="md:col-span-5 flex flex-col items-center gap-2.5">
+                        <div className="bg-white p-3.5 rounded-2xl border border-stone-200 shadow-2xs">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={toSafeQrImageSrc(enrollingTotp.qr_code)}
@@ -2009,174 +2105,237 @@ export default function CuentaPortal() {
                   )}
                 </section>
 
-                {/* 2. Cambiar correo electrónico + 3. Cambiar contraseña */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-                  {/* Cambiar correo */}
-                  <form
-                    onSubmit={handleRequestEmailChange}
-                    className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-4"
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="w-10 h-10 rounded-xl bg-cream-100 border border-stone-200 text-forest-900 flex items-center justify-center shrink-0">
-                        <Mail size={18} />
-                      </span>
-                      <div className="min-w-0">
-                        <h3 className="font-serif text-lg font-bold text-forest-900">
-                          Cambiar correo electrónico
-                        </h3>
-                        <p className="text-xs text-stone-500 mt-0.5 break-all">
-                          Actual: <strong className="text-forest-900">{displayEmail}</strong>
-                        </p>
-                      </div>
-                    </div>
-
-                    {emailError && (
-                      <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
-                        <AlertCircle size={14} className="shrink-0 mt-0.5" />
-                        <span>{emailError}</span>
-                      </div>
-                    )}
-                    {emailSuccess && (
-                      <div className="rounded-xl bg-forest-50 border border-forest-200 p-3 text-xs text-forest-900 flex items-start gap-2">
-                        <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-forest-800" />
-                        <span>{emailSuccess}</span>
-                      </div>
-                    )}
-
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor={`${baseId}-new-email`}
-                        className="block text-xs font-bold text-forest-900"
-                      >
-                        Nuevo correo electrónico
-                      </label>
-                      <input
-                        id={`${baseId}-new-email`}
-                        type="email"
-                        required
-                        value={newEmailInput}
-                        onChange={(e) => setNewEmailInput(e.target.value)}
-                        placeholder="nuevo@correo.com"
-                        className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={emailBusy || !newEmailInput.trim()}
-                      className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.98]"
+                {/* 2. Columnas equilibradas en PC: (Correo + Estado de protección) | Cambiar contraseña */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-5 items-stretch">
+                  <div className="flex flex-col gap-5">
+                    {/* Cambiar correo */}
+                    <form
+                      onSubmit={handleRequestEmailChange}
+                      className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-4"
                     >
-                      Solicitar cambio de correo
-                    </button>
-                  </form>
+                      <div className="flex items-start gap-3">
+                        <span className="w-10 h-10 rounded-xl bg-cream-100 border border-stone-200 text-forest-900 flex items-center justify-center shrink-0">
+                          <Mail size={18} />
+                        </span>
+                        <div className="min-w-0">
+                          <h3 className="font-serif text-lg font-bold text-forest-900">
+                            Cambiar correo electrónico
+                          </h3>
+                          <p className="text-xs text-stone-500 mt-0.5 break-all">
+                            Actual: <strong className="text-forest-900">{displayEmail}</strong>
+                          </p>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-stone-600 leading-relaxed text-justify">
+                        Te enviaremos un enlace de confirmación antes de actualizar tu correo. Hasta que lo confirmes, seguirás entrando con tu dirección actual.
+                      </p>
+
+                      {emailError && (
+                        <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
+                          <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                          <span>{emailError}</span>
+                        </div>
+                      )}
+                      {emailSuccess && (
+                        <div className="rounded-xl bg-forest-50 border border-forest-200 p-3 text-xs text-forest-900 flex items-start gap-2">
+                          <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-forest-800" />
+                          <span className="text-justify">{emailSuccess}</span>
+                        </div>
+                      )}
+
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor={`${baseId}-new-email`}
+                          className="block text-xs font-bold text-forest-900"
+                        >
+                          Nuevo correo electrónico
+                        </label>
+                        <input
+                          id={`${baseId}-new-email`}
+                          type="email"
+                          required
+                          value={newEmailInput}
+                          onChange={(e) => setNewEmailInput(e.target.value)}
+                          placeholder="nuevo@correo.com"
+                          className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={emailBusy || !newEmailInput.trim()}
+                        className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.98]"
+                      >
+                        Solicitar cambio de correo
+                      </button>
+                    </form>
+
+                    {/* Estado de protección (equilibra la columna izquierda en PC) */}
+                    <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 space-y-3 flex-1">
+                      <p className="text-xs font-bold uppercase tracking-wider text-stone-400">
+                        Estado de tu cuenta
+                      </p>
+                      <ul className="space-y-2.5 text-xs">
+                        <li className="flex items-center justify-between gap-2">
+                          <span className="text-stone-600">Correo electrónico</span>
+                          <span className="px-2.5 py-0.5 rounded-full bg-forest-50 text-forest-800 font-bold">
+                            Verificado
+                          </span>
+                        </li>
+                        <li className="flex items-center justify-between gap-2">
+                          <span className="text-stone-600">Contraseña de acceso</span>
+                          <span className="px-2.5 py-0.5 rounded-full bg-forest-50 text-forest-800 font-bold">
+                            Protegida
+                          </span>
+                        </li>
+                        <li className="flex items-center justify-between gap-2">
+                          <span className="text-stone-600">Doble autenticación (2FA)</span>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full font-bold ${
+                              verifiedTotpFactor
+                                ? 'bg-emerald-50 text-emerald-800'
+                                : 'bg-amber-50 text-amber-800'
+                            }`}
+                          >
+                            {verifiedTotpFactor ? 'Activa' : 'Recomendada'}
+                          </span>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
 
                   {/* Cambiar contraseña */}
                   <form
                     onSubmit={handleUpdatePassword}
-                    className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-4"
+                    className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 flex flex-col justify-between gap-4"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-3">
-                        <span className="w-10 h-10 rounded-xl bg-cream-100 border border-stone-200 text-forest-900 flex items-center justify-center shrink-0">
-                          <KeyRound size={18} />
-                        </span>
-                        <div>
-                          <h3 className="font-serif text-lg font-bold text-forest-900">
-                            Cambiar contraseña
-                          </h3>
-                          <p className="text-xs text-stone-500 mt-0.5">
-                            Usa al menos 8 caracteres combinando letras y números.
-                          </p>
+                    <div className="space-y-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-3">
+                          <span className="w-10 h-10 rounded-xl bg-cream-100 border border-stone-200 text-forest-900 flex items-center justify-center shrink-0">
+                            <KeyRound size={18} />
+                          </span>
+                          <div>
+                            <h3 className="font-serif text-lg font-bold text-forest-900">
+                              Cambiar contraseña
+                            </h3>
+                            <p className="text-xs text-stone-500 mt-0.5">
+                              Combina letras y números para mayor seguridad.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowSecPass((v) => !v)}
+                          aria-label={showSecPass ? 'Ocultar contraseñas' : 'Mostrar contraseñas'}
+                          className="p-2 rounded-lg text-stone-400 hover:text-forest-900 hover:bg-cream-100 cursor-pointer shrink-0"
+                        >
+                          {showSecPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
+
+                      {passError && (
+                        <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
+                          <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                          <span>{passError}</span>
+                        </div>
+                      )}
+                      {passSuccess && (
+                        <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-semibold text-emerald-900 flex items-start gap-2">
+                          <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-700" />
+                          <span>{passSuccess}</span>
+                        </div>
+                      )}
+
+                      <div className="space-y-3">
+                        <div className="space-y-1">
+                          <label
+                            htmlFor={`${baseId}-cur-pass`}
+                            className="block text-xs font-bold text-forest-900"
+                          >
+                            Contraseña actual
+                          </label>
+                          <input
+                            id={`${baseId}-cur-pass`}
+                            type={showSecPass ? 'text' : 'password'}
+                            required
+                            autoComplete="current-password"
+                            value={currentPassword}
+                            onChange={(e) => setCurrentPassword(e.target.value)}
+                            placeholder="Tu contraseña actual"
+                            className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label
+                            htmlFor={`${baseId}-new-pass`}
+                            className="block text-xs font-bold text-forest-900"
+                          >
+                            Nueva contraseña
+                          </label>
+                          <input
+                            id={`${baseId}-new-pass`}
+                            type={showSecPass ? 'text' : 'password'}
+                            required
+                            minLength={8}
+                            autoComplete="new-password"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            placeholder="Mínimo 8 caracteres"
+                            className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label
+                            htmlFor={`${baseId}-conf-pass`}
+                            className="block text-xs font-bold text-forest-900"
+                          >
+                            Confirmar nueva contraseña
+                          </label>
+                          <input
+                            id={`${baseId}-conf-pass`}
+                            type={showSecPass ? 'text' : 'password'}
+                            required
+                            minLength={8}
+                            autoComplete="new-password"
+                            value={confirmNewPassword}
+                            onChange={(e) => setConfirmNewPassword(e.target.value)}
+                            placeholder="Repite tu nueva contraseña"
+                            className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
+                          />
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowSecPass((v) => !v)}
-                        aria-label={showSecPass ? 'Ocultar contraseñas' : 'Mostrar contraseñas'}
-                        className="p-2 rounded-lg text-stone-400 hover:text-forest-900 hover:bg-cream-100 cursor-pointer"
-                      >
-                        {showSecPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
 
-                    {passError && (
-                      <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
-                        <AlertCircle size={14} className="shrink-0 mt-0.5" />
-                        <span>{passError}</span>
-                      </div>
-                    )}
-                    {passSuccess && (
-                      <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-semibold text-emerald-900 flex items-start gap-2">
-                        <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-700" />
-                        <span>{passSuccess}</span>
-                      </div>
-                    )}
-
-                    <div className="space-y-3">
-                      <div className="space-y-1">
-                        <label
-                          htmlFor={`${baseId}-cur-pass`}
-                          className="block text-xs font-bold text-forest-900"
+                      {/* Requisitos en vivo */}
+                      <div className="rounded-xl bg-cream-100/90 border border-stone-200/80 px-3.5 py-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+                        <span
+                          className={`inline-flex items-center gap-1.5 font-semibold ${
+                            newPassword.length >= 8 ? 'text-emerald-700' : 'text-stone-500'
+                          }`}
                         >
-                          Contraseña actual
-                        </label>
-                        <input
-                          id={`${baseId}-cur-pass`}
-                          type={showSecPass ? 'text' : 'password'}
-                          required
-                          autoComplete="current-password"
-                          value={currentPassword}
-                          onChange={(e) => setCurrentPassword(e.target.value)}
-                          placeholder="Tu contraseña actual"
-                          className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
-                        />
-                      </div>
-
-                      <div className="space-y-1">
-                        <label
-                          htmlFor={`${baseId}-new-pass`}
-                          className="block text-xs font-bold text-forest-900"
+                          <CheckCircle2 size={13} />
+                          <span>Mínimo 8 caracteres</span>
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1.5 font-semibold ${
+                            confirmNewPassword.length > 0 && newPassword === confirmNewPassword
+                              ? 'text-emerald-700'
+                              : 'text-stone-500'
+                          }`}
                         >
-                          Nueva contraseña
-                        </label>
-                        <input
-                          id={`${baseId}-new-pass`}
-                          type={showSecPass ? 'text' : 'password'}
-                          required
-                          minLength={8}
-                          autoComplete="new-password"
-                          value={newPassword}
-                          onChange={(e) => setNewPassword(e.target.value)}
-                          placeholder="Mínimo 8 caracteres"
-                          className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
-                        />
-                      </div>
-
-                      <div className="space-y-1">
-                        <label
-                          htmlFor={`${baseId}-conf-pass`}
-                          className="block text-xs font-bold text-forest-900"
-                        >
-                          Confirmar nueva contraseña
-                        </label>
-                        <input
-                          id={`${baseId}-conf-pass`}
-                          type={showSecPass ? 'text' : 'password'}
-                          required
-                          minLength={8}
-                          autoComplete="new-password"
-                          value={confirmNewPassword}
-                          onChange={(e) => setConfirmNewPassword(e.target.value)}
-                          placeholder="Repite tu nueva contraseña"
-                          className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
-                        />
+                          <CheckCircle2 size={13} />
+                          <span>Coinciden</span>
+                        </span>
                       </div>
                     </div>
 
                     <button
                       type="submit"
                       disabled={passBusy}
-                      className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.98]"
+                      className="w-full sm:w-auto self-start min-h-[44px] px-5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.98]"
                     >
                       {passBusy ? 'Actualizando...' : 'Actualizar contraseña'}
                     </button>
@@ -2207,6 +2366,27 @@ export default function CuentaPortal() {
           </div>
         </div>
       </div>
+
+      {/* Pie minimalista del portal de usuario (sin footer promocional pesado) */}
+      <footer className="max-w-6xl w-full mx-auto mt-10 pt-5 border-t border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-400">
+        <p>Granja Jara · Jumbilla, Bongará, Amazonas</p>
+        <div className="flex items-center gap-4">
+          <Link href="/catalogo" className="hover:text-forest-900 transition-colors">
+            Catálogo
+          </Link>
+          <Link href="/contacto" className="hover:text-forest-900 transition-colors">
+            Contacto
+          </Link>
+          <a
+            href={getWhatsAppUrl('Hola Granja Jara, tengo una consulta sobre mi cuenta.')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-forest-900 transition-colors"
+          >
+            WhatsApp
+          </a>
+        </div>
+      </footer>
 
       {/* AlertDialog: Cerrar sesión */}
       <AlertDialog
