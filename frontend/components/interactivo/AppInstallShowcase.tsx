@@ -18,12 +18,27 @@ import {
   X,
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
-import { usePwaInstall, type DevicePlatform } from '@/lib/pwa-install-context';
+import {
+  usePwaInstall,
+  type BrowserFamily,
+  type DevicePlatform,
+} from '@/lib/pwa-install-context';
 
 type PreviewScreen = 'envio' | 'tienda' | 'chat';
 
+const BROWSER_LABELS: Record<BrowserFamily, string> = {
+  chrome: 'Chrome',
+  brave: 'Brave',
+  opera: 'Opera / Opera GX',
+  edge: 'Microsoft Edge',
+  safari: 'Safari',
+  firefox: 'Firefox',
+  other: 'tu navegador',
+};
+
 export default function AppInstallShowcase() {
-  const { canInstall, isInstalled, platform, installing, promptInstall } = usePwaInstall();
+  const { canInstall, isInstalled, platform, browser, installing, promptInstall } =
+    usePwaInstall();
 
   const [previewScreen, setPreviewScreen] = useState<PreviewScreen>('envio');
   const [guideOpen, setGuideOpen] = useState(false);
@@ -59,7 +74,7 @@ export default function AppInstallShowcase() {
             <span className="text-yolk-700">pantalla de inicio</span>
           </h2>
           <p className="text-sm sm:text-base text-stone-600 leading-relaxed text-justify">
-            Instala nuestra app web directamente desde tu navegador en segundos. Funciona a pantalla completa en Android, iPhone y PC sin alertas de origen desconocido, sin ocupar espacio y siempre actualizada con tus pedidos y mensajes.
+            Instala nuestra app web directamente desde <strong>Chrome, Brave, Opera, Opera GX, Edge o Safari</strong> en segundos. Funciona a pantalla completa en Android, iPhone y PC sin alertas de origen desconocido, sin ocupar espacio y siempre actualizada con tus pedidos y mensajes.
           </p>
         </div>
 
@@ -139,12 +154,12 @@ export default function AppInstallShowcase() {
                 <button
                   type="button"
                   onClick={() => {
-                    setGuideTabOverride('ios');
+                    setGuideTabOverride(platform === 'ios' ? 'ios' : 'desktop');
                     setGuideOpen((v) => !v);
                   }}
                   className="min-h-[46px] px-4 py-2.5 rounded-2xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-forest-900 text-xs sm:text-sm font-bold cursor-pointer transition-colors"
                 >
-                  ¿Usas iPhone? Ver pasos
+                  Ver pasos por navegador
                 </button>
               )}
             </div>
@@ -227,51 +242,63 @@ export default function AppInstallShowcase() {
               )}
 
               {activeGuideTab === 'android' && (
-                <ol className="space-y-2.5 text-xs sm:text-sm text-stone-700">
-                  <li className="flex items-start gap-2.5">
-                    <span className="w-6 h-6 rounded-full bg-forest-900 text-yolk-500 text-xs font-bold flex items-center justify-center shrink-0">
-                      1
-                    </span>
-                    <span className="leading-relaxed text-justify">
-                      En <strong>Google Chrome</strong>, toca el menú superior{' '}
-                      <strong className="inline-flex items-center gap-0.5 text-forest-900">
-                        <MoreVertical size={13} /> (3 puntos)
-                      </strong>
-                      .
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="w-6 h-6 rounded-full bg-forest-900 text-yolk-500 text-xs font-bold flex items-center justify-center shrink-0">
-                      2
-                    </span>
-                    <span className="leading-relaxed text-justify">
-                      Toca <strong>«Instalar aplicación»</strong> o{' '}
-                      <strong>«Agregar a la pantalla principal»</strong> y confirma.
-                    </span>
-                  </li>
-                </ol>
+                <div className="space-y-3">
+                  <ol className="space-y-2.5 text-xs sm:text-sm text-stone-700">
+                    <li className="flex items-start gap-2.5">
+                      <span className="w-6 h-6 rounded-full bg-forest-900 text-yolk-500 text-xs font-bold flex items-center justify-center shrink-0">
+                        1
+                      </span>
+                      <span className="leading-relaxed text-justify">
+                        En <strong>Chrome, Brave, Opera, Opera GX o Edge</strong>, toca el menú{' '}
+                        <strong className="inline-flex items-center gap-0.5 text-forest-900">
+                          <MoreVertical size={13} /> (3 puntos o menú)
+                        </strong>
+                        .
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <span className="w-6 h-6 rounded-full bg-forest-900 text-yolk-500 text-xs font-bold flex items-center justify-center shrink-0">
+                        2
+                      </span>
+                      <span className="leading-relaxed text-justify">
+                        Elige <strong>«Instalar aplicación»</strong> o{' '}
+                        <strong>«Agregar a pantalla de inicio»</strong> y confirma.
+                      </span>
+                    </li>
+                  </ol>
+                  <p className="text-[11px] text-stone-500 bg-white rounded-xl border border-stone-200/80 px-3 py-2 text-justify leading-relaxed">
+                    <strong>Consejo para Brave / Opera GX:</strong> si no aparece el aviso automático, usa la opción <em>Agregar a pantalla de inicio</em> del menú del navegador y el ícono se creará igual.
+                  </p>
+                </div>
               )}
 
               {activeGuideTab === 'desktop' && (
-                <ol className="space-y-2.5 text-xs sm:text-sm text-stone-700">
-                  <li className="flex items-start gap-2.5">
-                    <span className="w-6 h-6 rounded-full bg-forest-900 text-yolk-500 text-xs font-bold flex items-center justify-center shrink-0">
-                      1
-                    </span>
-                    <span className="leading-relaxed text-justify">
-                      En <strong>Chrome</strong> o <strong>Edge</strong>, busca el ícono de{' '}
-                      <strong>Instalar app</strong> al lado derecho de la barra de dirección.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="w-6 h-6 rounded-full bg-forest-900 text-yolk-500 text-xs font-bold flex items-center justify-center shrink-0">
-                      2
-                    </span>
-                    <span className="leading-relaxed text-justify">
-                      Haz clic en <strong>Instalar</strong> para abrir Granja Jara como ventana propia desde tu escritorio.
-                    </span>
-                  </li>
-                </ol>
+                <div className="space-y-3">
+                  {browser !== 'other' && (
+                    <p className="text-[11px] font-semibold text-forest-800 bg-forest-50 border border-forest-200/80 rounded-xl px-3 py-1.5">
+                      Navegador detectado: <strong>{BROWSER_LABELS[browser]}</strong>
+                    </p>
+                  )}
+                  <ol className="space-y-2.5 text-xs sm:text-sm text-stone-700">
+                    <li className="flex items-start gap-2.5">
+                      <span className="w-6 h-6 rounded-full bg-forest-900 text-yolk-500 text-xs font-bold flex items-center justify-center shrink-0">
+                        1
+                      </span>
+                      <span className="leading-relaxed text-justify">
+                        En <strong>Chrome, Brave o Edge</strong>, haz clic en el ícono de{' '}
+                        <strong>Instalar</strong> al extremo derecho de la barra de dirección (o Menú → <em>Guardar y compartir → Instalar Granja Jara</em>).
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <span className="w-6 h-6 rounded-full bg-forest-900 text-yolk-500 text-xs font-bold flex items-center justify-center shrink-0">
+                        2
+                      </span>
+                      <span className="leading-relaxed text-justify">
+                        En <strong>Opera u Opera GX</strong>, haz clic en el ícono de instalar de la barra de dirección o abre <strong>Menú (O) → Página → Instalar Granja Jara</strong> (en GX también puedes fijarla en tu barra lateral).
+                      </span>
+                    </li>
+                  </ol>
+                </div>
               )}
             </div>
           )}

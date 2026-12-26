@@ -1,4 +1,5 @@
 import type {
+  AdminStorageUsage,
   AuthSession,
   BusinessSettings,
   CartItem,
@@ -380,25 +381,82 @@ export async function fetchBusinessSettings(): Promise<BusinessSettings | null> 
 // STORAGE PRIVADO DE COMPROBANTES (bucket: vouchers)
 // ============================================================
 
+async function compressVoucherImage(
+  file: File,
+  detectedMime: string
+): Promise<{ payload: Blob; mime: string }> {
+  // Mantener intactos HEIC (sin soporte canvas universal) o archivos ya livianos (<= 220 KB)
+  if (
+    typeof window === 'undefined' ||
+    detectedMime === 'image/heic' ||
+    file.size <= 220 * 1024
+  ) {
+    return { payload: file, mime: detectedMime };
+  }
+
+  try {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('decode_failed'));
+        el.src = objectUrl;
+      });
+
+      const maxEdge = 1400;
+      const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const targetW = Math.max(1, Math.round(img.naturalWidth * scale));
+      const targetH = Math.max(1, Math.round(img.naturalHeight * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return { payload: file, mime: detectedMime };
+
+      // Fondo blanco para evitar fondos negros si el usuario subió un PNG transparente
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+
+      const compressedBlob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.82)
+      );
+
+      if (compressedBlob && compressedBlob.size > 0 && compressedBlob.size < file.size) {
+        return { payload: compressedBlob, mime: 'image/jpeg' };
+      }
+      return { payload: file, mime: detectedMime };
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  } catch {
+    return { payload: file, mime: detectedMime };
+  }
+}
+
 async function uploadVoucherToStorage(
   trackingToken: string,
   file: File,
   accessToken?: string
 ): Promise<string> {
   const detectedMime = await validateImageMagicBytes(file);
+  const { payload, mime: finalMime } = await compressVoucherImage(file, detectedMime);
+
   const extMap: Record<string, string> = {
     'image/jpeg': 'jpg',
     'image/png': 'png',
     'image/webp': 'webp',
     'image/heic': 'heic',
   };
-  const ext = extMap[detectedMime] ?? 'jpg';
+  const ext = extMap[finalMime] ?? 'jpg';
   const safePath = `${trackingToken}/voucher-${Date.now()}.${ext}`;
 
   const headers: Record<string, string> = {
     apikey: SUPABASE_KEY,
     Authorization: `Bearer ${accessToken || SUPABASE_KEY}`,
-    'Content-Type': detectedMime,
+    'Content-Type': finalMime,
     'x-upsert': 'true',
   };
 
@@ -409,7 +467,7 @@ async function uploadVoucherToStorage(
   const res = await fetch(`${SUPABASE_URL}/storage/v1/object/vouchers/${safePath}`, {
     method: 'POST',
     headers,
-    body: file,
+    body: payload,
   });
 
   if (!res.ok) {
@@ -746,6 +804,22 @@ export async function adminFetchLedger(): Promise<LedgerEntryRecord[]> {
     'ledger_entries?select=*&order=entry_date.desc,created_at.desc',
     { accessToken }
   );
+}
+
+export async function adminFetchStorageUsage(): Promise<AdminStorageUsage | null> {
+  const accessToken = await getValidAdminToken();
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_get_storage_usage`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({}),
+    cache: 'no-store',
+  });
+  if (!res.ok) return null;
+  return (await res.json()) as AdminStorageUsage;
 }
 
 export async function adminCreateLedgerEntry(input: {

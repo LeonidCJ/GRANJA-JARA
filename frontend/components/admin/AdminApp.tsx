@@ -26,6 +26,7 @@ import AdminLogin from '@/components/admin/AdminLogin';
 import {
   adminFetchLedger,
   adminFetchOrders,
+  adminFetchStorageUsage,
   fetchBusinessSettings,
   fetchProducts,
   getStoredCustomerSession,
@@ -36,6 +37,7 @@ import {
   verifyIsAdmin,
 } from '@/lib/supabase';
 import type {
+  AdminStorageUsage,
   AuthSession,
   BusinessSettings,
   DbProduct,
@@ -133,6 +135,7 @@ export default function AdminApp() {
   const [products, setProducts] = useState<DbProduct[]>([]);
   const [ledger, setLedger] = useState<LedgerEntryRecord[]>([]);
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
+  const [storageUsage, setStorageUsage] = useState<AdminStorageUsage | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -204,16 +207,18 @@ export default function AdminApp() {
       if (!session) return;
       if (showSpinner) setRefreshing(true);
       try {
-        const [ord, prods, led, cfg] = await Promise.all([
+        const [ord, prods, led, cfg, usage] = await Promise.all([
           adminFetchOrders(),
           fetchProducts(),
           adminFetchLedger(),
           fetchBusinessSettings(),
+          adminFetchStorageUsage().catch(() => null),
         ]);
         setOrders(ord);
         setProducts(prods);
         setLedger(led);
         setSettings(cfg);
+        if (usage) setStorageUsage(usage);
         setSyncError(null);
         setLastSyncedAt(
           new Date().toLocaleTimeString('es-PE', {
@@ -684,6 +689,7 @@ export default function AdminApp() {
                 orders={orders}
                 products={products}
                 ledger={ledger}
+                storageUsage={storageUsage}
                 onNavigateTab={(tab, orderId) => openTab(tab, orderId)}
               />
             )}

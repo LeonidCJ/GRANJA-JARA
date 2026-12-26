@@ -169,6 +169,14 @@ export interface AuthSession {
   };
 }
 
+export interface AdminStorageUsage {
+  voucher_files: number;
+  voucher_bytes: number;
+  voucher_limit_bytes: number;
+  db_bytes: number;
+  db_limit_bytes: number;
+}
+
 export const DELIVERY_LABELS: Record<DeliveryMethod, { label: string; short: string; zone: string }> = {
   ESTABLECIMIENTO: {
     label: 'Retiro en el establecimiento',

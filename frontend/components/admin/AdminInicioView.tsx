@@ -9,20 +9,31 @@ import {
   MessageSquare,
   ChevronRight,
   Clock,
+  HardDrive,
+  Database,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   formatPEN,
   formatRelativeTime,
   getPeruTodayIso,
+  type AdminStorageUsage,
   type DbProduct,
   type LedgerEntryRecord,
   type OrderRecord,
 } from '@/lib/types';
 
+function formatMB(bytes: number): string {
+  const mb = bytes / (1024 * 1024);
+  if (mb < 0.01 && bytes > 0) return '< 0.01 MB';
+  return `${mb.toFixed(mb >= 100 ? 0 : 2)} MB`;
+}
+
 interface AdminInicioViewProps {
   orders: OrderRecord[];
   products: DbProduct[];
   ledger: LedgerEntryRecord[];
+  storageUsage?: AdminStorageUsage | null;
   onNavigateTab: (
     tab: 'pedidos' | 'mensajes' | 'pagos' | 'catalogo' | 'finanzas',
     orderId?: string
@@ -33,6 +44,7 @@ export default function AdminInicioView({
   orders,
   products,
   ledger,
+  storageUsage = null,
   onNavigateTab,
 }: AdminInicioViewProps) {
   const {
@@ -373,6 +385,95 @@ export default function AdminInicioView({
           )}
         </section>
       </div>
+
+      {/* Uso real de espacio en Supabase (recibos comprimidos + base de datos) */}
+      {storageUsage && (
+        <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-xl bg-forest-50 text-forest-900 flex items-center justify-center shrink-0">
+                <HardDrive size={16} />
+              </span>
+              <div>
+                <h2 className="font-serif text-base sm:text-lg font-bold text-forest-900 leading-tight">
+                  Espacio del sistema (Supabase)
+                </h2>
+                <p className="text-[11px] text-stone-500">
+                  Compresión automática de recibos activa (~150–250 KB por captura)
+                </p>
+              </div>
+            </div>
+            {(storageUsage.voucher_bytes / storageUsage.voucher_limit_bytes >= 0.75 ||
+              storageUsage.db_bytes / storageUsage.db_limit_bytes >= 0.75) && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">
+                <AlertTriangle size={13} />
+                <span>Acercándose al límite gratuito</span>
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {(() => {
+              const voucherPct = Math.min(
+                100,
+                (storageUsage.voucher_bytes / Math.max(1, storageUsage.voucher_limit_bytes)) * 100
+              );
+              const dbPct = Math.min(
+                100,
+                (storageUsage.db_bytes / Math.max(1, storageUsage.db_limit_bytes)) * 100
+              );
+              const barTone = (pct: number) =>
+                pct >= 90 ? 'bg-red-600' : pct >= 75 ? 'bg-amber-500' : 'bg-forest-900';
+
+              return (
+                <>
+                  <div className="rounded-2xl bg-cream-100/90 border border-stone-200/80 p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-forest-900 inline-flex items-center gap-1.5">
+                        <HardDrive size={13} className="text-forest-800" />
+                        <span>Recibos guardados ({storageUsage.voucher_files})</span>
+                      </span>
+                      <span className="font-mono font-bold text-forest-900 tabular-nums">
+                        {formatMB(storageUsage.voucher_bytes)} / 1,024 MB
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-stone-200 overflow-hidden">
+                      <div
+                        style={{ width: `${Math.max(voucherPct, storageUsage.voucher_files > 0 ? 2 : 0)}%` }}
+                        className={`h-full rounded-full transition-[width] duration-300 ${barTone(voucherPct)}`}
+                      />
+                    </div>
+                    <p className="text-[11px] text-stone-500">
+                      {voucherPct < 1 ? '< 1%' : `${voucherPct.toFixed(1)}%`} ocupado del plan gratuito
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl bg-cream-100/90 border border-stone-200/80 p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-forest-900 inline-flex items-center gap-1.5">
+                        <Database size={13} className="text-forest-800" />
+                        <span>Base de datos (pedidos y mensajes)</span>
+                      </span>
+                      <span className="font-mono font-bold text-forest-900 tabular-nums">
+                        {formatMB(storageUsage.db_bytes)} / 500 MB
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-stone-200 overflow-hidden">
+                      <div
+                        style={{ width: `${Math.max(dbPct, 2)}%` }}
+                        className={`h-full rounded-full transition-[width] duration-300 ${barTone(dbPct)}`}
+                      />
+                    </div>
+                    <p className="text-[11px] text-stone-500">
+                      {dbPct.toFixed(1)}% ocupado del plan gratuito
+                    </p>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -16,11 +16,20 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export type DevicePlatform = 'ios' | 'android' | 'desktop';
+export type BrowserFamily =
+  | 'opera'
+  | 'brave'
+  | 'edge'
+  | 'chrome'
+  | 'safari'
+  | 'firefox'
+  | 'other';
 
 interface PwaInstallContextValue {
   canInstall: boolean;
   isInstalled: boolean;
   platform: DevicePlatform;
+  browser: BrowserFamily;
   installing: boolean;
   justInstalled: boolean;
   promptInstall: () => Promise<'accepted' | 'dismissed' | 'unavailable'>;
@@ -51,6 +60,19 @@ function getPlatformSnapshot(): DevicePlatform {
   return 'desktop';
 }
 
+function getBrowserSnapshot(): BrowserFamily {
+  if (typeof navigator === 'undefined') return 'other';
+  const ua = navigator.userAgent;
+  const navWithBrave = navigator as Navigator & { brave?: unknown };
+  if (navWithBrave.brave) return 'brave';
+  if (/OPR\/|Opera|OPT\//i.test(ua)) return 'opera';
+  if (/Edg\//i.test(ua)) return 'edge';
+  if (/Firefox|FxiOS/i.test(ua)) return 'firefox';
+  if (/Chrome|CriOS/i.test(ua)) return 'chrome';
+  if (/Safari/i.test(ua)) return 'safari';
+  return 'other';
+}
+
 function subscribeNoop() {
   return () => {};
 }
@@ -71,11 +93,15 @@ export function PwaInstallProvider({ children }: { children: ReactNode }) {
     getPlatformSnapshot,
     () => 'desktop' as DevicePlatform
   );
+  const browser = useSyncExternalStore(
+    subscribeNoop,
+    getBrowserSnapshot,
+    () => 'other' as BrowserFamily
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Registrar Service Worker limpio para habilitar instalación PWA
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
     }
@@ -123,6 +149,7 @@ export function PwaInstallProvider({ children }: { children: ReactNode }) {
         canInstall: Boolean(deferredPrompt),
         isInstalled: isStandalone || justInstalled,
         platform,
+        browser,
         installing,
         justInstalled,
         promptInstall,
@@ -140,6 +167,7 @@ export function usePwaInstall(): PwaInstallContextValue {
       canInstall: false,
       isInstalled: false,
       platform: 'desktop',
+      browser: 'other',
       installing: false,
       justInstalled: false,
       promptInstall: async () => 'unavailable',
