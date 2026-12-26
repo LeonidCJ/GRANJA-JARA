@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import {
   ShoppingCart,
   CreditCard,
@@ -7,10 +8,12 @@ import {
   Package,
   MessageSquare,
   ChevronRight,
+  Clock,
 } from 'lucide-react';
 import {
   formatPEN,
   formatRelativeTime,
+  getPeruTodayIso,
   type DbProduct,
   type LedgerEntryRecord,
   type OrderRecord,
@@ -33,52 +36,77 @@ export default function AdminInicioView({
   ledger,
   onNavigateTab,
 }: AdminInicioViewProps) {
-  const newOrdersCount = orders.filter((o) => o.order_status === 'new').length;
-  const pendingPaymentsCount = orders.filter(
-    (o) => o.payment_status === 'pending' && Boolean(o.voucher_path)
-  ).length;
-  const lowStockProducts = products.filter(
-    (p) => p.disponibilidad === 'AGOTADO' || p.stock_cantidad <= 5
-  );
+  const {
+    newOrdersCount,
+    pendingPaymentsCount,
+    lowStockCount,
+    salesToday,
+    todaySalesCount,
+    ordersWithMessages,
+    unreadMessagesCount,
+    recentOrders,
+  } = useMemo(() => {
+    const todayIso = getPeruTodayIso();
+    let newCount = 0;
+    let pendingPay = 0;
+    let unreadMsgs = 0;
+    const withMessages: OrderRecord[] = [];
 
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const salesToday = ledger
-    .filter((e) => e.entry_type === 'venta' && e.entry_date === todayIso)
-    .reduce((sum, e) => sum + Number(e.amount), 0);
+    for (const o of orders) {
+      if (o.order_status === 'new') newCount++;
+      if (o.payment_status === 'pending' && Boolean(o.voucher_path)) pendingPay++;
+      const msgs = o.order_messages ?? [];
+      if (msgs.length > 0 && withMessages.length < 5) withMessages.push(o);
+      if (msgs.some((m) => m.sender === 'client' && !m.read_by_admin)) unreadMsgs++;
+    }
 
-  const todaySalesCount = ledger.filter(
-    (e) => e.entry_type === 'venta' && e.entry_date === todayIso
-  ).length;
+    let lowStock = 0;
+    for (const p of products) {
+      if (p.disponibilidad === 'AGOTADO' || p.stock_cantidad <= 5) lowStock++;
+    }
+
+    let sales = 0;
+    let salesCount = 0;
+    for (const e of ledger) {
+      if (e.entry_type === 'venta' && e.entry_date === todayIso) {
+        sales += Number(e.amount);
+        salesCount++;
+      }
+    }
+
+    return {
+      newOrdersCount: newCount,
+      pendingPaymentsCount: pendingPay,
+      lowStockCount: lowStock,
+      salesToday: sales,
+      todaySalesCount: salesCount,
+      ordersWithMessages: withMessages,
+      unreadMessagesCount: unreadMsgs,
+      recentOrders: orders.slice(0, 5),
+    };
+  }, [orders, products, ledger]);
 
   const todayLabel = new Date().toLocaleDateString('es-PE', {
+    timeZone: 'America/Lima',
+    weekday: 'long',
     day: 'numeric',
-    month: 'short',
-    year: 'numeric',
+    month: 'long',
   });
-
-  // Hilos con mensajes de clientes (tarjeta estilo "Mensajes" del mockup)
-  const ordersWithMessages = orders
-    .filter((o) => (o.order_messages?.length ?? 0) > 0)
-    .slice(0, 4);
-  const unreadMessagesCount = orders.filter((o) =>
-    (o.order_messages ?? []).some((m) => m.sender === 'client' && !m.read_by_admin)
-  ).length;
-
-  const recentOrders = orders.slice(0, 5);
 
   return (
     <div className="space-y-5">
-      {/* Encabezado estilo Resumen del Negocio */}
-      <div>
-        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-forest-900 leading-tight">
-          Resumen del Negocio
+      {/* Fecha contextual (en móvil también muestra el título; en md+ el H1 ya está en la barra superior) */}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="md:hidden font-serif text-2xl font-bold text-forest-900 leading-tight">
+          Resumen del negocio
         </h1>
-        <p className="text-xs sm:text-sm text-stone-500 mt-0.5">Hoy, {todayLabel}</p>
+        <p className="text-xs sm:text-sm text-stone-500 capitalize">
+          Hoy, {todayLabel}
+        </p>
       </div>
 
-      {/* 4 tarjetas KPI (2x2 amplio en móvil/tablet/laptop compacta, 4 columnas en escritorio xl+) */}
+      {/* 4 tarjetas KPI (2x2 cómodo hasta lg, 4 columnas en xl+) */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-        {/* Pedidos nuevos */}
         <button
           type="button"
           onClick={() => onNavigateTab('pedidos')}
@@ -102,7 +130,6 @@ export default function AdminInicioView({
           </div>
         </button>
 
-        {/* Pagos pendientes */}
         <button
           type="button"
           onClick={() => onNavigateTab('pagos')}
@@ -113,7 +140,7 @@ export default function AdminInicioView({
               <CreditCard size={18} />
             </span>
             <p className="text-xs sm:text-[13px] font-semibold text-stone-600 leading-tight">
-              Pagos pendientes
+              Pagos por validar
             </p>
           </div>
           <div className="flex items-center gap-2 pl-0.5">
@@ -126,7 +153,6 @@ export default function AdminInicioView({
           </div>
         </button>
 
-        {/* Ventas hoy */}
         <button
           type="button"
           onClick={() => onNavigateTab('finanzas')}
@@ -152,7 +178,6 @@ export default function AdminInicioView({
           </div>
         </button>
 
-        {/* Stock bajo */}
         <button
           type="button"
           onClick={() => onNavigateTab('catalogo')}
@@ -168,42 +193,47 @@ export default function AdminInicioView({
           </div>
           <p className="pl-0.5 text-sm font-bold text-amber-800">
             <span className="font-serif text-2xl font-bold tabular-nums mr-1">
-              {lowStockProducts.length}
+              {lowStockCount}
             </span>
-            {lowStockProducts.length === 1 ? 'producto' : 'productos'}
+            {lowStockCount === 1 ? 'producto' : 'productos'}
           </p>
         </button>
       </div>
 
-      {/* En laptop (lg): 50/50 cómodo; en PC (xl): 7/5 balanceado; en móvil/tablet: apilado */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-12 gap-5 items-start">
-        {/* Tarjeta suave verde "Actividad reciente" */}
-        <section className="xl:col-span-7 bg-forest-50/90 rounded-[26px] border border-forest-100 p-4 sm:p-5 space-y-3 min-w-0">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="font-serif text-lg font-bold text-forest-900">
-              Actividad reciente
-            </h2>
+      {/* Dos paneles con lenguaje visual unificado y altura balanceada */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-12 gap-5 items-stretch">
+        {/* Actividad reciente */}
+        <section className="xl:col-span-7 bg-white rounded-[26px] border border-stone-200/90 shadow-2xs flex flex-col overflow-hidden min-w-0">
+          <div className="px-5 py-4 border-b border-stone-100 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-xl bg-forest-50 text-forest-900 flex items-center justify-center shrink-0">
+                <Clock size={16} />
+              </span>
+              <h2 className="font-serif text-lg font-bold text-forest-900">
+                Actividad reciente
+              </h2>
+            </div>
             <button
               type="button"
               onClick={() => onNavigateTab('pedidos')}
-              className="text-xs font-bold text-forest-800 hover:text-forest-900 inline-flex items-center gap-0.5 cursor-pointer"
+              className="text-xs font-bold text-forest-800 hover:text-forest-900 inline-flex items-center gap-0.5 cursor-pointer active:scale-95 transition-transform"
             >
-              <span>Ver todo</span>
+              <span>Ver todos</span>
               <ChevronRight size={14} />
             </button>
           </div>
 
           {recentOrders.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-stone-200/70 p-7 text-center space-y-1.5">
+            <div className="p-8 text-center space-y-1.5 flex-1 flex flex-col items-center justify-center">
               <p className="font-serif text-base font-bold text-forest-900">
                 Sin actividad todavía
               </p>
-              <p className="text-xs text-stone-500 max-w-sm mx-auto">
+              <p className="text-xs text-stone-500 max-w-sm">
                 Cuando ingrese un pedido desde la web, un pago Yape o un mensaje de cliente, aparecerá aquí al instante.
               </p>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="divide-y divide-stone-100 flex-1">
               {recentOrders.map((order) => {
                 const hasUnread = (order.order_messages ?? []).some(
                   (m) => m.sender === 'client' && !m.read_by_admin
@@ -212,11 +242,11 @@ export default function AdminInicioView({
                   order.payment_status === 'pending' && Boolean(order.voucher_path);
 
                 const rowIcon = needsVoucher ? (
-                  <CreditCard size={17} />
+                  <CreditCard size={16} />
                 ) : hasUnread ? (
-                  <MessageSquare size={17} />
+                  <MessageSquare size={16} />
                 ) : (
-                  <ShoppingCart size={17} />
+                  <ShoppingCart size={16} />
                 );
 
                 const rowColor = needsVoucher
@@ -229,7 +259,7 @@ export default function AdminInicioView({
                   ? `Pago recibido (${order.payment_method})`
                   : hasUnread
                   ? 'Mensaje de cliente'
-                  : `Nuevo pedido #${order.code}`;
+                  : `Pedido #${order.code}`;
 
                 return (
                   <button
@@ -242,7 +272,7 @@ export default function AdminInicioView({
                         hasUnread ? 'mensajes' : 'pedidos'
                       )
                     }
-                    className="w-full bg-white hover:border-forest-300 rounded-2xl border border-stone-200/70 px-3.5 py-3 flex items-center justify-between gap-3 text-left shadow-2xs transition-colors cursor-pointer"
+                    className="w-full px-5 py-3.5 hover:bg-cream-100/70 flex items-center justify-between gap-3 text-left transition-[transform,background-color] duration-150 active:scale-[0.99] cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span
@@ -270,35 +300,36 @@ export default function AdminInicioView({
           )}
         </section>
 
-        {/* Tarjeta "Mensajes" estilo bandeja WhatsApp */}
-        <section className="xl:col-span-5 bg-white rounded-[26px] border border-stone-200/90 shadow-2xs overflow-hidden min-w-0">
-          <div className="bg-forest-900 text-white px-5 py-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <MessageSquare size={17} className="text-yolk-500" />
-              <h2 className="font-serif text-base font-bold">Mensajes</h2>
-            </div>
-            <div className="flex items-center gap-2">
+        {/* Mensajes recientes (mismo lenguaje visual limpio y equilibrado) */}
+        <section className="xl:col-span-5 bg-white rounded-[26px] border border-stone-200/90 shadow-2xs flex flex-col overflow-hidden min-w-0">
+          <div className="px-5 py-4 border-b border-stone-100 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-xl bg-yolk-500/20 text-forest-900 flex items-center justify-center shrink-0">
+                <MessageSquare size={16} />
+              </span>
+              <h2 className="font-serif text-lg font-bold text-forest-900">Mensajes</h2>
               {unreadMessagesCount > 0 && (
-                <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold flex items-center justify-center">
+                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold flex items-center justify-center tabular-nums">
                   {unreadMessagesCount}
                 </span>
               )}
-              <button
-                type="button"
-                onClick={() => onNavigateTab('pedidos', undefined, 'mensajes')}
-                className="text-xs font-semibold text-yolk-500 hover:underline cursor-pointer"
-              >
-                Abrir
-              </button>
             </div>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('pedidos', undefined, 'mensajes')}
+              className="text-xs font-bold text-forest-800 hover:text-forest-900 inline-flex items-center gap-0.5 cursor-pointer active:scale-95 transition-transform"
+            >
+              <span>Abrir bandeja</span>
+              <ChevronRight size={14} />
+            </button>
           </div>
 
           {ordersWithMessages.length === 0 ? (
-            <div className="p-6 text-center text-xs text-stone-500">
+            <div className="p-8 text-center text-xs text-stone-500 flex-1 flex items-center justify-center">
               Aún no hay mensajes de clientes en tus pedidos.
             </div>
           ) : (
-            <div className="divide-y divide-stone-100">
+            <div className="divide-y divide-stone-100 flex-1">
               {ordersWithMessages.map((order) => {
                 const msgs = order.order_messages ?? [];
                 const last = msgs[msgs.length - 1];
@@ -310,16 +341,21 @@ export default function AdminInicioView({
                     key={order.id}
                     type="button"
                     onClick={() => onNavigateTab('pedidos', order.id, 'mensajes')}
-                    className="w-full px-4 py-3.5 hover:bg-cream-100/70 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+                    className="w-full px-5 py-3.5 hover:bg-cream-100/70 flex items-center justify-between gap-3 text-left transition-[transform,background-color] duration-150 active:scale-[0.99] cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="w-10 h-10 rounded-full bg-forest-100 text-forest-900 font-bold text-sm flex items-center justify-center shrink-0">
                         {initial}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-forest-900 truncate">
-                          {order.client_name}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-sm font-bold text-forest-900 truncate">
+                            {order.client_name}
+                          </p>
+                          <span className="text-[10px] font-mono text-stone-400 shrink-0">
+                            #{order.code}
+                          </span>
+                        </div>
                         <p className="text-xs text-stone-500 truncate">
                           {last?.sender === 'admin' ? 'Tú: ' : ''}
                           {last?.body ?? `Pedido #${order.code}`}

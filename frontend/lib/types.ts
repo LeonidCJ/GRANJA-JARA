@@ -201,6 +201,19 @@ export function formatPEN(amount: number | null | undefined): string {
   })}`;
 }
 
+export function getPeruDateIso(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Lima',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+export function getPeruTodayIso(): string {
+  return getPeruDateIso(new Date());
+}
+
 export function formatRelativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const mins = Math.max(0, Math.floor(diffMs / 60000));
