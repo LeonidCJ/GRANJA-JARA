@@ -22,14 +22,12 @@ interface AdminLoginProps {
   onSuccess: (session: AuthSession) => void;
   canInstallPwa: boolean;
   onInstallPwa: () => void;
-  onEnterDemo?: () => void;
 }
 
 export default function AdminLogin({
   onSuccess,
   canInstallPwa,
   onInstallPwa,
-  onEnterDemo,
 }: AdminLoginProps) {
   const baseId = useId();
   const [mode, setMode] = useState<'login' | 'activate'>('login');
@@ -231,17 +229,6 @@ export default function AdminLogin({
             >
               <Smartphone size={15} />
               <span>Instalar app en tu celular o PC</span>
-            </button>
-          )}
-
-          {onEnterDemo && (
-            <button
-              type="button"
-              onClick={onEnterDemo}
-              className="w-full min-h-[42px] bg-cream-100 hover:bg-forest-50 border border-stone-200 hover:border-forest-300 text-forest-900 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
-            >
-              <Eye size={15} className="text-forest-800" />
-              <span>Ver panel con datos simulados</span>
             </button>
           )}
 

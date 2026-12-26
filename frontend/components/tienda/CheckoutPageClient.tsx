@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   ShoppingBag,
@@ -26,19 +26,12 @@ import {
   MessageCircle,
   Clock,
   ShieldCheck,
-  Eye,
   X,
 } from 'lucide-react';
 import CopyButton from '@/components/contacto/CopyButton';
 import BrandLogo from '@/components/ui/BrandLogo';
 import { useCart } from '@/lib/cart-context';
 import { useCustomerAuth } from '@/lib/customer-auth-context';
-import {
-  DEMO_BUSINESS_SETTINGS,
-  DEMO_CART_ITEMS,
-  DEMO_CUSTOMER_PROFILE,
-  DEMO_VOUCHER_MAP,
-} from '@/lib/demo-data';
 import {
   customerCreateOrder,
   fetchBusinessSettings,
@@ -48,7 +41,6 @@ import {
   DELIVERY_LABELS,
   formatPEN,
   type BusinessSettings,
-  type CartItem,
   type DeliveryMethod,
   type PaymentMethod,
 } from '@/lib/types';
@@ -58,21 +50,16 @@ const DEFAULT_SETTINGS: BusinessSettings = {
   id: 1,
   yape_number: '+51 928 311 309',
   yape_holder: 'Janine Jara · Granja Jara',
-  bank_name: 'BCP',
+  bank_name: 'BCP (Banco de Crédito del Perú)',
   bank_account: '',
   bank_cci: '',
-  bank_holder: 'Granja Jara',
+  bank_holder: 'Janine Jara · Granja Jara',
   payment_notes:
-    'Después de yapear o transferir, sube la captura de tu comprobante aquí para que validemos tu pedido.',
+    'Después de realizar tu Yape o transferencia bancaria/interbancaria, sube la captura de tu comprobante aquí para validar tu pedido.',
 };
 
-/**
- * Representación visual limpia de código QR Yape (referencial) con el emblema de Granja Jara.
- * Cuando se suba una imagen de QR oficial de Yape, puede reemplazarse directamente aquí.
- */
 function YapeQrVisual({ phone }: { phone: string }) {
   const cells = [
-    // Patrón estilizado simétrico (solo visual referencial)
     [1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1],
     [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1],
     [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1],
@@ -101,7 +88,7 @@ function YapeQrVisual({ phone }: { phone: string }) {
           viewBox="0 0 19 19"
           className="w-full h-full"
           role="img"
-          aria-label={`Código QR referencial Yape para ${phone}`}
+          aria-label={`Código QR Yape para ${phone}`}
         >
           {cells.map((row, r) =>
             row.map((val, c) =>
@@ -135,22 +122,17 @@ function YapeQrVisual({ phone }: { phone: string }) {
 export default function CheckoutPageClient() {
   const baseId = useId();
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const initialDemoParam = searchParams.get('demo') === '1';
 
   const {
-    items: realItems,
+    items,
+    estimatedTotal,
     updateQuantity,
     removeItem,
     clearCart,
   } = useCart();
   const { session, profile, signIn, signUp, refreshCustomerData } = useCustomerAuth();
 
-  const [demoMode, setDemoMode] = useState(initialDemoParam);
-  const [demoItems, setDemoItems] = useState<CartItem[]>(DEMO_CART_ITEMS);
-  const [demoConfirmedCode, setDemoConfirmedCode] = useState<string | null>(null);
-
-  const [realSettings, setRealSettings] = useState<BusinessSettings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<BusinessSettings>(DEFAULT_SETTINGS);
   const [formOverrides, setFormOverrides] = useState<{
     clientName?: string;
     clientPhone?: string;
@@ -158,16 +140,14 @@ export default function CheckoutPageClient() {
     deliveryMethod?: DeliveryMethod;
   }>({});
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('YAPE');
-  const [operationNumber, setOperationNumber] = useState(initialDemoParam ? '849201' : '');
-  const [clientNote, setClientNote] = useState(
-    initialDemoParam ? 'Por favor confirmar turno de salida por ETSA hacia Chachapoyas.' : ''
-  );
+  const [operationNumber, setOperationNumber] = useState('');
+  const [clientNote, setClientNote] = useState('');
   const [voucherFile, setVoucherFile] = useState<File | null>(null);
   const [voucherPreview, setVoucherPreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Acceso rápido para usuarios no logeados en modo real
+  // Acceso rápido para clientes sin sesión
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
@@ -181,7 +161,7 @@ export default function CheckoutPageClient() {
     if (!isSupabaseConfigured()) return;
     fetchBusinessSettings()
       .then((res) => {
-        if (res) setRealSettings(res);
+        if (res) setSettings(res);
       })
       .catch(() => {});
   }, []);
@@ -194,82 +174,11 @@ export default function CheckoutPageClient() {
     };
   }, [voucherPreview]);
 
-  const activeItems = demoMode ? demoItems : realItems;
-  const activeSettings = useMemo<BusinessSettings>(() => {
-    if (demoMode) return DEMO_BUSINESS_SETTINGS;
-    return {
-      ...realSettings,
-      yape_number: realSettings.yape_number || DEMO_BUSINESS_SETTINGS.yape_number,
-      yape_holder: realSettings.yape_holder || DEMO_BUSINESS_SETTINGS.yape_holder,
-      bank_name: realSettings.bank_name || DEMO_BUSINESS_SETTINGS.bank_name,
-      bank_holder: realSettings.bank_holder || DEMO_BUSINESS_SETTINGS.bank_holder,
-    };
-  }, [demoMode, realSettings]);
-
-  const hasQuotedItems = activeItems.some((item) => item.unitPrice === null);
-  const estimatedTotal =
-    activeItems.length > 0 && !hasQuotedItems
-      ? activeItems.reduce((sum, item) => sum + (item.unitPrice ?? 0) * item.quantity, 0)
-      : null;
-
-  const clientName =
-    formOverrides.clientName ??
-    (demoMode ? DEMO_CUSTOMER_PROFILE.full_name : profile?.full_name ?? '');
-  const clientPhone =
-    formOverrides.clientPhone ??
-    (demoMode ? DEMO_CUSTOMER_PROFILE.phone : profile?.phone ?? '');
-  const clientAddress =
-    formOverrides.clientAddress ??
-    (demoMode ? DEMO_CUSTOMER_PROFILE.address : profile?.address ?? '');
+  const clientName = formOverrides.clientName ?? profile?.full_name ?? '';
+  const clientPhone = formOverrides.clientPhone ?? profile?.phone ?? '';
+  const clientAddress = formOverrides.clientAddress ?? profile?.address ?? '';
   const deliveryMethod: DeliveryMethod =
-    formOverrides.deliveryMethod ??
-    (demoMode
-      ? DEMO_CUSTOMER_PROFILE.preferred_delivery
-      : profile?.preferred_delivery ?? 'ESTABLECIMIENTO');
-
-  const effectiveVoucherPreview =
-    voucherPreview ?? (demoMode ? DEMO_VOUCHER_MAP['demo/voucher-gj-1042.svg'] : null);
-
-  const toggleDemoMode = () => {
-    setDemoConfirmedCode(null);
-    setErrorMsg(null);
-    setDemoMode((prev) => {
-      const next = !prev;
-      if (next) {
-        setDemoItems(DEMO_CART_ITEMS);
-        if (!operationNumber) setOperationNumber('849201');
-        if (!clientNote) {
-          setClientNote('Por favor confirmar turno de salida por ETSA hacia Chachapoyas.');
-        }
-      } else {
-        setOperationNumber('');
-        setClientNote('');
-      }
-      return next;
-    });
-  };
-
-  const handleQtyChange = (key: string, nextQty: number) => {
-    if (demoMode) {
-      if (nextQty <= 0) {
-        setDemoItems((prev) => prev.filter((i) => i.key !== key));
-      } else {
-        setDemoItems((prev) =>
-          prev.map((i) => (i.key === key ? { ...i, quantity: Math.min(300, nextQty) } : i))
-        );
-      }
-      return;
-    }
-    updateQuantity(key, nextQty);
-  };
-
-  const handleRemove = (key: string) => {
-    if (demoMode) {
-      setDemoItems((prev) => prev.filter((i) => i.key !== key));
-      return;
-    }
-    removeItem(key);
-  };
+    formOverrides.deliveryMethod ?? profile?.preferred_delivery ?? 'ESTABLECIMIENTO';
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
@@ -323,16 +232,10 @@ export default function CheckoutPageClient() {
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (activeItems.length === 0) return;
-
-    if (demoMode) {
-      setDemoConfirmedCode('GJ-1043');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
+    if (items.length === 0) return;
 
     if (!session) {
-      setErrorMsg('Inicia sesión o crea tu cuenta arriba para registrar tu pedido real.');
+      setErrorMsg('Inicia sesión o crea tu cuenta arriba para registrar tu pedido.');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -347,7 +250,7 @@ export default function CheckoutPageClient() {
         deliveryMethod,
         paymentMethod,
         clientNote,
-        items: activeItems,
+        items,
         voucherFile: paymentMethod === 'POR_DEFINIR' ? null : voucherFile,
         operationNumber,
       });
@@ -369,7 +272,7 @@ export default function CheckoutPageClient() {
   const whatsappUrl = getWhatsAppUrl(
     [
       'Hola Granja Jara, quisiera coordinar este pedido:',
-      ...activeItems.map(
+      ...items.map(
         (i) =>
           `- ${i.quantity} ${i.unitLabel} de ${i.name}${i.variantLabel ? ` (${i.variantLabel})` : ''}`
       ),
@@ -381,88 +284,26 @@ export default function CheckoutPageClient() {
   const inputClass =
     'w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl focus:border-forest-900 focus:bg-white outline-none text-sm text-stone-800';
 
-  const bankAccountDisplay =
-    activeSettings.bank_account || (demoMode ? DEMO_BUSINESS_SETTINGS.bank_account : '');
-  const bankCciDisplay =
-    activeSettings.bank_cci || (demoMode ? DEMO_BUSINESS_SETTINGS.bank_cci : '');
-
   return (
     <div className="min-h-screen bg-cream-100 pt-22 sm:pt-26 pb-16 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-6">
-        {/* Cabecera superior + toggle de datos simulados */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <Link
-              href="/catalogo"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-forest-800 hover:text-forest-900"
-            >
-              <ArrowLeft size={14} />
-              <span>Volver al catálogo</span>
-            </Link>
-            <h1 className="font-serif text-3xl sm:text-4xl font-bold text-forest-900 leading-tight">
-              Checkout y Pago
-            </h1>
-            <p className="text-sm text-stone-600">
-              Confirma tu entrega, realiza tu Yape o transferencia bancaria / CCI y sube la captura de tu comprobante.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={toggleDemoMode}
-            className={`self-start md:self-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
-              demoMode
-                ? 'bg-yolk-500 text-forest-900 border-yolk-500 shadow-xs'
-                : 'bg-white hover:bg-forest-50 text-forest-900 border-stone-200'
-            }`}
+        <div className="space-y-1.5">
+          <Link
+            href="/catalogo"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-forest-800 hover:text-forest-900"
           >
-            <Eye size={15} />
-            <span>{demoMode ? 'Salir de datos simulados' : 'Ver con datos simulados'}</span>
-          </button>
+            <ArrowLeft size={14} />
+            <span>Volver al catálogo</span>
+          </Link>
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-forest-900 leading-tight">
+            Checkout y Pago
+          </h1>
+          <p className="text-sm text-stone-600">
+            Confirma tu entrega, realiza tu Yape o transferencia bancaria / CCI y sube la captura de tu recibo.
+          </p>
         </div>
 
-        {/* Banner informativo cuando está en modo simulado */}
-        {demoMode && (
-          <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-amber-950">
-            <p className="font-medium">
-              <strong>Vista con datos simulados:</strong> estás viendo un pedido, cuentas bancarias de muestra y comprobante de ejemplo para revisar el flujo completo.
-            </p>
-            <button
-              type="button"
-              onClick={toggleDemoMode}
-              className="px-3 py-1 rounded-lg bg-white border border-amber-300 text-xs font-bold text-amber-950 hover:bg-amber-100 cursor-pointer"
-            >
-              Volver a datos reales
-            </button>
-          </div>
-        )}
-
-        {/* Confirmación simulada en modo demo */}
-        {demoConfirmedCode && (
-          <div className="rounded-3xl bg-forest-900 text-white p-6 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <span className="w-10 h-10 rounded-xl bg-yolk-500 text-forest-900 flex items-center justify-center shrink-0">
-                <CheckCircle2 size={22} />
-              </span>
-              <div>
-                <p className="font-serif text-xl font-bold">
-                  ¡Pedido simulado #{demoConfirmedCode} listo!
-                </p>
-                <p className="text-xs sm:text-sm text-sage-200 mt-0.5">
-                  En modo real, tu pedido y tu comprobante se envían al panel del dueño y pasas directo a tu pantalla de seguimiento.
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/cuenta?demo=1"
-              className="btn-sheen px-5 py-2.5 rounded-xl bg-yolk-500 text-forest-900 text-xs sm:text-sm font-bold text-center shrink-0"
-            >
-              Ver en Perfil de usuario
-            </Link>
-          </div>
-        )}
-
-        {activeItems.length === 0 ? (
+        {items.length === 0 ? (
           <div className="bg-white rounded-[28px] border border-stone-200/90 shadow-soft p-10 text-center space-y-4 max-w-xl mx-auto">
             <span className="w-14 h-14 mx-auto rounded-2xl bg-forest-50 text-forest-900 flex items-center justify-center">
               <ShoppingBag size={26} />
@@ -471,22 +312,15 @@ export default function CheckoutPageClient() {
               Tu carrito está vacío
             </h2>
             <p className="text-sm text-stone-600">
-              Agrega huevos fértiles, pollos ornamentales o servicio de incubación desde el catálogo, o activa los datos simulados para explorar el checkout.
+              Agrega huevos fértiles, pollos ornamentales o servicio de incubación desde el catálogo para continuar con el pago.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <div className="pt-1">
               <Link
                 href="/catalogo"
-                className="btn-sheen px-5 py-3 rounded-xl bg-forest-900 text-white text-sm font-bold"
+                className="btn-sheen inline-flex items-center justify-center px-6 py-3 rounded-xl bg-forest-900 text-white text-sm font-bold"
               >
                 Ir al catálogo
               </Link>
-              <button
-                type="button"
-                onClick={toggleDemoMode}
-                className="px-5 py-3 rounded-xl bg-yolk-500 hover:bg-yolk-600 text-forest-900 text-sm font-bold cursor-pointer"
-              >
-                Cargar datos simulados
-              </button>
             </div>
           </div>
         ) : (
@@ -495,8 +329,7 @@ export default function CheckoutPageClient() {
                 COLUMNA IZQUIERDA: ACCESO + DATOS + ENTREGA + PAGOS
             ===================================================== */}
             <div className="lg:col-span-7 space-y-5 min-w-0">
-              {/* Acceso rápido si no está autenticado (en modo real) */}
-              {!session && !demoMode && (
+              {!session && (
                 <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 sm:p-6 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -763,11 +596,10 @@ export default function CheckoutPageClient() {
                       Método de pago y comprobante
                     </h2>
                     <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-                      Realiza el pago por Yape o transferencia y adjunta la captura de tu recibo.
+                      Realiza el pago por Yape o transferencia bancaria / interbancaria y adjunta la captura de tu recibo.
                     </p>
                   </div>
 
-                  {/* Selector de método de pago */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {(
                       [
@@ -827,10 +659,9 @@ export default function CheckoutPageClient() {
                     })}
                   </div>
 
-                  {/* Panel detallado del método elegido */}
                   {paymentMethod === 'YAPE' && (
                     <div className="rounded-2xl bg-cream-100 border border-stone-200/90 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-5">
-                      <YapeQrVisual phone={activeSettings.yape_number} />
+                      <YapeQrVisual phone={settings.yape_number} />
 
                       <div className="flex-1 w-full space-y-3 text-center sm:text-left">
                         <div>
@@ -838,19 +669,19 @@ export default function CheckoutPageClient() {
                             Paga con Yape
                           </p>
                           <p className="font-serif text-2xl font-bold text-forest-900 tabular-nums mt-0.5">
-                            {activeSettings.yape_number}
+                            {settings.yape_number}
                           </p>
                           <p className="text-xs text-stone-600 mt-0.5">
-                            Titular: <strong className="text-forest-900">{activeSettings.yape_holder}</strong>
+                            Titular: <strong className="text-forest-900">{settings.yape_holder}</strong>
                           </p>
                         </div>
 
                         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                          <CopyButton value={activeSettings.yape_number} label="Copiar número Yape" />
+                          <CopyButton value={settings.yape_number} label="Copiar número Yape" />
                         </div>
 
                         <p className="text-[11px] text-stone-500 leading-relaxed">
-                          Escanea el QR referencial o yapea directo al número oficial. Luego sube la captura abajo.
+                          {settings.payment_notes}
                         </p>
                       </div>
                     </div>
@@ -858,20 +689,13 @@ export default function CheckoutPageClient() {
 
                   {paymentMethod === 'TRANSFERENCIA' && (
                     <div className="rounded-2xl bg-cream-100 border border-stone-200/90 p-4 sm:p-5 space-y-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-200/80">
-                        <div>
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-yolk-700">
-                            Transferencia bancaria e interbancaria
-                          </p>
-                          <p className="font-serif text-lg font-bold text-forest-900">
-                            {activeSettings.bank_name || 'BCP'} · {activeSettings.bank_holder}
-                          </p>
-                        </div>
-                        {demoMode && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
-                            Cuentas de muestra
-                          </span>
-                        )}
+                      <div className="pb-2.5 border-b border-stone-200/80">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-yolk-700">
+                          Transferencia bancaria e interbancaria
+                        </p>
+                        <p className="font-serif text-lg font-bold text-forest-900">
+                          {settings.bank_name || 'BCP'} · {settings.bank_holder}
+                        </p>
                       </div>
 
                       <div className="grid grid-cols-1 gap-3">
@@ -881,11 +705,11 @@ export default function CheckoutPageClient() {
                               N.º de cuenta bancaria (mismo banco)
                             </p>
                             <p className="font-mono text-sm sm:text-base font-bold text-forest-900 break-all">
-                              {bankAccountDisplay || 'Configura el N.º de cuenta en /admin → Catálogo → Pagos'}
+                              {settings.bank_account || 'Por configurar en /admin → Catálogo → Pagos'}
                             </p>
                           </div>
-                          {bankAccountDisplay && (
-                            <CopyButton value={bankAccountDisplay} label="Copiar cuenta" />
+                          {settings.bank_account && (
+                            <CopyButton value={settings.bank_account} label="Copiar cuenta" />
                           )}
                         </div>
 
@@ -895,11 +719,11 @@ export default function CheckoutPageClient() {
                               Código de Cuenta Interbancario (CCI — desde otros bancos)
                             </p>
                             <p className="font-mono text-sm sm:text-base font-bold text-forest-900 break-all">
-                              {bankCciDisplay || 'Configura el CCI en /admin → Catálogo → Pagos'}
+                              {settings.bank_cci || 'Por configurar en /admin → Catálogo → Pagos'}
                             </p>
                           </div>
-                          {bankCciDisplay && (
-                            <CopyButton value={bankCciDisplay} label="Copiar CCI" />
+                          {settings.bank_cci && (
+                            <CopyButton value={settings.bank_cci} label="Copiar CCI" />
                           )}
                         </div>
                       </div>
@@ -912,7 +736,6 @@ export default function CheckoutPageClient() {
                     </div>
                   )}
 
-                  {/* Carga de captura del recibo */}
                   {paymentMethod !== 'POR_DEFINIR' && (
                     <div className="space-y-4 pt-2 border-t border-stone-100">
                       <div className="space-y-2">
@@ -923,12 +746,12 @@ export default function CheckoutPageClient() {
                           >
                             Captura de la imagen del recibo
                           </label>
-                          {effectiveVoucherPreview && (
+                          {voucherPreview && (
                             <button
                               type="button"
                               onClick={() => {
                                 setVoucherFile(null);
-                                setVoucherPreview('');
+                                setVoucherPreview(null);
                               }}
                               className="inline-flex items-center gap-1 text-xs font-semibold text-stone-500 hover:text-red-600 cursor-pointer"
                             >
@@ -942,19 +765,17 @@ export default function CheckoutPageClient() {
                           htmlFor={`${baseId}-voucher`}
                           className="flex flex-col items-center justify-center gap-2.5 p-5 rounded-2xl border-2 border-dashed border-forest-300 bg-forest-50/40 hover:bg-forest-50 cursor-pointer transition-colors text-center"
                         >
-                          {effectiveVoucherPreview ? (
+                          {voucherPreview ? (
                             <div className="space-y-2.5 w-full">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
-                                src={effectiveVoucherPreview}
+                                src={voucherPreview}
                                 alt="Vista previa del comprobante de pago"
                                 className="max-h-56 mx-auto rounded-xl object-contain border border-stone-200 bg-white shadow-xs"
                               />
                               <p className="text-xs font-bold text-forest-900 inline-flex items-center justify-center gap-1.5">
                                 <CheckCircle2 size={15} className="text-[#189e4b]" />
-                                <span>
-                                  {voucherFile?.name || 'comprobante-yape-ejemplo.svg (toca para cambiar)'}
-                                </span>
+                                <span>{voucherFile?.name} (toca para cambiar)</span>
                               </p>
                             </div>
                           ) : (
@@ -1026,12 +847,12 @@ export default function CheckoutPageClient() {
                     Resumen de tu pedido
                   </h2>
                   <span className="text-xs font-bold text-stone-500">
-                    {activeItems.reduce((s, i) => s + i.quantity, 0)} ítems
+                    {items.reduce((s, i) => s + i.quantity, 0)} ítems
                   </span>
                 </div>
 
                 <ul className="divide-y divide-stone-100 max-h-[340px] overflow-y-auto pr-1">
-                  {activeItems.map((item) => (
+                  {items.map((item) => (
                     <li key={item.key} className="py-3 flex items-center gap-3">
                       <div className="w-14 h-14 rounded-xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0">
                         {item.image ? (
@@ -1060,7 +881,7 @@ export default function CheckoutPageClient() {
                             <button
                               type="button"
                               aria-label={`Disminuir ${item.name}`}
-                              onClick={() => handleQtyChange(item.key, item.quantity - 1)}
+                              onClick={() => updateQuantity(item.key, item.quantity - 1)}
                               className="w-6 h-6 rounded-md bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center cursor-pointer"
                             >
                               <Minus size={11} />
@@ -1071,7 +892,7 @@ export default function CheckoutPageClient() {
                             <button
                               type="button"
                               aria-label={`Aumentar ${item.name}`}
-                              onClick={() => handleQtyChange(item.key, item.quantity + 1)}
+                              onClick={() => updateQuantity(item.key, item.quantity + 1)}
                               className="w-6 h-6 rounded-md bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center cursor-pointer"
                             >
                               <Plus size={11} />
@@ -1080,7 +901,7 @@ export default function CheckoutPageClient() {
                           <button
                             type="button"
                             aria-label={`Quitar ${item.name}`}
-                            onClick={() => handleRemove(item.key)}
+                            onClick={() => removeItem(item.key)}
                             className="p-1 rounded-lg text-stone-400 hover:text-red-600 cursor-pointer"
                           >
                             <Trash2 size={14} />
@@ -1126,18 +947,16 @@ export default function CheckoutPageClient() {
                   <button
                     type="submit"
                     form={`${baseId}-checkout-form`}
-                    disabled={submitting || (!demoMode && !session)}
+                    disabled={submitting || !session}
                     className="btn-sheen w-full min-h-[50px] bg-yolk-500 hover:bg-yolk-600 disabled:opacity-55 text-forest-900 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-vibrant"
                   >
                     <CheckCircle2 size={18} />
                     <span>
                       {submitting
                         ? 'Registrando pedido...'
-                        : demoMode
-                        ? 'Simular confirmación de pedido'
                         : !session
                         ? 'Inicia sesión arriba para confirmar'
-                        : effectiveVoucherPreview && paymentMethod !== 'POR_DEFINIR'
+                        : voucherPreview && paymentMethod !== 'POR_DEFINIR'
                         ? 'Confirmar pedido y enviar recibo'
                         : 'Confirmar pedido'}
                     </span>

@@ -17,7 +17,6 @@ import {
   adminSendMessage,
   adminUpdateOrder,
 } from '@/lib/supabase';
-import { DEMO_VOUCHER_MAP } from '@/lib/demo-data';
 import {
   PAYMENT_STATUS_META,
   formatPEN,
@@ -54,19 +53,12 @@ export default function AdminPagosView({
 
   const activeOrder = queue.find((o) => o.id === selectedId) ?? queue[0] ?? null;
   const activeVoucherPath = activeOrder?.voucher_path ?? null;
-  const demoVoucherUrl =
-    activeVoucherPath && activeVoucherPath in DEMO_VOUCHER_MAP
-      ? DEMO_VOUCHER_MAP[activeVoucherPath]
-      : null;
   const voucherUrl =
-    demoVoucherUrl ??
-    (activeVoucherPath && signedCache?.path === activeVoucherPath ? signedCache.url : null);
-  const loadingImg = Boolean(
-    activeVoucherPath && !demoVoucherUrl && signedCache?.path !== activeVoucherPath
-  );
+    activeVoucherPath && signedCache?.path === activeVoucherPath ? signedCache.url : null;
+  const loadingImg = Boolean(activeVoucherPath && signedCache?.path !== activeVoucherPath);
 
   useEffect(() => {
-    if (!activeVoucherPath || activeVoucherPath in DEMO_VOUCHER_MAP) return;
+    if (!activeVoucherPath) return;
     let active = true;
     adminGetSignedVoucherUrl(activeVoucherPath)
       .then((url) => {
@@ -83,10 +75,6 @@ export default function AdminPagosView({
 
   const handleApprove = async () => {
     if (!activeOrder) return;
-    if (activeOrder.id.startsWith('demo-')) {
-      setFeedback(`Simulación: el pago de #${activeOrder.code} quedaría aprobado y registrado en Finanzas.`);
-      return;
-    }
     setBusy(true);
     setFeedback(null);
     try {
@@ -132,12 +120,6 @@ export default function AdminPagosView({
   const handleObserve = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeOrder) return;
-    if (activeOrder.id.startsWith('demo-')) {
-      setShowObserveForm(false);
-      setObserveReason('');
-      setFeedback(`Simulación: se enviaría la observación al cliente del pedido #${activeOrder.code}.`);
-      return;
-    }
     const reason =
       observeReason.trim() ||
       'No pudimos validar el comprobante. Por favor sube una captura más clara.';

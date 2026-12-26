@@ -42,11 +42,6 @@ import WaveDivider from '@/components/ui/WaveDivider';
 import { useCart } from '@/lib/cart-context';
 import { useCustomerAuth } from '@/lib/customer-auth-context';
 import {
-  DEMO_CUSTOMER_PROFILE,
-  DEMO_NOTIFICATIONS,
-  DEMO_ORDERS,
-} from '@/lib/demo-data';
-import {
   customerFetchOrders,
   customerSendMessage,
 } from '@/lib/supabase';
@@ -56,8 +51,6 @@ import {
   PAYMENT_STATUS_META,
   formatPEN,
   formatRelativeTime,
-  type CustomerNotificationRecord,
-  type CustomerProfile,
   type DeliveryMethod,
   type OrderRecord,
 } from '@/lib/types';
@@ -85,7 +78,11 @@ function OrderProgressSteps({ order }: { order: OrderRecord }) {
         <div key={s.label} className="space-y-1">
           <div
             className={`h-1.5 rounded-full transition-colors ${
-              s.done ? 'bg-forest-900' : idx === 1 && order.payment_status === 'observed' ? 'bg-red-400' : 'bg-stone-200'
+              s.done
+                ? 'bg-forest-900'
+                : idx === 1 && order.payment_status === 'observed'
+                ? 'bg-red-400'
+                : 'bg-stone-200'
             }`}
           />
           <p
@@ -106,7 +103,6 @@ export default function CuentaPortal() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get('tab') as CuentaTab | null;
-  const initialDemo = searchParams.get('demo') === '1';
 
   const { totalItems } = useCart();
   const {
@@ -124,12 +120,6 @@ export default function CuentaPortal() {
     markNotificationRead,
     markAllNotificationsRead,
   } = useCustomerAuth();
-
-  // Modo demostración local con datos simulados
-  const [demoMode, setDemoMode] = useState(initialDemo);
-  const [demoProfile, setDemoProfile] = useState<CustomerProfile>(DEMO_CUSTOMER_PROFILE);
-  const [demoOrders, setDemoOrders] = useState<OrderRecord[]>(DEMO_ORDERS);
-  const [demoNotifs, setDemoNotifs] = useState<CustomerNotificationRecord[]>(DEMO_NOTIFICATIONS);
 
   // Estado login / registro
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
@@ -150,7 +140,7 @@ export default function CuentaPortal() {
       ? requestedTab
       : 'pedidos');
 
-  const [realOrders, setRealOrders] = useState<OrderRecord[]>([]);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
@@ -171,7 +161,7 @@ export default function CuentaPortal() {
     setLoadingOrders(true);
     try {
       const list = await customerFetchOrders();
-      setRealOrders(list);
+      setOrders(list);
     } catch {
       // Silencioso
     } finally {
@@ -198,23 +188,16 @@ export default function CuentaPortal() {
     };
   }, [session, loadOrders]);
 
-  const effectiveProfile = demoMode ? demoProfile : profile;
-  const effectiveOrders = demoMode ? demoOrders : realOrders;
-  const effectiveNotifications = demoMode ? demoNotifs : notifications;
-  const effectiveUnreadCount = demoMode
-    ? demoNotifs.filter((n) => !n.is_read).length
-    : unreadCount;
-
   const activeChatOrder = useMemo(
-    () => effectiveOrders.find((o) => o.id === selectedOrderId) ?? effectiveOrders[0] ?? null,
-    [effectiveOrders, selectedOrderId]
+    () => orders.find((o) => o.id === selectedOrderId) ?? orders[0] ?? null,
+    [orders, selectedOrderId]
   );
 
-  const fullName = profileDraft.full_name ?? effectiveProfile?.full_name ?? '';
-  const phone = profileDraft.phone ?? effectiveProfile?.phone ?? '';
+  const fullName = profileDraft.full_name ?? profile?.full_name ?? '';
+  const phone = profileDraft.phone ?? profile?.phone ?? '';
   const preferredDelivery: DeliveryMethod =
-    profileDraft.preferred_delivery ?? effectiveProfile?.preferred_delivery ?? 'ESTABLECIMIENTO';
-  const address = profileDraft.address ?? effectiveProfile?.address ?? '';
+    profileDraft.preferred_delivery ?? profile?.preferred_delivery ?? 'ESTABLECIMIENTO';
+  const address = profileDraft.address ?? profile?.address ?? '';
 
   const profileFieldsDone = [
     fullName.trim().length >= 2,
@@ -263,22 +246,12 @@ export default function CuentaPortal() {
     setSavingProfile(true);
     setSavedProfileMsg(false);
     try {
-      if (demoMode) {
-        setDemoProfile((prev) => ({
-          ...prev,
-          full_name: fullName.trim(),
-          phone: phone.trim(),
-          preferred_delivery: preferredDelivery,
-          address: address.trim(),
-        }));
-      } else {
-        await saveProfile({
-          full_name: fullName,
-          phone,
-          preferred_delivery: preferredDelivery,
-          address,
-        });
-      }
+      await saveProfile({
+        full_name: fullName,
+        phone,
+        preferred_delivery: preferredDelivery,
+        address,
+      });
       setProfileDraft({});
       setSavedProfileMsg(true);
       window.setTimeout(() => setSavedProfileMsg(false), 2400);
@@ -290,58 +263,17 @@ export default function CuentaPortal() {
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeChatOrder || !replyText.trim()) return;
-    const text = replyText.trim();
     setSendingMsg(true);
     try {
-      if (demoMode) {
-        setDemoOrders((prev) =>
-          prev.map((o) =>
-            o.id === activeChatOrder.id
-              ? {
-                  ...o,
-                  order_messages: [
-                    ...(o.order_messages ?? []),
-                    {
-                      id: `demo-msg-${Date.now()}`,
-                      order_id: o.id,
-                      sender: 'client',
-                      body: text,
-                      read_by_admin: false,
-                      created_at: new Date().toISOString(),
-                    },
-                  ],
-                }
-              : o
-          )
-        );
-        setReplyText('');
-      } else {
-        await customerSendMessage(activeChatOrder.id, text);
-        setReplyText('');
-        await loadOrders();
-      }
+      await customerSendMessage(activeChatOrder.id, replyText.trim());
+      setReplyText('');
+      await loadOrders();
     } finally {
       setSendingMsg(false);
     }
   };
 
-  const handleMarkNotifRead = (id: string) => {
-    if (demoMode) {
-      setDemoNotifs((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
-      return;
-    }
-    void markNotificationRead(id);
-  };
-
-  const handleMarkAllNotifsRead = () => {
-    if (demoMode) {
-      setDemoNotifs((prev) => prev.map((n) => ({ ...n, is_read: true })));
-      return;
-    }
-    void markAllNotificationsRead();
-  };
-
-  if (loading && !demoMode) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-forest-900 flex flex-col items-center justify-center gap-3 text-white">
         <BrandLogo size={74} priority alt="" className="drop-shadow-md" />
@@ -355,7 +287,7 @@ export default function CuentaPortal() {
   // ==============================================================
   // VISTA SIN SESIÓN: TARJETA CENTRADA ORIGINAL + NAVBAR Y DECORACIONES
   // ==============================================================
-  if (!session && !demoMode) {
+  if (!session) {
     return (
       <div className="min-h-screen bg-cream-100 flex flex-col justify-between relative overflow-hidden pt-16 lg:pt-18">
         <CornerBotanicalLeaves
@@ -565,16 +497,7 @@ export default function CuentaPortal() {
               </button>
             </form>
 
-            <div className="pt-1 space-y-2.5 text-center">
-              <button
-                type="button"
-                onClick={() => setDemoMode(true)}
-                className="w-full min-h-[42px] px-4 rounded-2xl bg-forest-50 hover:bg-forest-100 border border-forest-200 text-forest-900 text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
-              >
-                <Eye size={15} className="text-forest-800" />
-                <span>Ver perfil con datos simulados</span>
-              </button>
-
+            <div className="pt-1 text-center">
               <Link
                 href="/"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-forest-900 transition-colors"
@@ -603,20 +526,15 @@ export default function CuentaPortal() {
   }
 
   // ==============================================================
-  // VISTA AUTENTICADA O DEMO: PERFIL DE USUARIO MEJORADO
+  // VISTA AUTENTICADA: PERFIL DE USUARIO MEJORADO (DATOS REALES BD)
   // ==============================================================
-  const displayName =
-    effectiveProfile?.full_name ||
-    session?.user.email.split('@')[0] ||
-    'Cliente Granja Jara';
-  const displayEmail = demoMode
-    ? 'carlos.mendoza@ejemplo.pe'
-    : session?.user.email ?? '';
+  const displayName = profile?.full_name || session.user.email.split('@')[0];
+  const displayEmail = session.user.email;
 
-  const activeOrdersCount = effectiveOrders.filter(
+  const activeOrdersCount = orders.filter(
     (o) => o.order_status !== 'dispatched' && o.order_status !== 'cancelled'
   ).length;
-  const totalMessagesCount = effectiveOrders.reduce(
+  const totalMessagesCount = orders.reduce(
     (sum, o) => sum + (o.order_messages?.length ?? 0),
     0
   );
@@ -624,25 +542,6 @@ export default function CuentaPortal() {
   return (
     <div className="min-h-screen bg-cream-100 pt-22 sm:pt-26 pb-16 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-6">
-        {/* Banner modo datos simulados */}
-        {demoMode && (
-          <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-amber-950">
-            <p className="font-medium">
-              <strong>Modo datos simulados:</strong> estás viendo un perfil de cliente con pedidos, mensajes y notificaciones de ejemplo.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setDemoMode(false);
-                setProfileDraft({});
-              }}
-              className="px-3 py-1.5 rounded-xl bg-white border border-amber-300 text-xs font-bold text-amber-950 hover:bg-amber-100 cursor-pointer"
-            >
-              {session ? 'Volver a mi cuenta real' : 'Ir a iniciar sesión'}
-            </button>
-          </div>
-        )}
-
         {/* Cabecera enriquecida del perfil */}
         <div className="bg-forest-900 text-white rounded-[28px] p-5 sm:p-7 shadow-soft space-y-5">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
@@ -661,15 +560,11 @@ export default function CuentaPortal() {
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[11px] font-bold uppercase tracking-widest text-yolk-500">
-                    {demoMode
-                      ? 'Perfil de demostración'
-                      : isAdmin
-                      ? 'Administrador · Granja Jara'
-                      : 'Perfil de cliente'}
+                    {isAdmin ? 'Administrador · Granja Jara' : 'Perfil de cliente'}
                   </span>
-                  {effectiveProfile?.preferred_delivery && (
+                  {profile?.preferred_delivery && (
                     <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-semibold text-sage-100">
-                      {DELIVERY_LABELS[effectiveProfile.preferred_delivery].short}
+                      {DELIVERY_LABELS[profile.preferred_delivery].short}
                     </span>
                   )}
                 </div>
@@ -681,10 +576,10 @@ export default function CuentaPortal() {
                     <Mail size={12} className="text-yolk-500 shrink-0" />
                     <span className="truncate">{displayEmail}</span>
                   </span>
-                  {effectiveProfile?.phone && (
+                  {profile?.phone && (
                     <span className="inline-flex items-center gap-1.5">
                       <Phone size={12} className="text-yolk-500 shrink-0" />
-                      <span>{effectiveProfile.phone}</span>
+                      <span>{profile.phone}</span>
                     </span>
                   )}
                 </div>
@@ -692,7 +587,7 @@ export default function CuentaPortal() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {!demoMode && isAdmin && (
+              {isAdmin && (
                 <Link
                   href="/admin"
                   className="px-4 py-2 rounded-xl bg-white text-forest-900 hover:bg-cream-100 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition-colors"
@@ -702,7 +597,7 @@ export default function CuentaPortal() {
                 </Link>
               )}
               <Link
-                href={demoMode ? '/checkout?demo=1' : '/checkout'}
+                href="/checkout"
                 className="px-4 py-2 rounded-xl bg-yolk-500 hover:bg-yolk-600 text-forest-900 text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors"
               >
                 <CreditCard size={14} />
@@ -713,37 +608,22 @@ export default function CuentaPortal() {
               <button
                 type="button"
                 onClick={() => {
-                  setDemoMode((v) => !v);
-                  setProfileDraft({});
+                  void loadOrders();
+                  void refreshCustomerData();
                 }}
-                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/18 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/18 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
-                <Eye size={13} className="text-yolk-500" />
-                <span>{demoMode ? 'Salir de demo' : 'Datos simulados'}</span>
+                <RefreshCw size={13} className={loadingOrders ? 'animate-spin' : ''} />
+                <span className="hidden sm:inline">Actualizar</span>
               </button>
-              {!demoMode && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void loadOrders();
-                      void refreshCustomerData();
-                    }}
-                    className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/18 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <RefreshCw size={13} className={loadingOrders ? 'animate-spin' : ''} />
-                    <span className="hidden sm:inline">Actualizar</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void signOut()}
-                    className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-red-500/30 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <LogOut size={13} />
-                    <span>Salir</span>
-                  </button>
-                </>
-              )}
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-red-500/30 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <LogOut size={13} />
+                <span>Salir</span>
+              </button>
             </div>
           </div>
 
@@ -756,7 +636,7 @@ export default function CuentaPortal() {
             >
               <p className="text-[11px] text-sage-200 font-medium">Pedidos totales</p>
               <p className="font-serif text-2xl font-bold text-white tabular-nums mt-0.5">
-                {effectiveOrders.length}
+                {orders.length}
               </p>
             </button>
             <button
@@ -786,7 +666,7 @@ export default function CuentaPortal() {
             >
               <p className="text-[11px] text-sage-200 font-medium">Sin leer</p>
               <p className="font-serif text-2xl font-bold text-white tabular-nums mt-0.5">
-                {effectiveUnreadCount}
+                {unreadCount}
               </p>
             </button>
           </div>
@@ -798,7 +678,7 @@ export default function CuentaPortal() {
             [
               {
                 id: 'pedidos',
-                label: `Mis pedidos (${effectiveOrders.length})`,
+                label: `Mis pedidos (${orders.length})`,
                 icon: ShoppingBag,
                 badge: 0,
               },
@@ -807,7 +687,7 @@ export default function CuentaPortal() {
                 id: 'notificaciones',
                 label: 'Notificaciones',
                 icon: Bell,
-                badge: effectiveUnreadCount,
+                badge: unreadCount,
               },
               { id: 'datos', label: 'Mi perfil y envío', icon: User, badge: 0 },
             ] as Array<{
@@ -851,36 +731,26 @@ export default function CuentaPortal() {
         ==================================================== */}
         {activeTab === 'pedidos' && (
           <div className="space-y-4">
-            {effectiveOrders.length === 0 ? (
+            {orders.length === 0 ? (
               <div className="bg-white rounded-[26px] border border-stone-200/90 p-10 text-center space-y-3 shadow-2xs">
                 <ShoppingBag size={30} className="mx-auto text-forest-700/50" />
                 <h2 className="font-serif text-xl font-bold text-forest-900">
                   Todavía no tienes pedidos registrados
                 </h2>
                 <p className="text-sm text-stone-600 max-w-md mx-auto">
-                  Agrega huevos, pollos ornamentales o servicio de incubación desde el catálogo, o activa los datos simulados para ver cómo queda tu historial.
+                  Agrega huevos, pollos ornamentales o servicio de incubación desde el catálogo para hacer tu primer pedido.
                 </p>
-                <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                  <Link
-                    href="/catalogo"
-                    className="btn-sheen inline-flex items-center gap-2 bg-forest-900 text-white px-5 py-2.5 rounded-xl text-sm font-bold"
-                  >
-                    <span>Ir al catálogo</span>
-                    <ArrowRight size={15} />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setDemoMode(true)}
-                    className="inline-flex items-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer"
-                  >
-                    <Eye size={15} />
-                    <span>Ver datos simulados</span>
-                  </button>
-                </div>
+                <Link
+                  href="/catalogo"
+                  className="btn-sheen inline-flex items-center gap-2 bg-forest-900 text-white px-5 py-2.5 rounded-xl text-sm font-bold"
+                >
+                  <span>Ir al catálogo</span>
+                  <ArrowRight size={15} />
+                </Link>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {effectiveOrders.map((order) => {
+                {orders.map((order) => {
                   const payMeta = PAYMENT_STATUS_META[order.payment_status];
                   const ordMeta = ORDER_STATUS_META[order.order_status];
                   return (
@@ -977,15 +847,13 @@ export default function CuentaPortal() {
                           >
                             Chat ({order.order_messages?.length ?? 0})
                           </button>
-                          {!demoMode && (
-                            <Link
-                              href={`/pedido/${order.code}?token=${order.tracking_token}`}
-                              className="px-3.5 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors"
-                            >
-                              <span>Ver pedido</span>
-                              <ExternalLink size={12} className="text-yolk-500" />
-                            </Link>
-                          )}
+                          <Link
+                            href={`/pedido/${order.code}?token=${order.tracking_token}`}
+                            className="px-3.5 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors"
+                          >
+                            <span>Ver pedido</span>
+                            <ExternalLink size={12} className="text-yolk-500" />
+                          </Link>
                         </div>
                       </div>
                     </div>
@@ -1001,14 +869,14 @@ export default function CuentaPortal() {
         ==================================================== */}
         {activeTab === 'mensajes' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {effectiveOrders.length === 0 ? (
+            {orders.length === 0 ? (
               <div className="lg:col-span-12 bg-white rounded-[26px] border border-stone-200/90 p-10 text-center text-sm text-stone-500">
                 Cuando realices un pedido podrás chatear directamente con Granja Jara aquí.
               </div>
             ) : (
               <>
                 <div className="lg:col-span-4 bg-white rounded-[24px] border border-stone-200/90 divide-y divide-stone-100 overflow-hidden lg:sticky lg:top-24">
-                  {effectiveOrders.map((order) => {
+                  {orders.map((order) => {
                     const active = order.id === activeChatOrder?.id;
                     const msgs = order.order_messages ?? [];
                     const last = msgs[msgs.length - 1];
@@ -1052,15 +920,13 @@ export default function CuentaPortal() {
                           Comunicación directa con Granja Jara
                         </p>
                       </div>
-                      {!demoMode && (
-                        <Link
-                          href={`/pedido/${activeChatOrder.code}?token=${activeChatOrder.tracking_token}`}
-                          className="text-xs font-bold text-yolk-500 hover:underline inline-flex items-center gap-1"
-                        >
-                          <span>Detalle</span>
-                          <ExternalLink size={12} />
-                        </Link>
-                      )}
+                      <Link
+                        href={`/pedido/${activeChatOrder.code}?token=${activeChatOrder.tracking_token}`}
+                        className="text-xs font-bold text-yolk-500 hover:underline inline-flex items-center gap-1"
+                      >
+                        <span>Detalle</span>
+                        <ExternalLink size={12} />
+                      </Link>
                     </div>
 
                     <div className="p-4 space-y-2.5 max-h-80 overflow-y-auto bg-cream-100/60">
@@ -1128,12 +994,12 @@ export default function CuentaPortal() {
           <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs overflow-hidden">
             <div className="px-5 py-4 border-b border-stone-100 flex items-center justify-between gap-2">
               <h2 className="font-serif text-lg font-bold text-forest-900">
-                Notificaciones ({effectiveNotifications.length})
+                Notificaciones ({notifications.length})
               </h2>
-              {effectiveUnreadCount > 0 && (
+              {unreadCount > 0 && (
                 <button
                   type="button"
-                  onClick={handleMarkAllNotifsRead}
+                  onClick={() => void markAllNotificationsRead()}
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-forest-800 hover:text-forest-900 cursor-pointer"
                 >
                   <CheckCheck size={14} />
@@ -1142,7 +1008,7 @@ export default function CuentaPortal() {
               )}
             </div>
 
-            {effectiveNotifications.length === 0 ? (
+            {notifications.length === 0 ? (
               <div className="p-10 text-center space-y-2 text-stone-500">
                 <Bell size={28} className="mx-auto text-stone-300" />
                 <p className="text-sm">
@@ -1151,13 +1017,13 @@ export default function CuentaPortal() {
               </div>
             ) : (
               <div className="divide-y divide-stone-100">
-                {effectiveNotifications.map((n) => {
-                  const relatedOrder = effectiveOrders.find((o) => o.id === n.order_id);
+                {notifications.map((n) => {
+                  const relatedOrder = orders.find((o) => o.id === n.order_id);
                   return (
                     <div
                       key={n.id}
                       onClick={() => {
-                        if (!n.is_read) handleMarkNotifRead(n.id);
+                        if (!n.is_read) void markNotificationRead(n.id);
                       }}
                       className={`p-4 sm:p-5 flex items-start justify-between gap-3 transition-colors cursor-pointer ${
                         n.is_read ? 'bg-white' : 'bg-forest-50/60'
@@ -1178,11 +1044,11 @@ export default function CuentaPortal() {
                         </div>
                       </div>
 
-                      {relatedOrder && !demoMode && (
+                      {relatedOrder && (
                         <Link
                           href={`/pedido/${relatedOrder.code}?token=${relatedOrder.tracking_token}`}
                           onClick={() => {
-                            if (!n.is_read) handleMarkNotifRead(n.id);
+                            if (!n.is_read) void markNotificationRead(n.id);
                           }}
                           className="shrink-0 px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-forest-900 hover:text-white text-forest-900 text-xs font-bold transition-colors"
                         >
@@ -1309,9 +1175,7 @@ export default function CuentaPortal() {
                 {savedProfileMsg ? (
                   <span className="text-xs font-bold text-forest-800 flex items-center gap-1.5">
                     <CheckCircle2 size={15} />
-                    <span>
-                      {demoMode ? 'Cambios aplicados en vista demo' : 'Datos guardados correctamente'}
-                    </span>
+                    <span>Datos guardados correctamente</span>
                   </span>
                 ) : (
                   <span className="text-xs text-stone-400">
@@ -1356,7 +1220,10 @@ export default function CuentaPortal() {
                 <div className="rounded-2xl bg-cream-100 border border-stone-200/80 p-4 space-y-2 text-xs">
                   <p className="font-bold text-forest-900">Resumen de entrega predeterminada</p>
                   <p className="text-stone-600">
-                    Modalidad: <strong className="text-forest-900">{DELIVERY_LABELS[preferredDelivery].label}</strong>
+                    Modalidad:{' '}
+                    <strong className="text-forest-900">
+                      {DELIVERY_LABELS[preferredDelivery].label}
+                    </strong>
                   </p>
                   <p className="text-stone-600">
                     Destino / referencia:{' '}
@@ -1366,7 +1233,7 @@ export default function CuentaPortal() {
 
                 <div className="space-y-2 pt-1">
                   <Link
-                    href={demoMode ? '/checkout?demo=1' : '/checkout'}
+                    href="/checkout"
                     className="btn-sheen w-full min-h-[44px] rounded-xl bg-yolk-500 hover:bg-yolk-600 text-forest-900 text-xs font-bold flex items-center justify-center gap-2"
                   >
                     <CreditCard size={15} />

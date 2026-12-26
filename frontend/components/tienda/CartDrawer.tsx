@@ -11,7 +11,6 @@ import {
   MessageCircle,
   PackageSearch,
   ArrowRight,
-  CreditCard,
   ShieldCheck,
 } from 'lucide-react';
 import { useCart } from '@/lib/cart-context';
@@ -104,21 +103,13 @@ export default function CartDrawer() {
               <p className="text-sm text-stone-600">
                 Agrega huevos, pollos ornamentales o el servicio de incubación desde el catálogo.
               </p>
-              <div className="flex flex-col gap-2 pt-2">
+              <div className="pt-2">
                 <Link
                   href="/catalogo"
                   onClick={closeCart}
                   className="btn-sheen inline-flex items-center justify-center bg-forest-900 text-white px-5 py-2.5 rounded-xl text-sm font-semibold"
                 >
                   Explorar catálogo
-                </Link>
-                <Link
-                  href="/checkout?demo=1"
-                  onClick={closeCart}
-                  className="inline-flex items-center justify-center gap-1.5 bg-cream-100 hover:bg-cream-200 border border-stone-200 text-forest-900 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors"
-                >
-                  <CreditCard size={14} className="text-yolk-700" />
-                  <span>Ver vista previa del checkout</span>
                 </Link>
               </div>
             </div>
