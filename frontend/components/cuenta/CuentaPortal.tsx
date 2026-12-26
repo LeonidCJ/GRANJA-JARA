@@ -923,17 +923,28 @@ export default function CuentaPortal() {
                 )}
 
                 {authInfo && (
-                  <div className="rounded-2xl bg-forest-50 border border-forest-200 p-3.5 text-xs text-forest-900 space-y-2.5">
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-forest-800" />
-                      <span className="text-justify leading-relaxed">{authInfo}</span>
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="rounded-2xl bg-amber-50 border border-amber-300/90 p-4 text-xs text-amber-950 space-y-2.5"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <Mail size={16} className="shrink-0 mt-0.5 text-amber-700" />
+                      <div className="space-y-1">
+                        {pendingConfirmEmail && (
+                          <p className="font-bold text-sm text-forest-900">
+                            Paso pendiente: confirma tu correo
+                          </p>
+                        )}
+                        <p className="text-justify leading-relaxed">{authInfo}</p>
+                      </div>
                     </div>
                     {pendingConfirmEmail && (
                       <button
                         type="button"
                         disabled={resendingConfirm}
                         onClick={() => void handleResendConfirmation()}
-                        className="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-cream-100 border border-forest-200 text-forest-900 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                        className="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-cream-100 border border-amber-300 text-forest-900 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                       >
                         {resendingConfirm ? (
                           <Loader2 size={13} className="animate-spin" />
@@ -1056,6 +1067,15 @@ export default function CuentaPortal() {
                       {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
                   </div>
+
+                  {authMode === 'register' && (
+                    <div className="rounded-2xl bg-cream-100 border border-stone-200/90 px-3.5 py-2.5 flex items-start gap-2 text-[11px] text-stone-600">
+                      <Mail size={14} className="text-forest-800 shrink-0 mt-0.5" />
+                      <p className="text-justify leading-relaxed">
+                        Usa un <strong className="text-forest-900">correo real</strong> al que tengas acceso: al crear tu cuenta te enviaremos un enlace de confirmación que deberás abrir antes de iniciar sesión.
+                      </p>
+                    </div>
+                  )}
 
                   <button
                     type="submit"

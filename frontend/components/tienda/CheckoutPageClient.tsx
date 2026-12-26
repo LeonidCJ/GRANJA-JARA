@@ -39,6 +39,7 @@ import {
   validatePhone,
 } from '@/lib/form-validation';
 import {
+  authResendSignupConfirmation,
   customerCreateOrder,
   fetchBusinessSettings,
   isSupabaseConfigured,
@@ -165,6 +166,8 @@ export default function CheckoutPageClient() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authInfo, setAuthInfo] = useState<string | null>(null);
+  const [pendingConfirmEmail, setPendingConfirmEmail] = useState<string | null>(null);
+  const [resendingConfirm, setResendingConfirm] = useState(false);
   const [mfaChallenge, setMfaChallenge] = useState<{
     pendingSession: AuthSession;
     factorId: string;
@@ -247,16 +250,41 @@ export default function CheckoutPageClient() {
           phone: authPhone,
         });
         if (res.needsEmailConfirmation) {
+          const cleanMail = authEmail.trim().toLowerCase();
+          setPendingConfirmEmail(cleanMail);
           setAuthInfo(
-            '¡Cuenta creada! Confirma el enlace en tu correo (revisa Spam) y luego inicia sesión aquí para terminar tu pedido.'
+            `¡Cuenta creada para ${cleanMail}! Falta un paso: abre el enlace de confirmación que enviamos a tu correo (revisa Spam) y luego inicia sesión aquí para terminar tu pedido.`
           );
           setAuthMode('login');
         }
       }
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'No se pudo iniciar sesión.');
+      const msg = err instanceof Error ? err.message : 'No se pudo iniciar sesión.';
+      setAuthError(msg);
+      if (msg.toLowerCase().includes('confirmado') && authEmail.trim().includes('@')) {
+        setPendingConfirmEmail(authEmail.trim().toLowerCase());
+      }
     } finally {
       setAuthBusy(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    const targetEmail = pendingConfirmEmail || authEmail.trim().toLowerCase();
+    if (!targetEmail) return;
+    setResendingConfirm(true);
+    setAuthError(null);
+    try {
+      await authResendSignupConfirmation(targetEmail);
+      setAuthInfo(
+        `Reenviamos el enlace de confirmación a ${targetEmail}. Revisa tu bandeja de entrada o Spam.`
+      );
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'No pudimos reenviar el correo de confirmación.'
+      );
+    } finally {
+      setResendingConfirm(false);
     }
   };
 
@@ -438,9 +466,41 @@ export default function CheckoutPageClient() {
                     </div>
                   )}
                   {authInfo && (
-                    <div className="rounded-xl bg-forest-50 border border-forest-200 p-3 text-xs text-forest-900 flex items-start gap-2">
-                      <CheckCircle2 size={14} className="shrink-0 mt-0.5" />
-                      <span>{authInfo}</span>
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="rounded-2xl bg-amber-50 border border-amber-300/90 p-3.5 text-xs text-amber-950 space-y-2.5"
+                    >
+                      <div className="flex items-start gap-2">
+                        <Mail size={15} className="shrink-0 mt-0.5 text-amber-700" />
+                        <div className="space-y-0.5">
+                          {pendingConfirmEmail && (
+                            <p className="font-bold text-forest-900">
+                              Paso pendiente: confirma tu correo
+                            </p>
+                          )}
+                          <p className="text-justify leading-relaxed">{authInfo}</p>
+                        </div>
+                      </div>
+                      {pendingConfirmEmail && (
+                        <button
+                          type="button"
+                          disabled={resendingConfirm}
+                          onClick={() => void handleResendConfirmation()}
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-cream-100 border border-amber-300 text-forest-900 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                        >
+                          {resendingConfirm ? (
+                            <Loader2 size={13} className="animate-spin" />
+                          ) : (
+                            <Mail size={13} />
+                          )}
+                          <span>
+                            {resendingConfirm
+                              ? 'Reenviando...'
+                              : 'Reenviar correo de confirmación'}
+                          </span>
+                        </button>
+                      )}
                     </div>
                   )}
 
@@ -562,6 +622,14 @@ export default function CheckoutPageClient() {
                         className={`${inputClass} pl-10`}
                       />
                     </div>
+                    {authMode === 'register' && (
+                      <div className="sm:col-span-2 rounded-xl bg-cream-100 border border-stone-200/90 px-3.5 py-2.5 flex items-start gap-2 text-[11px] text-stone-600">
+                        <Mail size={14} className="text-forest-800 shrink-0 mt-0.5" />
+                        <p className="text-justify leading-relaxed">
+                          Usa un <strong className="text-forest-900">correo real</strong> al que tengas acceso: al registrarte te enviaremos un enlace de confirmación antes de poder iniciar sesión.
+                        </p>
+                      </div>
+                    )}
                     <button
                       type="submit"
                       disabled={authBusy}
