@@ -65,6 +65,9 @@ import {
   authVerifyTotp,
   customerFetchOrders,
   customerSendMessage,
+  listTrustedMfaDevices,
+  revokeAllTrustedMfaDevices,
+  TRUSTED_MFA_DAYS,
 } from '@/lib/supabase';
 import {
   DELIVERY_LABELS,
@@ -78,6 +81,7 @@ import {
   type MfaEnrollResult,
   type MfaFactor,
   type OrderRecord,
+  type TrustedMfaDevice,
 } from '@/lib/types';
 import { getWhatsAppUrl, SITE_CONFIG } from '@/data/site';
 
@@ -261,6 +265,7 @@ export default function CuentaPortal() {
     factorId: string;
   } | null>(null);
   const [mfaLoginCode, setMfaLoginCode] = useState('');
+  const [trustMfaDevice, setTrustMfaDevice] = useState(true);
 
   // Navegación del portal autenticado
   const [activeTabOverride, setActiveTabOverride] = useState<CuentaTab | null>(null);
@@ -294,8 +299,11 @@ export default function CuentaPortal() {
   const [savedProfileMsg, setSavedProfileMsg] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
-  // Seguridad: 2FA TOTP, cambio de correo y cambio de contraseña
+  // Seguridad: 2FA TOTP, dispositivos confiables, cambio de correo y cambio de contraseña
   const [mfaFactors, setMfaFactors] = useState<MfaFactor[]>([]);
+  const [trustedDevices, setTrustedDevices] = useState<TrustedMfaDevice[]>([]);
+  const [revokeDevicesDialogOpen, setRevokeDevicesDialogOpen] = useState(false);
+  const [revokingDevices, setRevokingDevices] = useState(false);
   const [loadingMfa, setLoadingMfa] = useState(false);
   const [enrollingTotp, setEnrollingTotp] = useState<MfaEnrollResult | null>(null);
   const [totpVerifyCode, setTotpVerifyCode] = useState('');
@@ -314,7 +322,9 @@ export default function CuentaPortal() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
-  const [showSecPass, setShowSecPass] = useState(false);
+  const [showCurPass, setShowCurPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfPass, setShowConfPass] = useState(false);
   const [passBusy, setPassBusy] = useState(false);
   const [passError, setPassError] = useState<string | null>(null);
   const [passSuccess, setPassSuccess] = useState<string | null>(null);
@@ -342,10 +352,15 @@ export default function CuentaPortal() {
     if (!session) return;
     setLoadingMfa(true);
     try {
-      const factors = await authListMfaFactors(session.access_token);
+      const [factors, devices] = await Promise.all([
+        authListMfaFactors(session.access_token),
+        listTrustedMfaDevices(session.access_token),
+      ]);
       setMfaFactors(factors);
+      setTrustedDevices(devices);
     } catch {
       setMfaFactors([]);
+      setTrustedDevices([]);
     } finally {
       setLoadingMfa(false);
     }
@@ -499,7 +514,8 @@ export default function CuentaPortal() {
       const res = await completeMfaSignIn(
         mfaChallenge.pendingSession,
         mfaChallenge.factorId,
-        mfaLoginCode
+        mfaLoginCode,
+        trustMfaDevice
       );
       setMfaChallenge(null);
       setMfaLoginCode('');
@@ -804,16 +820,16 @@ export default function CuentaPortal() {
             {mfaChallenge ? (
               <div className="space-y-5 animate-panel-reveal">
                 <div className="rounded-2xl bg-forest-50 border border-forest-200/80 p-4 flex items-start gap-3">
-                  <span className="w-10 h-10 rounded-xl bg-forest-900 text-yolk-500 flex items-center justify-center shrink-0">
+                  <span className="w-10 h-10 rounded-xl bg-forest-900 text-yolk-500 flex items-center justify-center shrink-0 mt-0.5">
                     <ShieldCheck size={20} />
                   </span>
-                  <div className="space-y-0.5">
+                  <div className="flex-1 min-w-0 space-y-1">
                     <p className="text-sm font-bold text-forest-900">
                       Ingresa tu código de 6 dígitos
                     </p>
-                    <p className="text-xs text-stone-600 leading-relaxed">
+                    <p className="text-xs text-stone-600 leading-relaxed text-justify">
                       Abre tu app autenticadora (Google Authenticator, Authy o similar) y escribe el código para{' '}
-                      <strong className="text-forest-900">
+                      <strong className="text-forest-900 break-all">
                         {mfaChallenge.pendingSession.user.email}
                       </strong>
                       .
@@ -849,6 +865,20 @@ export default function CuentaPortal() {
                       className="w-full min-h-[56px] bg-white sm:bg-cream-100 border border-stone-200/90 px-4 py-3 rounded-2xl text-center font-mono text-2xl font-bold tracking-[0.35em] text-forest-900 outline-none focus:border-forest-900 focus:bg-white shadow-2xs"
                     />
                   </div>
+
+                  <label className="flex items-start gap-2.5 px-1 text-xs text-stone-600 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={trustMfaDevice}
+                      onChange={(e) => setTrustMfaDevice(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded border-stone-300 accent-forest-900 cursor-pointer shrink-0"
+                    />
+                    <span className="leading-snug text-justify">
+                      Confiar en este dispositivo por{' '}
+                      <strong className="text-forest-900">{TRUSTED_MFA_DAYS} días</strong> para no
+                      pedir el código cada vez que ingreses.
+                    </span>
+                  </label>
 
                   <button
                     type="submit"
@@ -2362,16 +2392,43 @@ export default function CuentaPortal() {
 
                   {/* Banner de confirmación cuando ya está activa */}
                   {!loadingMfa && verifiedTotpFactor && !enrollingTotp && (
-                    <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/90 px-4 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950">
-                      <span className="inline-flex items-center gap-2 font-semibold">
-                        <CheckCircle2 size={16} className="text-emerald-700 shrink-0" />
-                        <span>
-                          Tu acceso en {isAdmin ? '/cuenta, /checkout y /admin' : '/cuenta y /checkout'} solicita código de 6 dígitos.
+                    <div className="space-y-2.5">
+                      <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/90 px-4 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950">
+                        <span className="inline-flex items-center gap-2 font-semibold">
+                          <CheckCircle2 size={16} className="text-emerald-700 shrink-0" />
+                          <span>
+                            Tu acceso en {isAdmin ? '/cuenta, /checkout y /admin' : '/cuenta y /checkout'} solicita código de 6 dígitos en dispositivos nuevos.
+                          </span>
                         </span>
-                      </span>
-                      <span className="text-[11px] text-emerald-800/80 font-medium">
-                        {verifiedTotpFactor.friendly_name || 'App autenticadora'}
-                      </span>
+                        <span className="text-[11px] text-emerald-800/80 font-medium">
+                          {verifiedTotpFactor.friendly_name || 'App autenticadora'}
+                        </span>
+                      </div>
+
+                      <div className="rounded-2xl bg-cream-100/90 border border-stone-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <div className="space-y-0.5 min-w-0">
+                          <p className="font-bold text-forest-900">
+                            Dispositivos confiables ({trustedDevices.length})
+                          </p>
+                          <p className="text-[11px] text-stone-600 text-justify leading-relaxed">
+                            {trustedDevices.length > 0
+                              ? `Activos hasta por ${TRUSTED_MFA_DAYS} días: ${trustedDevices
+                                  .map((d) => d.device_label)
+                                  .join(', ')}.`
+                              : `Al iniciar sesión puedes marcar "Confiar en este dispositivo por ${TRUSTED_MFA_DAYS} días" para evitar pedir el código a cada rato.`}
+                          </p>
+                        </div>
+                        {trustedDevices.length > 0 && (
+                          <button
+                            type="button"
+                            disabled={revokingDevices}
+                            onClick={() => setRevokeDevicesDialogOpen(true)}
+                            className="min-h-[36px] px-3.5 rounded-xl bg-white hover:bg-red-50 border border-stone-200 hover:border-red-200 text-stone-700 hover:text-red-700 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
+                          >
+                            Revocar confianza
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
 
@@ -2592,28 +2649,18 @@ export default function CuentaPortal() {
                     className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-start gap-3">
-                          <span className="w-10 h-10 rounded-xl bg-cream-100 border border-stone-200 text-forest-900 flex items-center justify-center shrink-0">
-                            <KeyRound size={18} />
-                          </span>
-                          <div>
-                            <h3 className="font-serif text-lg font-bold text-forest-900">
-                              Cambiar contraseña
-                            </h3>
-                            <p className="text-xs text-stone-500 mt-0.5">
-                              Combina letras y números para mayor seguridad.
-                            </p>
-                          </div>
+                      <div className="flex items-start gap-3">
+                        <span className="w-10 h-10 rounded-xl bg-cream-100 border border-stone-200 text-forest-900 flex items-center justify-center shrink-0">
+                          <KeyRound size={18} />
+                        </span>
+                        <div>
+                          <h3 className="font-serif text-lg font-bold text-forest-900">
+                            Cambiar contraseña
+                          </h3>
+                          <p className="text-xs text-stone-500 mt-0.5">
+                            Combina letras y números para mayor seguridad.
+                          </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setShowSecPass((v) => !v)}
-                          aria-label={showSecPass ? 'Ocultar contraseñas' : 'Mostrar contraseñas'}
-                          className="p-2 rounded-lg text-stone-400 hover:text-forest-900 hover:bg-cream-100 cursor-pointer shrink-0"
-                        >
-                          {showSecPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                        </button>
                       </div>
 
                       {passError && (
@@ -2637,16 +2684,30 @@ export default function CuentaPortal() {
                           >
                             Contraseña actual
                           </label>
-                          <input
-                            id={`${baseId}-cur-pass`}
-                            type={showSecPass ? 'text' : 'password'}
-                            required
-                            autoComplete="current-password"
-                            value={currentPassword}
-                            onChange={(e) => setCurrentPassword(e.target.value)}
-                            placeholder="Tu contraseña actual"
-                            className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
-                          />
+                          <div className="relative">
+                            <input
+                              id={`${baseId}-cur-pass`}
+                              type={showCurPass ? 'text' : 'password'}
+                              required
+                              autoComplete="current-password"
+                              value={currentPassword}
+                              onChange={(e) => setCurrentPassword(e.target.value)}
+                              placeholder="Tu contraseña actual"
+                              className="w-full min-h-[44px] bg-cream-100 border border-stone-200 pl-3.5 pr-11 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowCurPass((v) => !v)}
+                              aria-label={
+                                showCurPass
+                                  ? 'Ocultar contraseña actual'
+                                  : 'Ver contraseña actual'
+                              }
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg text-stone-400 hover:text-forest-900 hover:bg-cream-200/70 flex items-center justify-center cursor-pointer transition-colors"
+                            >
+                              {showCurPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                            </button>
+                          </div>
                         </div>
 
                         <div className="space-y-1">
@@ -2656,17 +2717,31 @@ export default function CuentaPortal() {
                           >
                             Nueva contraseña
                           </label>
-                          <input
-                            id={`${baseId}-new-pass`}
-                            type={showSecPass ? 'text' : 'password'}
-                            required
-                            minLength={8}
-                            autoComplete="new-password"
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            placeholder="Mínimo 8 caracteres"
-                            className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
-                          />
+                          <div className="relative">
+                            <input
+                              id={`${baseId}-new-pass`}
+                              type={showNewPass ? 'text' : 'password'}
+                              required
+                              minLength={8}
+                              autoComplete="new-password"
+                              value={newPassword}
+                              onChange={(e) => setNewPassword(e.target.value)}
+                              placeholder="Mínimo 8 caracteres"
+                              className="w-full min-h-[44px] bg-cream-100 border border-stone-200 pl-3.5 pr-11 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowNewPass((v) => !v)}
+                              aria-label={
+                                showNewPass
+                                  ? 'Ocultar nueva contraseña'
+                                  : 'Ver nueva contraseña'
+                              }
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg text-stone-400 hover:text-forest-900 hover:bg-cream-200/70 flex items-center justify-center cursor-pointer transition-colors"
+                            >
+                              {showNewPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                            </button>
+                          </div>
                         </div>
 
                         <div className="space-y-1">
@@ -2676,17 +2751,31 @@ export default function CuentaPortal() {
                           >
                             Confirmar nueva contraseña
                           </label>
-                          <input
-                            id={`${baseId}-conf-pass`}
-                            type={showSecPass ? 'text' : 'password'}
-                            required
-                            minLength={8}
-                            autoComplete="new-password"
-                            value={confirmNewPassword}
-                            onChange={(e) => setConfirmNewPassword(e.target.value)}
-                            placeholder="Repite tu nueva contraseña"
-                            className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
-                          />
+                          <div className="relative">
+                            <input
+                              id={`${baseId}-conf-pass`}
+                              type={showConfPass ? 'text' : 'password'}
+                              required
+                              minLength={8}
+                              autoComplete="new-password"
+                              value={confirmNewPassword}
+                              onChange={(e) => setConfirmNewPassword(e.target.value)}
+                              placeholder="Repite tu nueva contraseña"
+                              className="w-full min-h-[44px] bg-cream-100 border border-stone-200 pl-3.5 pr-11 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowConfPass((v) => !v)}
+                              aria-label={
+                                showConfPass
+                                  ? 'Ocultar confirmación de contraseña'
+                                  : 'Ver confirmación de contraseña'
+                              }
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg text-stone-400 hover:text-forest-900 hover:bg-cream-200/70 flex items-center justify-center cursor-pointer transition-colors"
+                            >
+                              {showConfPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                            </button>
+                          </div>
                         </div>
                       </div>
 
@@ -2804,6 +2893,37 @@ export default function CuentaPortal() {
         busy={mfaBusy}
         onConfirm={handleConfirmDisableMfa}
         onCancel={() => setDisableMfaDialog(null)}
+      />
+
+      {/* AlertDialog: Revocar dispositivos confiables 2FA */}
+      <AlertDialog
+        open={revokeDevicesDialogOpen}
+        tone="warning"
+        title="¿Revocar dispositivos confiables?"
+        description="Todos los navegadores y celulares recordados volverán a pedir el código de 6 dígitos de tu app autenticadora la próxima vez que inicien sesión."
+        confirmLabel="Sí, revocar confianza"
+        cancelLabel="Cancelar"
+        busy={revokingDevices}
+        onConfirm={async () => {
+          if (!session) return;
+          setRevokingDevices(true);
+          setMfaError(null);
+          try {
+            await revokeAllTrustedMfaDevices(session.access_token, session.user.id);
+            setTrustedDevices([]);
+            setMfaSuccess('Dispositivos confiables revocados. Se volverá a pedir el código 2FA al ingresar.');
+            setRevokeDevicesDialogOpen(false);
+          } catch (err) {
+            setMfaError(
+              err instanceof Error
+                ? err.message
+                : 'No se pudieron revocar los dispositivos confiables.'
+            );
+          } finally {
+            setRevokingDevices(false);
+          }
+        }}
+        onCancel={() => setRevokeDevicesDialogOpen(false)}
       />
 
       {/* AlertDialog: Confirmar cambio de correo */}

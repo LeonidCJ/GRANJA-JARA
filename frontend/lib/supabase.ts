@@ -15,6 +15,7 @@ import type {
   OrderMessageRecord,
   OrderRecord,
   PaymentMethod,
+  TrustedMfaDevice,
 } from '@/lib/types';
 
 const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/+$/, '');
@@ -22,6 +23,16 @@ const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
 const SESSION_STORAGE_KEY = 'gj_admin_session_v1';
 const CUSTOMER_SESSION_STORAGE_KEY = 'gj_customer_session_v1';
 const PENDING_PROFILE_STORAGE_KEY = 'gj_pending_customer_profile_v1';
+const TRUSTED_MFA_DEVICE_KEY = 'gj_mfa_device_token_v1';
+
+export const SESSION_MAX_AGE_DAYS = 30;
+export const TRUSTED_MFA_DAYS = 30;
+const SESSION_MAX_AGE_MS = SESSION_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+
+function isSessionExpiredByMaxAge(session: AuthSession): boolean {
+  if (!session.session_created_at) return false;
+  return Date.now() - session.session_created_at > SESSION_MAX_AGE_MS;
+}
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_KEY);
@@ -173,6 +184,10 @@ export function getStoredSession(): AuthSession | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AuthSession;
     if (!parsed?.access_token || !parsed?.user?.email) return null;
+    if (isSessionExpiredByMaxAge(parsed)) {
+      window.localStorage.removeItem(SESSION_STORAGE_KEY);
+      return null;
+    }
     return parsed;
   } catch {
     return null;
@@ -185,7 +200,11 @@ export function saveStoredSession(session: AuthSession | null): void {
     window.localStorage.removeItem(SESSION_STORAGE_KEY);
     return;
   }
-  window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  const stamped: AuthSession = {
+    ...session,
+    session_created_at: session.session_created_at ?? Date.now(),
+  };
+  window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(stamped));
 }
 
 function translateAuthError(raw: string | undefined, fallback: string): string {
@@ -296,7 +315,10 @@ export async function signUpAdminAccount(
 }
 
 export async function refreshAuthSession(current: AuthSession): Promise<AuthSession | null> {
-  if (!current.refresh_token) return null;
+  if (!current.refresh_token || isSessionExpiredByMaxAge(current)) {
+    saveStoredSession(null);
+    return null;
+  }
   const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
     method: 'POST',
     headers: {
@@ -327,6 +349,7 @@ export async function refreshAuthSession(current: AuthSession): Promise<AuthSess
     access_token: data.access_token,
     refresh_token: data.refresh_token ?? current.refresh_token,
     expires_at: Date.now() + (data.expires_in ?? 3600) * 1000,
+    session_created_at: current.session_created_at ?? Date.now(),
     user: { id: data.user.id, email: data.user.email },
   };
   saveStoredSession(next);
@@ -891,6 +914,10 @@ export function getStoredCustomerSession(): AuthSession | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AuthSession;
     if (!parsed?.access_token || !parsed?.user?.email) return null;
+    if (isSessionExpiredByMaxAge(parsed)) {
+      window.localStorage.removeItem(CUSTOMER_SESSION_STORAGE_KEY);
+      return null;
+    }
     return parsed;
   } catch {
     return null;
@@ -903,13 +930,20 @@ export function saveStoredCustomerSession(session: AuthSession | null): void {
     window.localStorage.removeItem(CUSTOMER_SESSION_STORAGE_KEY);
     return;
   }
-  window.localStorage.setItem(CUSTOMER_SESSION_STORAGE_KEY, JSON.stringify(session));
+  const stamped: AuthSession = {
+    ...session,
+    session_created_at: session.session_created_at ?? Date.now(),
+  };
+  window.localStorage.setItem(CUSTOMER_SESSION_STORAGE_KEY, JSON.stringify(stamped));
 }
 
 export async function customerRefreshSession(
   current: AuthSession
 ): Promise<AuthSession | null> {
-  if (!current.refresh_token) return null;
+  if (!current.refresh_token || isSessionExpiredByMaxAge(current)) {
+    saveStoredCustomerSession(null);
+    return null;
+  }
   const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
     method: 'POST',
     headers: {
@@ -940,6 +974,7 @@ export async function customerRefreshSession(
     access_token: data.access_token,
     refresh_token: data.refresh_token ?? current.refresh_token,
     expires_at: Date.now() + (data.expires_in ?? 3600) * 1000,
+    session_created_at: current.session_created_at ?? Date.now(),
     user: { id: data.user.id, email: data.user.email },
   };
   saveStoredCustomerSession(next);
@@ -1582,6 +1617,132 @@ export async function authSignInRaw(email: string, password: string): Promise<Au
     access_token: data.access_token,
     refresh_token: data.refresh_token ?? '',
     expires_at: Date.now() + (data.expires_in ?? 3600) * 1000,
+    session_created_at: Date.now(),
     user: { id: data.user.id, email: data.user.email },
   };
+}
+
+// ============================================================
+// DISPOSITIVOS CONFIABLES PARA 2FA (30 DÍAS · SHA-256 + RLS)
+// ============================================================
+
+function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function sha256Hex(value: string): Promise<string | null> {
+  if (typeof window === 'undefined' || !window.crypto?.subtle) return null;
+  const encoded = new TextEncoder().encode(value);
+  const digest = await window.crypto.subtle.digest('SHA-256', encoded);
+  return toHex(new Uint8Array(digest));
+}
+
+function getOrCreateLocalMfaDeviceToken(): string | null {
+  if (typeof window === 'undefined' || !window.crypto?.getRandomValues) return null;
+  const existing = window.localStorage.getItem(TRUSTED_MFA_DEVICE_KEY);
+  if (existing && existing.length >= 32) return existing;
+  const bytes = new Uint8Array(32);
+  window.crypto.getRandomValues(bytes);
+  const token = toHex(bytes);
+  window.localStorage.setItem(TRUSTED_MFA_DEVICE_KEY, token);
+  return token;
+}
+
+function detectDeviceLabel(): string {
+  if (typeof navigator === 'undefined') return 'Navegador web';
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) return 'Celular Android';
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'iPhone / iPad';
+  if (/Windows/i.test(ua)) return 'PC Windows';
+  if (/Macintosh|Mac OS/i.test(ua)) return 'Mac';
+  if (/Linux/i.test(ua)) return 'PC Linux';
+  return 'Navegador web';
+}
+
+export async function trustCurrentDeviceForMfa(
+  accessToken: string,
+  userId: string,
+  days = TRUSTED_MFA_DAYS
+): Promise<void> {
+  const rawToken = getOrCreateLocalMfaDeviceToken();
+  if (!rawToken) return;
+  const tokenHash = await sha256Hex(rawToken);
+  if (!tokenHash) return;
+
+  const clampedDays = Math.min(Math.max(1, days), 30);
+  const expiresAt = new Date(Date.now() + clampedDays * 24 * 60 * 60 * 1000).toISOString();
+
+  await restFetch('trusted_mfa_devices?on_conflict=user_id,token_hash', {
+    method: 'POST',
+    accessToken,
+    prefer: 'resolution=merge-duplicates,return=minimal',
+    body: {
+      user_id: userId,
+      token_hash: tokenHash,
+      device_label: detectDeviceLabel(),
+      expires_at: expiresAt,
+      last_used_at: new Date().toISOString(),
+    },
+  });
+}
+
+export async function isCurrentDeviceTrustedForMfa(
+  accessToken: string,
+  userId: string
+): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  const rawToken = window.localStorage.getItem(TRUSTED_MFA_DEVICE_KEY);
+  if (!rawToken) return false;
+  const tokenHash = await sha256Hex(rawToken);
+  if (!tokenHash) return false;
+
+  const nowIso = new Date().toISOString();
+  const rows = await restFetch<Array<{ id: string }>>(
+    `trusted_mfa_devices?select=id&user_id=eq.${encodeURIComponent(
+      userId
+    )}&token_hash=eq.${encodeURIComponent(tokenHash)}&expires_at=gt.${encodeURIComponent(
+      nowIso
+    )}&limit=1`,
+    { accessToken }
+  ).catch(() => []);
+
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return false;
+  }
+
+  void restFetch(`trusted_mfa_devices?id=eq.${encodeURIComponent(rows[0].id)}`, {
+    method: 'PATCH',
+    accessToken,
+    prefer: 'return=minimal',
+    body: { last_used_at: nowIso },
+  }).catch(() => {});
+
+  return true;
+}
+
+export async function listTrustedMfaDevices(accessToken: string): Promise<TrustedMfaDevice[]> {
+  const nowIso = new Date().toISOString();
+  const rows = await restFetch<TrustedMfaDevice[]>(
+    `trusted_mfa_devices?select=id,device_label,created_at,expires_at,last_used_at&expires_at=gt.${encodeURIComponent(
+      nowIso
+    )}&order=last_used_at.desc`,
+    { accessToken }
+  ).catch(() => []);
+  return Array.isArray(rows) ? rows : [];
+}
+
+export async function revokeAllTrustedMfaDevices(
+  accessToken: string,
+  userId: string
+): Promise<void> {
+  await restFetch(`trusted_mfa_devices?user_id=eq.${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+    accessToken,
+    prefer: 'return=minimal',
+  });
+  if (typeof window !== 'undefined') {
+    window.localStorage.removeItem(TRUSTED_MFA_DEVICE_KEY);
+  }
 }

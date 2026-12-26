@@ -23,10 +23,13 @@ import {
   flushPendingCustomerProfile,
   getStoredCustomerSession,
   getStoredSession,
+  isCurrentDeviceTrustedForMfa,
   isSupabaseConfigured,
   refreshAuthSession,
   saveStoredCustomerSession,
   saveStoredSession,
+  TRUSTED_MFA_DAYS,
+  trustCurrentDeviceForMfa,
   verifyIsAdmin,
 } from '@/lib/supabase';
 import type {
@@ -54,7 +57,8 @@ interface CustomerAuthContextValue {
   completeMfaSignIn: (
     pendingSession: AuthSession,
     factorId: string,
-    code: string
+    code: string,
+    trustDevice?: boolean
   ) => Promise<{ session: AuthSession; isAdmin: boolean }>;
   signUp: (input: {
     email: string;
@@ -170,13 +174,32 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!session) return;
+    const ensureFreshSession = async () => {
+      const current = getStoredCustomerSession() ?? session;
+      if (Date.now() > current.expires_at - 5 * 60_000) {
+        const refreshed = await customerRefreshSession(current).catch(() => null);
+        if (refreshed) {
+          if (isAdmin) saveStoredSession(refreshed);
+          setSession(refreshed);
+        }
+      }
+    };
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
-        void loadAccountData();
+        void ensureFreshSession().then(() => loadAccountData());
       }
     }, 15000);
-    return () => window.clearInterval(timer);
-  }, [session, loadAccountData]);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void ensureFreshSession();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [session, isAdmin, loadAccountData]);
 
   const finalizeSession = useCallback(
     async (next: AuthSession) => {
@@ -202,6 +225,13 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
         (f) => f.factor_type === 'totp' && f.status === 'verified'
       );
       if (verifiedTotp) {
+        const trusted = await isCurrentDeviceTrustedForMfa(
+          next.access_token,
+          next.user.id
+        ).catch(() => false);
+        if (trusted) {
+          return finalizeSession(next);
+        }
         return {
           session: null,
           isAdmin: false,
@@ -214,8 +244,20 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   );
 
   const completeMfaSignIn = useCallback(
-    async (pendingSession: AuthSession, factorId: string, code: string) => {
+    async (
+      pendingSession: AuthSession,
+      factorId: string,
+      code: string,
+      trustDevice = true
+    ) => {
       const upgraded = await authVerifyTotp(pendingSession.access_token, factorId, code);
+      if (trustDevice) {
+        await trustCurrentDeviceForMfa(
+          upgraded.access_token,
+          upgraded.user.id,
+          TRUSTED_MFA_DAYS
+        ).catch(() => {});
+      }
       return finalizeSession(upgraded);
     },
     [finalizeSession]

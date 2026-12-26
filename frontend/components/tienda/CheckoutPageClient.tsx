@@ -43,6 +43,7 @@ import {
   fetchBusinessSettings,
   fetchProducts,
   isSupabaseConfigured,
+  TRUSTED_MFA_DAYS,
 } from '@/lib/supabase';
 import {
   DELIVERY_LABELS,
@@ -114,6 +115,7 @@ export default function CheckoutPageClient() {
     factorId: string;
   } | null>(null);
   const [mfaCode, setMfaCode] = useState('');
+  const [trustMfaDevice, setTrustMfaDevice] = useState(true);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
@@ -253,7 +255,8 @@ export default function CheckoutPageClient() {
       await completeMfaSignIn(
         mfaChallenge.pendingSession,
         mfaChallenge.factorId,
-        mfaCode
+        mfaCode,
+        trustMfaDevice
       );
       setMfaChallenge(null);
       setMfaCode('');
@@ -464,7 +467,7 @@ export default function CheckoutPageClient() {
 
                   {mfaChallenge ? (
                     <form onSubmit={handleInlineMfaVerify} className="space-y-3">
-                      <p className="text-xs text-stone-600">
+                      <p className="text-xs text-stone-600 text-justify leading-relaxed">
                         Tu cuenta tiene doble autenticación activa. Ingresa el código de 6 dígitos de tu app autenticadora:
                       </p>
                       <div className="flex flex-col sm:flex-row gap-2.5">
@@ -502,6 +505,18 @@ export default function CheckoutPageClient() {
                           Volver
                         </button>
                       </div>
+                      <label className="flex items-center gap-2 text-xs text-stone-600 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={trustMfaDevice}
+                          onChange={(e) => setTrustMfaDevice(e.target.checked)}
+                          className="w-4 h-4 rounded border-stone-300 accent-forest-900 cursor-pointer shrink-0"
+                        />
+                        <span>
+                          Confiar en este dispositivo por{' '}
+                          <strong className="text-forest-900">{TRUSTED_MFA_DAYS} días</strong>
+                        </span>
+                      </label>
                     </form>
                   ) : (
                     <form onSubmit={handleInlineAuth} className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -163,10 +163,19 @@ export interface AuthSession {
   access_token: string;
   refresh_token: string;
   expires_at: number;
+  session_created_at?: number;
   user: {
     id: string;
     email: string;
   };
+}
+
+export interface TrustedMfaDevice {
+  id: string;
+  device_label: string;
+  created_at: string;
+  expires_at: string;
+  last_used_at: string;
 }
 
 export interface AdminStorageUsage {

@@ -20,9 +20,12 @@ import {
   authListMfaFactors,
   authSignInRaw,
   authVerifyTotp,
+  isCurrentDeviceTrustedForMfa,
   saveStoredSession,
   signOutSession,
   signUpAdminAccount,
+  TRUSTED_MFA_DAYS,
+  trustCurrentDeviceForMfa,
   verifyIsAdmin,
 } from '@/lib/supabase';
 import type { AuthSession } from '@/lib/types';
@@ -51,6 +54,7 @@ export default function AdminLogin({
     factorId: string;
   } | null>(null);
   const [mfaCode, setMfaCode] = useState('');
+  const [trustDevice, setTrustDevice] = useState(true);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,9 +76,15 @@ export default function AdminLogin({
           (f) => f.factor_type === 'totp' && f.status === 'verified'
         );
         if (verifiedTotp) {
-          setMfaChallenge({ pendingSession: rawSession, factorId: verifiedTotp.id });
-          setMfaCode('');
-          return;
+          const trusted = await isCurrentDeviceTrustedForMfa(
+            rawSession.access_token,
+            rawSession.user.id
+          ).catch(() => false);
+          if (!trusted) {
+            setMfaChallenge({ pendingSession: rawSession, factorId: verifiedTotp.id });
+            setMfaCode('');
+            return;
+          }
         }
         saveStoredSession(rawSession);
         onSuccess(rawSession);
@@ -107,6 +117,13 @@ export default function AdminLogin({
         mfaChallenge.factorId,
         mfaCode
       );
+      if (trustDevice) {
+        await trustCurrentDeviceForMfa(
+          upgraded.access_token,
+          upgraded.user.id,
+          TRUSTED_MFA_DAYS
+        ).catch(() => {});
+      }
       saveStoredSession(upgraded);
       setMfaChallenge(null);
       setMfaCode('');
@@ -150,16 +167,16 @@ export default function AdminLogin({
           {mfaChallenge ? (
             <div className="space-y-5 animate-panel-reveal">
               <div className="rounded-2xl bg-forest-50 border border-forest-200/80 p-4 flex items-start gap-3">
-                <span className="w-10 h-10 rounded-xl bg-forest-900 text-yolk-500 flex items-center justify-center shrink-0">
+                <span className="w-10 h-10 rounded-xl bg-forest-900 text-yolk-500 flex items-center justify-center shrink-0 mt-0.5">
                   <ShieldCheck size={20} />
                 </span>
-                <div className="space-y-0.5">
+                <div className="flex-1 min-w-0 space-y-1">
                   <p className="text-sm font-bold text-forest-900">
                     Código de tu app autenticadora
                   </p>
-                  <p className="text-xs text-stone-600 leading-relaxed">
+                  <p className="text-xs text-stone-600 leading-relaxed text-justify">
                     Escribe los 6 dígitos para confirmar el acceso administrativo de{' '}
-                    <strong className="text-forest-900">
+                    <strong className="text-forest-900 break-all">
                       {mfaChallenge.pendingSession.user.email}
                     </strong>
                     .
@@ -195,6 +212,20 @@ export default function AdminLogin({
                     className="w-full min-h-[56px] bg-white sm:bg-cream-100 border border-stone-200/90 px-4 py-3 rounded-2xl text-center font-mono text-2xl font-bold tracking-[0.35em] text-forest-900 outline-none focus:border-forest-900 focus:bg-white shadow-2xs"
                   />
                 </div>
+
+                <label className="flex items-start gap-2.5 px-1 text-xs text-stone-600 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={trustDevice}
+                    onChange={(e) => setTrustDevice(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 rounded border-stone-300 accent-forest-900 cursor-pointer shrink-0"
+                  />
+                  <span className="leading-snug text-justify">
+                    Confiar en este dispositivo por{' '}
+                    <strong className="text-forest-900">{TRUSTED_MFA_DAYS} días</strong> para no
+                    pedir el código cada vez que ingreses.
+                  </span>
+                </label>
 
                 <button
                   type="submit"

@@ -250,17 +250,34 @@ export default function AdminApp() {
       await refreshAll(false);
     };
     void loadSilent();
+    const ensureFreshAdminSession = async () => {
+      const current = getStoredSession() ?? session;
+      if (Date.now() > current.expires_at - 5 * 60_000) {
+        const refreshed = await refreshAuthSession(current).catch(() => null);
+        if (refreshed) {
+          saveStoredCustomerSession(refreshed);
+          setSession(refreshed);
+        }
+      }
+    };
     const timer = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return;
       const activeTag = document.activeElement?.tagName;
       if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
         return;
       }
-      void refreshAll(false);
+      void ensureFreshAdminSession().then(() => refreshAll(false));
     }, 15000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void ensureFreshAdminSession();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       mounted = false;
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [session, refreshAll]);
 
