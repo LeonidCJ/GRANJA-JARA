@@ -9,8 +9,8 @@ import { CornerBotanicalLeaves } from '@/components/ui/FarmDecorations';
 const SLIDES = [
   {
     src: '/images/hero/hero-amazonas.jpg',
-    alt: 'Ave ornamental Brahma en pradera verde',
-    pos: 'object-[center_35%]',
+    alt: 'Ambiente de granja con aves ornamentales Brahma',
+    pos: 'object-[center_62%]',
   },
   {
     src: '/images/hero/hero-huevos.jpg',

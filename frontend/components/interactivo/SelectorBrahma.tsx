@@ -86,12 +86,12 @@ export default function SelectorBrahma({ brahmaPrice = null }: SelectorBrahmaPro
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={actual.imagen}
-            alt={`Gallina o gallo Brahma línea ${actual.nombre} (imagen referencial)`}
+            alt={`Ave Brahma línea ${actual.nombre}${actual.fotoReal ? ' en Granja Jara' : ' (imagen referencial)'}`}
             decoding="async"
             className={`w-full h-full object-cover ${actual.objectPosition}`}
           />
-          <span className="absolute bottom-3 left-3 bg-forest-900/80 backdrop-blur-xs text-white text-[11px] font-medium px-2.5 py-1 rounded-full">
-            Foto referencial
+          <span className="absolute bottom-3 left-3 bg-forest-900/85 backdrop-blur-xs text-white text-[11px] font-medium px-2.5 py-1 rounded-full">
+            {actual.fotoReal ? 'Foto real de Granja Jara' : 'Foto referencial'}
           </span>
         </div>
 

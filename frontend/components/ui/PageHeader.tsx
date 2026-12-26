@@ -1,4 +1,5 @@
 import WaveDivider from '@/components/ui/WaveDivider';
+import { CornerBotanicalLeaves } from '@/components/ui/FarmDecorations';
 
 interface PageHeaderProps {
   eyebrow?: string;
@@ -27,6 +28,18 @@ export default function PageHeader({
     <section
       className={`relative bg-forest-900 pt-28 sm:pt-32 lg:pt-36 ${bottomPadding} px-4 sm:px-6 lg:px-8 text-center overflow-hidden`}
     >
+      {/* Sello botánico consistente en encabezados de todas las páginas públicas */}
+      <CornerBotanicalLeaves
+        side="left"
+        tone="dark"
+        className="hidden sm:block absolute top-14 -left-4 w-32 lg:w-44 z-[5] opacity-75"
+      />
+      <CornerBotanicalLeaves
+        side="right"
+        tone="dark"
+        className="hidden sm:block absolute top-14 -right-4 w-32 lg:w-44 z-[5] opacity-75"
+      />
+
       <div className="max-w-3xl mx-auto space-y-4 relative z-10">
         <h1 className="text-3xl sm:text-5xl lg:text-6xl font-serif font-bold text-white text-balance">
           {title}

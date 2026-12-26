@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { MessageCircle, Mail, Clock, MapPin, Copy, Check } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
+import { CornerBotanicalLeaves } from '@/components/ui/FarmDecorations';
 import { FacebookIcon, TikTokIcon } from '@/components/ui/SocialIcons';
 import { NAV_LINKS, SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 
@@ -28,7 +29,21 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative z-10 -mt-[2px] bg-forest-900 text-white pt-16 pb-8 px-4 sm:px-6 lg:px-8 overflow-hidden">
+    <footer className="relative z-10 -mt-[2px] bg-forest-900 text-white pt-16 pb-10 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      {/* Ramas botánicas sutiles en las esquinas inferiores cerrando el patrón visual */}
+      <CornerBotanicalLeaves
+        side="left"
+        tone="dark"
+        flipY
+        className="hidden sm:block absolute -bottom-2 -left-4 w-32 lg:w-40 z-0 opacity-60"
+      />
+      <CornerBotanicalLeaves
+        side="right"
+        tone="dark"
+        flipY
+        className="hidden sm:block absolute -bottom-2 -right-4 w-32 lg:w-40 z-0 opacity-60"
+      />
+
       <div className="max-w-7xl mx-auto relative z-10 space-y-12">
         {/* Composición editorial alineada en 3 columnas */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12 items-start">

@@ -2,25 +2,44 @@
 
 interface CornerLeavesProps {
   side: 'left' | 'right';
+  /** 'light' sobre fondos claros/hero, 'dark' en tonos luminosos sobre el footer oscuro */
+  tone?: 'light' | 'dark';
+  /** Invertir verticalmente para esquinas inferiores (ej. Footer) */
+  flipY?: boolean;
   className?: string;
 }
 
 /** Rama botánica orgánica con tallo curvo y hojas nítidas sin solapamientos */
-export function CornerBotanicalLeaves({ side, className = '' }: CornerLeavesProps) {
+export function CornerBotanicalLeaves({
+  side,
+  tone = 'light',
+  flipY = false,
+  className = '',
+}: CornerLeavesProps) {
   const isRight = side === 'right';
+  const stemColor = tone === 'dark' ? '#5da577' : '#2f6c3d';
+  const leafA = tone === 'dark' ? '#4a8d61' : '#4e9453';
+  const leafB = tone === 'dark' ? '#3b744d' : '#397546';
+  const leafC = tone === 'dark' ? '#5da577' : '#5aa456';
+  const leafD = tone === 'dark' ? '#4a8d61' : '#44854d';
+  const leafE = tone === 'dark' ? '#7ebc96' : '#6cb25c';
+  const veinColor = tone === 'dark' ? '#1c3b26' : '#264d32';
+
+  const flipClass = [isRight ? '-scale-x-100' : '', flipY ? '-scale-y-100' : '']
+    .filter(Boolean)
+    .join(' ');
+
   return (
     <svg
       viewBox="0 0 190 150"
       fill="none"
       aria-hidden="true"
-      className={`pointer-events-none select-none ${
-        isRight ? '-scale-x-100' : ''
-      } ${className}`}
+      className={`pointer-events-none select-none ${flipClass} ${className}`}
     >
       {/* Tallo principal curvo saliendo desde la esquina */}
       <path
         d="M-6 6C24 22 58 44 96 76"
-        stroke="#2f6c3d"
+        stroke={stemColor}
         strokeWidth="2.4"
         strokeLinecap="round"
       />
@@ -28,11 +47,11 @@ export function CornerBotanicalLeaves({ side, className = '' }: CornerLeavesProp
       {/* Hoja superior derecha del tallo */}
       <path
         d="M28 24C44 6 70 2 92 10C76 28 50 34 28 24Z"
-        fill="#4e9453"
+        fill={leafA}
       />
       <path
         d="M32 23C50 18 68 14 86 11"
-        stroke="#264d32"
+        stroke={veinColor}
         strokeOpacity="0.45"
         strokeWidth="1.2"
         strokeLinecap="round"
@@ -41,11 +60,11 @@ export function CornerBotanicalLeaves({ side, className = '' }: CornerLeavesProp
       {/* Hoja lateral izquierda del tallo */}
       <path
         d="M22 36C6 46 -2 68 4 90C24 78 34 56 22 36Z"
-        fill="#397546"
+        fill={leafB}
       />
       <path
         d="M20 40C14 54 10 68 6 84"
-        stroke="#264d32"
+        stroke={veinColor}
         strokeOpacity="0.4"
         strokeWidth="1.2"
         strokeLinecap="round"
@@ -54,11 +73,11 @@ export function CornerBotanicalLeaves({ side, className = '' }: CornerLeavesProp
       {/* Hoja central principal */}
       <path
         d="M54 44C76 30 106 30 130 44C108 62 78 62 54 44Z"
-        fill="#5aa456"
+        fill={leafC}
       />
       <path
         d="M58 44C80 43 102 43 122 44"
-        stroke="#264d32"
+        stroke={veinColor}
         strokeOpacity="0.4"
         strokeWidth="1.2"
         strokeLinecap="round"
@@ -67,11 +86,11 @@ export function CornerBotanicalLeaves({ side, className = '' }: CornerLeavesProp
       {/* Hoja inferior pequeña */}
       <path
         d="M44 60C30 76 28 98 38 116C56 104 60 80 44 60Z"
-        fill="#44854d"
+        fill={leafD}
       />
       <path
         d="M43 65C41 80 40 94 39 109"
-        stroke="#264d32"
+        stroke={veinColor}
         strokeOpacity="0.38"
         strokeWidth="1.1"
         strokeLinecap="round"
@@ -80,13 +99,37 @@ export function CornerBotanicalLeaves({ side, className = '' }: CornerLeavesProp
       {/* Brote terminal en la punta del tallo */}
       <path
         d="M92 72C112 68 134 76 146 92C124 98 104 90 92 72Z"
-        fill="#6cb25c"
+        fill={leafE}
       />
       <path
         d="M96 74C112 78 126 83 140 90"
-        stroke="#264d32"
+        stroke={veinColor}
         strokeOpacity="0.35"
         strokeWidth="1.1"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** Hojita individual de marca para títulos alineados a la izquierda */
+export function BrandLeafMark({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 26 22"
+      fill="none"
+      aria-hidden="true"
+      className={`w-5 h-4 sm:w-6 sm:h-5 shrink-0 pointer-events-none select-none ${className}`}
+    >
+      <path
+        d="M23 19C13 20 4 14 2 4C12 3 21 9 23 19Z"
+        fill="#4e9453"
+      />
+      <path
+        d="M5 7C11 11 16 14 21 18"
+        stroke="#264d32"
+        strokeOpacity="0.45"
+        strokeWidth="1.3"
         strokeLinecap="round"
       />
     </svg>

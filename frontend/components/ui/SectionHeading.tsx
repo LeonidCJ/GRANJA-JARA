@@ -1,4 +1,4 @@
-import { HeadingLeafAccent } from '@/components/ui/FarmDecorations';
+import { BrandLeafMark, HeadingLeafAccent } from '@/components/ui/FarmDecorations';
 
 interface SectionHeadingProps {
   /** Conservado opcional por compatibilidad */
@@ -8,7 +8,7 @@ interface SectionHeadingProps {
   accent?: string;
   subtitle?: string;
   align?: 'center' | 'left';
-  /** Hojas botánicas orgánicas flanqueando el título centrado */
+  /** Sello botánico característico de Granja Jara (activo por defecto) */
   botanical?: boolean;
 }
 
@@ -32,7 +32,7 @@ export default function SectionHeading({
   accent,
   subtitle,
   align = 'center',
-  botanical = false,
+  botanical = true,
 }: SectionHeadingProps) {
   const isLeft = align === 'left';
 
@@ -48,6 +48,7 @@ export default function SectionHeading({
         }`}
       >
         {botanical && !isLeft && <HeadingLeafAccent side="left" />}
+        {botanical && isLeft && <BrandLeafMark />}
         <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-serif font-bold text-forest-900 text-balance leading-[1.12]">
           {title}
           {accent ? (
@@ -64,12 +65,6 @@ export default function SectionHeading({
         >
           {subtitle}
         </p>
-      )}
-      {botanical && !isLeft && (
-        <span
-          aria-hidden="true"
-          className="block w-14 h-0.5 rounded-full bg-forest-500/45 mx-auto pt-0.5"
-        />
       )}
     </div>
   );

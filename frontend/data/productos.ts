@@ -10,6 +10,7 @@ export interface VariedadBrahma {
   plumaje: string;
   imagen: string;
   objectPosition: string;
+  fotoReal?: boolean;
   swatchBg: string;
   swatchBorder: string;
 }
@@ -20,7 +21,8 @@ export const BRAHMA_VARIEDADES: VariedadBrahma[] = [
     nombre: 'Armiñado negro',
     plumaje: 'Plumaje blanco luminoso con cuello, puntas de ala y cola en contraste negro.',
     imagen: '/images/razas/brahma-arminado-negro.jpg',
-    objectPosition: 'object-[center_22%]',
+    objectPosition: 'object-center',
+    fotoReal: true,
     swatchBg: 'linear-gradient(135deg, #f8f8f6 55%, #1f2421 55%)',
     swatchBorder: '#cbd5e1',
   },
@@ -38,7 +40,8 @@ export const BRAHMA_VARIEDADES: VariedadBrahma[] = [
     nombre: 'Buff',
     plumaje: 'Color crema dorado uniforme con acentos oscuros en esclavina y cola.',
     imagen: '/images/razas/brahma-buff.jpg',
-    objectPosition: 'object-[center_22%]',
+    objectPosition: 'object-center',
+    fotoReal: true,
     swatchBg: 'linear-gradient(135deg, #e3b566 65%, #3a2e25 65%)',
     swatchBorder: '#c49343',
   },
@@ -48,6 +51,7 @@ export const BRAHMA_VARIEDADES: VariedadBrahma[] = [
     plumaje: 'Base negra brillante salpicada con puntas blancas bien definidas.',
     imagen: '/images/razas/brahma-moteado.jpg',
     objectPosition: 'object-[center_22%]',
+    fotoReal: true,
     swatchBg: 'radial-gradient(circle at 35% 35%, #ffffff 18%, #1e2022 20%)',
     swatchBorder: '#1e2022',
   },
@@ -131,7 +135,7 @@ export const PRODUCTOS: Producto[] = [
     destacado: true,
     soloDestacado: true,
     imagen: '/images/razas/brahma-arminado-negro.jpg',
-    objectPosition: 'object-[center_22%]',
+    objectPosition: 'object-center',
     icono: 'pollito',
   },
   {
