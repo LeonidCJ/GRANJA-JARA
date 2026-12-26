@@ -629,17 +629,15 @@ export default function AdminApp() {
       <div className="flex-1 md:pl-[88px] lg:pl-60 xl:pl-64 flex flex-col min-w-0">
         {/* Barra superior Tablet/PC (md+) */}
         <div className="hidden md:flex items-center justify-between gap-4 px-5 lg:px-7 xl:px-8 h-16 bg-white/95 backdrop-blur-xs border-b border-stone-200/80 sticky top-0 z-20">
-          <div className="flex items-center gap-3 min-w-0">
-            <h1 className="font-serif text-xl lg:text-2xl font-bold text-forest-900 truncate">
-              {currentNav.headerTitle}
-            </h1>
+          <h1 className="font-serif text-xl lg:text-2xl font-bold text-forest-900 truncate">
+            {currentNav.headerTitle}
+          </h1>
+          <div className="flex items-center gap-3 shrink-0">
             {lastSyncedAt && (
-              <span className="hidden lg:inline text-xs text-stone-400 shrink-0 tabular-nums">
+              <span className="hidden xl:inline text-[11px] font-medium text-stone-400 tabular-nums">
                 Actualizado {lastSyncedAt}
               </span>
             )}
-          </div>
-          <div className="flex items-center gap-2.5 shrink-0">
             {totalAlerts > 0 && (
               <button
                 type="button"
