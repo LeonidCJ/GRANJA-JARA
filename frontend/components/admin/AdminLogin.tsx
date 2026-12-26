@@ -13,9 +13,18 @@ import {
   AlertCircle,
   CheckCircle2,
   UserPlus,
+  ShieldCheck,
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
-import { signInWithPassword, signUpAdminAccount } from '@/lib/supabase';
+import {
+  authListMfaFactors,
+  authSignInRaw,
+  authVerifyTotp,
+  saveStoredSession,
+  signOutSession,
+  signUpAdminAccount,
+  verifyIsAdmin,
+} from '@/lib/supabase';
 import type { AuthSession } from '@/lib/types';
 
 interface AdminLoginProps {
@@ -37,6 +46,11 @@ export default function AdminLogin({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [mfaChallenge, setMfaChallenge] = useState<{
+    pendingSession: AuthSession;
+    factorId: string;
+  } | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,8 +59,25 @@ export default function AdminLogin({
     setLoading(true);
     try {
       if (mode === 'login') {
-        const session = await signInWithPassword(email, password);
-        onSuccess(session);
+        const rawSession = await authSignInRaw(email, password);
+        const isAdmin = await verifyIsAdmin(rawSession.access_token);
+        if (!isAdmin) {
+          await signOutSession(rawSession.access_token).catch(() => {});
+          throw new Error(
+            'Esta cuenta no está autorizada como administrador de Granja Jara.'
+          );
+        }
+        const factors = await authListMfaFactors(rawSession.access_token).catch(() => []);
+        const verifiedTotp = factors.find(
+          (f) => f.factor_type === 'totp' && f.status === 'verified'
+        );
+        if (verifiedTotp) {
+          setMfaChallenge({ pendingSession: rawSession, factorId: verifiedTotp.id });
+          setMfaCode('');
+          return;
+        }
+        saveStoredSession(rawSession);
+        onSuccess(rawSession);
       } else {
         const res = await signUpAdminAccount(email, password);
         if (res.session) {
@@ -60,6 +91,32 @@ export default function AdminLogin({
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo iniciar sesión.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleMfaVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaChallenge) return;
+    setError(null);
+    setLoading(true);
+    try {
+      const upgraded = await authVerifyTotp(
+        mfaChallenge.pendingSession.access_token,
+        mfaChallenge.factorId,
+        mfaCode
+      );
+      saveStoredSession(upgraded);
+      setMfaChallenge(null);
+      setMfaCode('');
+      onSuccess(upgraded);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Código incorrecto o expirado. Verifica en tu app autenticadora.'
+      );
     } finally {
       setLoading(false);
     }
@@ -85,12 +142,88 @@ export default function AdminLogin({
                 Granja Jara
               </h1>
               <p className="text-xs font-semibold text-stone-500 tracking-wide mt-0.5">
-                Panel Administrativo
+                {mfaChallenge ? 'Verificación en dos pasos' : 'Panel Administrativo'}
               </p>
             </div>
           </div>
 
-          {/* Selector Ingresar / Primera vez */}
+          {mfaChallenge ? (
+            <div className="space-y-5 animate-panel-reveal">
+              <div className="rounded-2xl bg-forest-50 border border-forest-200/80 p-4 flex items-start gap-3">
+                <span className="w-10 h-10 rounded-xl bg-forest-900 text-yolk-500 flex items-center justify-center shrink-0">
+                  <ShieldCheck size={20} />
+                </span>
+                <div className="space-y-0.5">
+                  <p className="text-sm font-bold text-forest-900">
+                    Código de tu app autenticadora
+                  </p>
+                  <p className="text-xs text-stone-600 leading-relaxed">
+                    Escribe los 6 dígitos para confirmar el acceso administrativo de{' '}
+                    <strong className="text-forest-900">
+                      {mfaChallenge.pendingSession.user.email}
+                    </strong>
+                    .
+                  </p>
+                </div>
+              </div>
+
+              {error && (
+                <div className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
+                  <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleMfaVerify} className="space-y-4">
+                <div>
+                  <label htmlFor={`${baseId}-mfa`} className="sr-only">
+                    Código de 6 dígitos
+                  </label>
+                  <input
+                    id={`${baseId}-mfa`}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    required
+                    maxLength={6}
+                    pattern="[0-9]{6}"
+                    value={mfaCode}
+                    onChange={(e) =>
+                      setMfaCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))
+                    }
+                    placeholder="000000"
+                    className="w-full min-h-[56px] bg-white sm:bg-cream-100 border border-stone-200/90 px-4 py-3 rounded-2xl text-center font-mono text-2xl font-bold tracking-[0.35em] text-forest-900 outline-none focus:border-forest-900 focus:bg-white shadow-2xs"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading || mfaCode.length !== 6}
+                  className="btn-sheen w-full min-h-[52px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-2xl font-bold text-base flex items-center justify-center gap-2 cursor-pointer shadow-soft"
+                >
+                  <ShieldCheck size={18} className="text-yolk-500" />
+                  <span>{loading ? 'Verificando...' : 'Verificar e ingresar'}</span>
+                </button>
+              </form>
+
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMfaChallenge(null);
+                    setMfaCode('');
+                    setError(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-forest-900 cursor-pointer transition-colors"
+                >
+                  <ArrowLeft size={13} />
+                  <span>Volver al inicio de sesión</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Selector Ingresar / Primera vez */}
           <div className="grid grid-cols-2 bg-cream-200/80 p-1 rounded-2xl border border-stone-200/80 gap-1">
             <button
               type="button"
@@ -241,6 +374,8 @@ export default function AdminLogin({
               <span>Volver a la web pública</span>
             </Link>
           </div>
+            </>
+          )}
         </div>
       </main>
 

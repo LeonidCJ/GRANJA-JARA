@@ -17,7 +17,7 @@ import BrandLogo from '@/components/ui/BrandLogo';
 import { NAV_LINKS, SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 import { useCart } from '@/lib/cart-context';
 import { useCustomerAuth } from '@/lib/customer-auth-context';
-import { formatRelativeTime } from '@/lib/types';
+import { formatRelativeTime, getShortDisplayName } from '@/lib/types';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -89,10 +89,7 @@ export default function Navbar() {
     'Hola Granja Jara, quisiera información sobre sus huevos y aves disponibles.'
   );
 
-  const firstName =
-    profile?.full_name?.trim().split(/\s+/)[0] ||
-    session?.user.email.split('@')[0] ||
-    'Mi cuenta';
+  const firstName = getShortDisplayName(profile, session?.user.email);
 
   return (
     <>

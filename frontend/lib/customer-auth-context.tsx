@@ -9,12 +9,14 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  authListMfaFactors,
+  authSignInRaw,
+  authVerifyTotp,
   customerFetchNotifications,
   customerFetchProfile,
   customerMarkAllNotificationsRead,
   customerMarkNotificationRead,
   customerRefreshSession,
-  customerSignIn,
   customerSignOut,
   customerSignUp,
   customerUpsertProfile,
@@ -40,7 +42,19 @@ interface CustomerAuthContextValue {
   notifications: CustomerNotificationRecord[];
   unreadCount: number;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ session: AuthSession; isAdmin: boolean }>;
+  signIn: (
+    email: string,
+    password: string
+  ) => Promise<{
+    session: AuthSession | null;
+    isAdmin: boolean;
+    mfaChallenge?: { pendingSession: AuthSession; factorId: string };
+  }>;
+  completeMfaSignIn: (
+    pendingSession: AuthSession,
+    factorId: string,
+    code: string
+  ) => Promise<{ session: AuthSession; isAdmin: boolean }>;
   signUp: (input: {
     email: string;
     password: string;
@@ -51,8 +65,10 @@ interface CustomerAuthContextValue {
   }) => Promise<{ session: AuthSession | null; isAdmin: boolean; needsEmailConfirmation: boolean }>;
   signOut: () => Promise<void>;
   refreshCustomerData: () => Promise<void>;
+  updateSession: (next: AuthSession) => void;
   saveProfile: (input: {
     full_name: string;
+    nickname?: string;
     phone: string;
     preferred_delivery: DeliveryMethod;
     address: string;
@@ -161,9 +177,9 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     return () => window.clearInterval(timer);
   }, [session, loadAccountData]);
 
-  const signIn = useCallback(
-    async (email: string, password: string) => {
-      const next = await customerSignIn(email, password);
+  const finalizeSession = useCallback(
+    async (next: AuthSession) => {
+      saveStoredCustomerSession(next);
       const adminRole = await verifyIsAdmin(next.access_token).catch(() => false);
       if (adminRole) {
         saveStoredSession(next);
@@ -174,6 +190,44 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       return { session: next, isAdmin: adminRole };
     },
     [loadAccountData]
+  );
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const next = await authSignInRaw(email, password);
+      const factors = await authListMfaFactors(next.access_token).catch(() => []);
+      const verifiedTotp = factors.find(
+        (f) => f.factor_type === 'totp' && f.status === 'verified'
+      );
+      if (verifiedTotp) {
+        return {
+          session: null,
+          isAdmin: false,
+          mfaChallenge: { pendingSession: next, factorId: verifiedTotp.id },
+        };
+      }
+      return finalizeSession(next);
+    },
+    [finalizeSession]
+  );
+
+  const completeMfaSignIn = useCallback(
+    async (pendingSession: AuthSession, factorId: string, code: string) => {
+      const upgraded = await authVerifyTotp(pendingSession.access_token, factorId, code);
+      return finalizeSession(upgraded);
+    },
+    [finalizeSession]
+  );
+
+  const updateSession = useCallback(
+    (next: AuthSession) => {
+      saveStoredCustomerSession(next);
+      if (isAdmin) {
+        saveStoredSession(next);
+      }
+      setSession(next);
+    },
+    [isAdmin]
   );
 
   const signUp = useCallback(
@@ -215,6 +269,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const saveProfile = useCallback(
     async (input: {
       full_name: string;
+      nickname?: string;
       phone: string;
       preferred_delivery: DeliveryMethod;
       address: string;
@@ -250,9 +305,11 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
         unreadCount,
         loading,
         signIn,
+        completeMfaSignIn,
         signUp,
         signOut,
         refreshCustomerData: loadAccountData,
+        updateSession,
         saveProfile,
         markNotificationRead,
         markAllNotificationsRead,

@@ -16,11 +16,27 @@ export type CustomerNotificationKind =
 export interface CustomerProfile {
   user_id: string;
   full_name: string;
+  nickname?: string;
   phone: string;
   preferred_delivery: DeliveryMethod;
   address: string;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface MfaFactor {
+  id: string;
+  friendly_name?: string;
+  factor_type: 'totp' | string;
+  status: 'verified' | 'unverified' | string;
+  created_at?: string;
+}
+
+export interface MfaEnrollResult {
+  id: string;
+  qr_code: string;
+  secret: string;
+  uri: string;
 }
 
 export interface CustomerNotificationRecord {
@@ -199,6 +215,18 @@ export function formatPEN(amount: number | null | undefined): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
+}
+
+export function getShortDisplayName(
+  profile?: { nickname?: string; full_name?: string } | null,
+  email?: string | null
+): string {
+  const nick = profile?.nickname?.trim();
+  if (nick) return nick;
+  const firstWord = profile?.full_name?.trim().split(/\s+/)[0];
+  if (firstWord) return firstWord;
+  if (email) return email.split('@')[0];
+  return 'Mi cuenta';
 }
 
 export function getPeruDateIso(date: Date = new Date()): string {

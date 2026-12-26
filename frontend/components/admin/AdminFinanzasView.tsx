@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Calendar,
 } from 'lucide-react';
+import AlertDialog from '@/components/ui/AlertDialog';
 import { adminCreateLedgerEntry, adminDeleteLedgerEntry } from '@/lib/supabase';
 import {
   formatPEN,
@@ -72,8 +73,8 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
   const [amount, setAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('YAPE');
   const [saving, setSaving] = useState(false);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDeleteEntry, setPendingDeleteEntry] = useState<LedgerEntryRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const todayIso = getPeruTodayIso();
@@ -193,12 +194,13 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
     }
   };
 
-  const handleConfirmDelete = async (id: string) => {
-    setDeletingId(id);
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteEntry) return;
+    setDeleting(true);
     setErrorMsg(null);
     try {
-      await adminDeleteLedgerEntry(id);
-      setConfirmDeleteId(null);
+      await adminDeleteLedgerEntry(pendingDeleteEntry.id);
+      setPendingDeleteEntry(null);
       await onRefresh();
     } catch (err) {
       setErrorMsg(
@@ -207,7 +209,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
           : 'No pudimos eliminar el movimiento. Intenta nuevamente.'
       );
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   };
 
@@ -246,7 +248,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
               onClick={() => {
                 setTab(t.id);
                 setPage(1);
-                setConfirmDeleteId(null);
+                setPendingDeleteEntry(null);
               }}
               className={`min-h-[38px] px-4 rounded-xl text-xs sm:text-sm font-bold transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer ${
                 tab === t.id
@@ -524,8 +526,6 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
             <div className="divide-y divide-stone-100">
               {paginated.map((entry) => {
                 const isSale = entry.entry_type === 'venta';
-                const confirming = confirmDeleteId === entry.id;
-                const isDeleting = deletingId === entry.id;
                 return (
                   <div
                     key={entry.id}
@@ -548,34 +548,14 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
                         {isSale ? '+' : '-'} {formatPEN(entry.amount)}
                       </span>
 
-                      {confirming ? (
-                        <div className="inline-flex items-center gap-1 bg-red-50 border border-red-200 rounded-xl px-2 py-1">
-                          <button
-                            type="button"
-                            disabled={isDeleting}
-                            onClick={() => handleConfirmDelete(entry.id)}
-                            className="px-2 py-0.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold cursor-pointer active:scale-95 transition-transform"
-                          >
-                            {isDeleting ? '...' : 'Borrar'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="px-1.5 py-0.5 rounded-lg text-stone-600 hover:bg-white text-[11px] font-semibold cursor-pointer"
-                          >
-                            No
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(entry.id)}
-                          aria-label={`Eliminar ${entry.concept}`}
-                          className="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 cursor-pointer transition-[transform,color,background-color] duration-150 active:scale-95"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setPendingDeleteEntry(entry)}
+                        aria-label={`Eliminar ${entry.concept}`}
+                        className="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 cursor-pointer transition-[transform,color,background-color] duration-150 active:scale-95"
+                      >
+                        <Trash2 size={15} />
+                      </button>
                     </div>
                   </div>
                 );
@@ -629,6 +609,32 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
           )}
         </div>
       </div>
+
+      <AlertDialog
+        open={Boolean(pendingDeleteEntry)}
+        tone="danger"
+        title="¿Eliminar movimiento?"
+        description="Este registro desaparecerá del historial financiero y del total del periodo. Esta acción no se puede deshacer."
+        details={
+          pendingDeleteEntry && (
+            <>
+              <p className="font-bold text-forest-900">{pendingDeleteEntry.concept}</p>
+              <p className="text-stone-600">
+                {pendingDeleteEntry.payment_method} · {pendingDeleteEntry.entry_date} ·{' '}
+                <strong className="font-mono text-forest-900">
+                  {pendingDeleteEntry.entry_type === 'venta' ? '+' : '-'}{' '}
+                  {formatPEN(pendingDeleteEntry.amount)}
+                </strong>
+              </p>
+            </>
+          )
+        }
+        confirmLabel="Sí, eliminar"
+        cancelLabel="Cancelar"
+        busy={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDeleteEntry(null)}
+      />
     </div>
   );
 }

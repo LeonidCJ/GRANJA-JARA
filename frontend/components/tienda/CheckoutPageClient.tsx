@@ -40,6 +40,7 @@ import {
 import {
   DELIVERY_LABELS,
   formatPEN,
+  type AuthSession,
   type BusinessSettings,
   type DeliveryMethod,
   type PaymentMethod,
@@ -130,7 +131,8 @@ export default function CheckoutPageClient() {
     removeItem,
     clearCart,
   } = useCart();
-  const { session, profile, signIn, signUp, refreshCustomerData } = useCustomerAuth();
+  const { session, profile, signIn, completeMfaSignIn, signUp, refreshCustomerData } =
+    useCustomerAuth();
 
   const [settings, setSettings] = useState<BusinessSettings>(DEFAULT_SETTINGS);
   const [formOverrides, setFormOverrides] = useState<{
@@ -156,6 +158,11 @@ export default function CheckoutPageClient() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authInfo, setAuthInfo] = useState<string | null>(null);
+  const [mfaChallenge, setMfaChallenge] = useState<{
+    pendingSession: AuthSession;
+    factorId: string;
+  } | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
@@ -208,7 +215,12 @@ export default function CheckoutPageClient() {
     setAuthBusy(true);
     try {
       if (authMode === 'login') {
-        await signIn(authEmail, authPassword);
+        const res = await signIn(authEmail, authPassword);
+        if (res.mfaChallenge) {
+          setMfaChallenge(res.mfaChallenge);
+          setMfaCode('');
+          return;
+        }
       } else {
         const res = await signUp({
           email: authEmail,
@@ -225,6 +237,30 @@ export default function CheckoutPageClient() {
       }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'No se pudo iniciar sesión.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleInlineMfaVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaChallenge) return;
+    setAuthError(null);
+    setAuthBusy(true);
+    try {
+      await completeMfaSignIn(
+        mfaChallenge.pendingSession,
+        mfaChallenge.factorId,
+        mfaCode
+      );
+      setMfaChallenge(null);
+      setMfaCode('');
+    } catch (err) {
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : 'Código 2FA incorrecto o expirado.'
+      );
     } finally {
       setAuthBusy(false);
     }
@@ -383,7 +419,49 @@ export default function CheckoutPageClient() {
                     </div>
                   )}
 
-                  <form onSubmit={handleInlineAuth} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {mfaChallenge ? (
+                    <form onSubmit={handleInlineMfaVerify} className="space-y-3">
+                      <p className="text-xs text-stone-600">
+                        Tu cuenta tiene doble autenticación activa. Ingresa el código de 6 dígitos de tu app autenticadora:
+                      </p>
+                      <div className="flex flex-col sm:flex-row gap-2.5">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          required
+                          maxLength={6}
+                          pattern="[0-9]{6}"
+                          value={mfaCode}
+                          onChange={(e) =>
+                            setMfaCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))
+                          }
+                          placeholder="000000"
+                          className="sm:w-44 min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl font-mono text-lg font-bold tracking-[0.25em] text-center text-forest-900 outline-none focus:border-forest-900 focus:bg-white"
+                        />
+                        <button
+                          type="submit"
+                          disabled={authBusy || mfaCode.length !== 6}
+                          className="flex-1 min-h-[44px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <ShieldCheck size={16} className="text-yolk-500" />
+                          <span>{authBusy ? 'Verificando...' : 'Verificar código'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMfaChallenge(null);
+                            setMfaCode('');
+                            setAuthError(null);
+                          }}
+                          className="min-h-[44px] px-3.5 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-xs font-bold text-stone-700 cursor-pointer"
+                        >
+                          Volver
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <form onSubmit={handleInlineAuth} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {authMode === 'register' && (
                       <>
                         <div className="relative">
@@ -468,6 +546,7 @@ export default function CheckoutPageClient() {
                       </span>
                     </button>
                   </form>
+                  )}
                 </div>
               )}
 

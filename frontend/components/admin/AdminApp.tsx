@@ -21,6 +21,7 @@ import {
   ChevronLeft,
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
+import AlertDialog from '@/components/ui/AlertDialog';
 import AdminLogin from '@/components/admin/AdminLogin';
 import {
   adminFetchLedger,
@@ -108,7 +109,8 @@ export default function AdminApp() {
   const [activeTab, setActiveTab] = useState<AdminTab>('inicio');
   const [focusedOrderId, setFocusedOrderId] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [products, setProducts] = useState<DbProduct[]>([]);
@@ -134,18 +136,11 @@ export default function AdminApp() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setMobileMenuOpen(false);
-        setConfirmLogout(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileMenuOpen]);
-
-  useEffect(() => {
-    if (!confirmLogout) return;
-    const timer = window.setTimeout(() => setConfirmLogout(false), 4500);
-    return () => window.clearTimeout(timer);
-  }, [confirmLogout]);
 
   const handleInstallPwa = async () => {
     if (!installPrompt) return;
@@ -248,20 +243,25 @@ export default function AdminApp() {
   }, [session, refreshAll]);
 
   const handleLogout = async () => {
-    const customerStored = getStoredCustomerSession();
-    if (
-      customerStored &&
-      session?.user.email &&
-      customerStored.user.email.toLowerCase() === session.user.email.toLowerCase()
-    ) {
-      saveStoredCustomerSession(null);
+    setLoggingOut(true);
+    try {
+      const customerStored = getStoredCustomerSession();
+      if (
+        customerStored &&
+        session?.user.email &&
+        customerStored.user.email.toLowerCase() === session.user.email.toLowerCase()
+      ) {
+        saveStoredCustomerSession(null);
+      }
+      await signOutSession(session?.access_token);
+      setSession(null);
+      setOrders([]);
+      setLedger([]);
+      setLogoutDialogOpen(false);
+      setMobileMenuOpen(false);
+    } finally {
+      setLoggingOut(false);
     }
-    await signOutSession(session?.access_token);
-    setSession(null);
-    setOrders([]);
-    setLedger([]);
-    setConfirmLogout(false);
-    setMobileMenuOpen(false);
   };
 
   if (checkingAuth) {
@@ -305,7 +305,6 @@ export default function AdminApp() {
     setActiveTab(tab);
     setFocusedOrderId(orderId ?? null);
     setMobileMenuOpen(false);
-    setConfirmLogout(false);
   };
 
   const currentNav = SIDEBAR_NAV_ITEMS.find((n) => n.id === activeTab) ?? SIDEBAR_NAV_ITEMS[0];
@@ -391,44 +390,23 @@ export default function AdminApp() {
             <span className="hidden lg:inline truncate">Ver tienda pública</span>
           </Link>
 
-          {confirmLogout ? (
-            <div className="rounded-xl bg-red-500/20 border border-red-400/30 p-2 space-y-1.5">
-              <p className="text-[10px] lg:text-[11px] font-bold text-center text-white">
-                ¿Cerrar sesión?
-              </p>
-              <div className="grid grid-cols-2 gap-1">
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="py-1 rounded-lg bg-red-500 hover:bg-red-600 text-white text-[11px] font-bold cursor-pointer active:scale-95 transition-transform"
-                >
-                  Sí
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmLogout(false)}
-                  className="py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold cursor-pointer active:scale-95 transition-transform"
-                >
-                  No
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-1.5 pt-1.5 px-1">
-              <span className="hidden lg:inline text-[11px] text-sage-200/85 truncate">
-                {session.user.email}
-              </span>
-              <button
-                type="button"
-                onClick={() => setConfirmLogout(true)}
-                aria-label="Cerrar sesión"
-                className="w-full lg:w-auto px-2.5 py-2 rounded-lg bg-white/8 hover:bg-red-500/25 text-sage-100 hover:text-white cursor-pointer flex items-center justify-center gap-1.5 text-[11px] font-semibold transition-[transform,background-color,color] duration-150 active:scale-95"
-              >
-                <LogOut size={15} className="shrink-0" />
-                <span className="lg:hidden">Salir</span>
-              </button>
-            </div>
-          )}
+          <div className="flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-2 pt-1.5 px-1">
+            <span
+              title={session.user.email}
+              className="hidden lg:inline text-[11px] text-sage-200/85 truncate"
+            >
+              {session.user.email}
+            </span>
+            <button
+              type="button"
+              onClick={() => setLogoutDialogOpen(true)}
+              aria-label="Cerrar sesión"
+              className="w-full lg:w-auto px-2.5 py-2 rounded-xl bg-white/8 hover:bg-red-500/25 text-sage-100 hover:text-white cursor-pointer flex items-center justify-center gap-1.5 text-xs font-semibold transition-[transform,background-color,color] duration-150 active:scale-95 shrink-0"
+            >
+              <LogOut size={15} className="shrink-0" />
+              <span className="lg:hidden">Salir</span>
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -529,10 +507,7 @@ export default function AdminApp() {
           role="dialog"
           aria-modal="true"
           aria-label="Menú del panel"
-          onClick={() => {
-            setMobileMenuOpen(false);
-            setConfirmLogout(false);
-          }}
+          onClick={() => setMobileMenuOpen(false)}
           className="md:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex animate-backdrop-in"
         >
           <div
@@ -552,10 +527,7 @@ export default function AdminApp() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setConfirmLogout(false);
-                  }}
+                  onClick={() => setMobileMenuOpen(false)}
                   aria-label="Cerrar menú"
                   className="w-9 h-9 rounded-full bg-white/10 active:scale-95 flex items-center justify-center cursor-pointer transition-transform shrink-0"
                 >
@@ -614,38 +586,17 @@ export default function AdminApp() {
               </div>
             </div>
 
-            {confirmLogout ? (
-              <div className="rounded-xl bg-red-500/20 border border-red-400/30 p-3 space-y-2">
-                <p className="text-xs font-bold text-center text-white">
-                  ¿Seguro que deseas cerrar sesión?
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-bold cursor-pointer active:scale-95 transition-transform"
-                  >
-                    Sí, salir
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmLogout(false)}
-                    className="py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer active:scale-95 transition-transform"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmLogout(true)}
-                className="w-full px-3.5 py-3 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-100 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-transform"
-              >
-                <LogOut size={16} />
-                <span>Cerrar sesión</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setLogoutDialogOpen(true);
+              }}
+              className="w-full px-3.5 py-3 rounded-xl bg-white/10 hover:bg-red-500/30 text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-[transform,background-color]"
+            >
+              <LogOut size={16} />
+              <span>Cerrar sesión</span>
+            </button>
           </div>
         </div>
       )}
@@ -811,6 +762,23 @@ export default function AdminApp() {
           })}
         </div>
       </nav>
+
+      <AlertDialog
+        open={logoutDialogOpen}
+        tone="danger"
+        title="¿Cerrar sesión?"
+        description="Se cerrará tu sesión actual en este dispositivo. Tendrás que volver a ingresar tus credenciales para entrar al panel."
+        details={
+          <p className="font-medium text-forest-900">
+            Cuenta conectada: <span className="font-mono">{session.user.email}</span>
+          </p>
+        }
+        confirmLabel="Sí, cerrar sesión"
+        cancelLabel="Seguir en el panel"
+        busy={loggingOut}
+        onConfirm={handleLogout}
+        onCancel={() => setLogoutDialogOpen(false)}
+      />
     </div>
   );
 }

@@ -9,6 +9,8 @@ import type {
   DeliveryMethod,
   LedgerEntryRecord,
   LedgerType,
+  MfaEnrollResult,
+  MfaFactor,
   OrderMessageRecord,
   OrderRecord,
   PaymentMethod,
@@ -1039,23 +1041,28 @@ export async function customerFetchProfile(): Promise<CustomerProfile | null> {
 
 export async function customerUpsertProfile(input: {
   full_name: string;
+  nickname?: string;
   phone: string;
   preferred_delivery: DeliveryMethod;
   address: string;
 }): Promise<CustomerProfile> {
   const session = await getValidCustomerSession();
+  const payload: Record<string, unknown> = {
+    user_id: session.user.id,
+    full_name: input.full_name.trim(),
+    phone: input.phone.trim(),
+    preferred_delivery: input.preferred_delivery,
+    address: input.address.trim(),
+    updated_at: new Date().toISOString(),
+  };
+  if (input.nickname !== undefined) {
+    payload.nickname = input.nickname.trim();
+  }
   const rows = await restFetch<CustomerProfile[]>('customer_profiles?on_conflict=user_id', {
     method: 'POST',
     accessToken: session.access_token,
     prefer: 'resolution=merge-duplicates,return=representation',
-    body: {
-      user_id: session.user.id,
-      full_name: input.full_name.trim(),
-      phone: input.phone.trim(),
-      preferred_delivery: input.preferred_delivery,
-      address: input.address.trim(),
-      updated_at: new Date().toISOString(),
-    },
+    body: payload,
   });
   return rows[0];
 }
@@ -1231,4 +1238,219 @@ export async function customerMarkAllNotificationsRead(): Promise<void> {
       body: { is_read: true },
     }
   );
+}
+
+// ============================================================
+// SEGURIDAD DE CUENTA: CONTRASEÑA, CORREO Y 2FA (TOTP) REAL
+// ============================================================
+
+export async function authListMfaFactors(accessToken: string): Promise<MfaFactor[]> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${accessToken}`,
+    },
+    cache: 'no-store',
+  });
+  if (!res.ok) return [];
+  const data = (await res.json()) as { factors?: MfaFactor[] };
+  return Array.isArray(data.factors) ? data.factors : [];
+}
+
+export async function authEnrollTotp(
+  accessToken: string,
+  friendlyName = 'Granja Jara'
+): Promise<MfaEnrollResult> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/factors`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      factor_type: 'totp',
+      friendly_name: friendlyName,
+      issuer: 'Granja Jara',
+    }),
+  });
+  const data = (await res.json()) as {
+    id?: string;
+    totp?: { qr_code?: string; secret?: string; uri?: string };
+    msg?: string;
+    message?: string;
+    error_description?: string;
+  };
+  if (!res.ok || !data.id || !data.totp?.qr_code || !data.totp?.secret) {
+    throw new Error(
+      data.error_description ||
+        data.msg ||
+        data.message ||
+        'No se pudo iniciar la configuración de doble autenticación.'
+    );
+  }
+  return {
+    id: data.id,
+    qr_code: data.totp.qr_code,
+    secret: data.totp.secret,
+    uri: data.totp.uri ?? '',
+  };
+}
+
+export async function authVerifyTotp(
+  accessToken: string,
+  factorId: string,
+  code: string
+): Promise<AuthSession> {
+  const cleanCode = code.replace(/\s+/g, '');
+  const chRes = await fetch(`${SUPABASE_URL}/auth/v1/factors/${factorId}/challenge`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({}),
+  });
+  const chData = (await chRes.json()) as { id?: string; msg?: string; message?: string };
+  if (!chRes.ok || !chData.id) {
+    throw new Error(chData.msg || chData.message || 'No se pudo iniciar la verificación 2FA.');
+  }
+
+  const verRes = await fetch(`${SUPABASE_URL}/auth/v1/factors/${factorId}/verify`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      challenge_id: chData.id,
+      code: cleanCode,
+    }),
+  });
+  const verData = (await verRes.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user?: { id: string; email?: string };
+    msg?: string;
+    message?: string;
+    error_description?: string;
+  };
+
+  if (!verRes.ok || !verData.access_token || !verData.user?.email) {
+    throw new Error('Código incorrecto o expirado. Verifica los 6 dígitos en tu app autenticadora.');
+  }
+
+  return {
+    access_token: verData.access_token,
+    refresh_token: verData.refresh_token ?? '',
+    expires_at: Date.now() + (verData.expires_in ?? 3600) * 1000,
+    user: { id: verData.user.id, email: verData.user.email },
+  };
+}
+
+export async function authUnenrollFactor(accessToken: string, factorId: string): Promise<void> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/factors/${factorId}`, {
+    method: 'DELETE',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+  if (!res.ok) {
+    throw new Error('No se pudo desactivar la doble autenticación. Vuelve a iniciar sesión e intenta.');
+  }
+}
+
+export async function authUpdatePassword(
+  accessToken: string,
+  currentEmail: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
+  // Confirmar primero la contraseña actual
+  const checkRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      email: currentEmail.trim().toLowerCase(),
+      password: currentPassword,
+    }),
+  });
+  if (!checkRes.ok) {
+    throw new Error('La contraseña actual es incorrecta.');
+  }
+
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    method: 'PUT',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ password: newPassword }),
+  });
+
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { msg?: string; message?: string };
+    throw new Error(
+      translateAuthError(data.msg || data.message, 'No se pudo actualizar la contraseña.')
+    );
+  }
+}
+
+export async function authUpdateEmail(accessToken: string, newEmail: string): Promise<void> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    method: 'PUT',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email: newEmail.trim().toLowerCase() }),
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { msg?: string; message?: string };
+    throw new Error(
+      translateAuthError(data.msg || data.message, 'No se pudo solicitar el cambio de correo.')
+    );
+  }
+}
+
+export async function authSignInRaw(email: string, password: string): Promise<AuthSession> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+  });
+
+  const data = (await res.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user?: { id: string; email?: string };
+    error_description?: string;
+    msg?: string;
+  };
+
+  if (!res.ok || !data.access_token || !data.user?.email) {
+    throw new Error(
+      translateAuthError(data.error_description || data.msg, 'Correo o contraseña incorrectos.')
+    );
+  }
+
+  return {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token ?? '',
+    expires_at: Date.now() + (data.expires_in ?? 3600) * 1000,
+    user: { id: data.user.id, email: data.user.email },
+  };
 }

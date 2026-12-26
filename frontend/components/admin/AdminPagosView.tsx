@@ -14,6 +14,7 @@ import {
   Phone,
   ShoppingBag,
 } from 'lucide-react';
+import AlertDialog from '@/components/ui/AlertDialog';
 import {
   adminCreateLedgerEntry,
   adminGetSignedVoucherUrl,
@@ -53,6 +54,7 @@ export default function AdminPagosView({
   const [zoomOpen, setZoomOpen] = useState(false);
   const [showObserveForm, setShowObserveForm] = useState(false);
   const [observeReason, setObserveReason] = useState('');
+  const [approveDialogOpen, setApproveDialogOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -126,6 +128,7 @@ export default function AdminPagosView({
         body: 'Tu comprobante fue validado por Granja Jara. Estamos preparando tu entrega.',
       }).catch(() => {});
 
+      setApproveDialogOpen(false);
       setFeedback(`Pago de #${activeOrder.code} aprobado y registrado en Finanzas.`);
       await onRefresh();
     } catch (err) {
@@ -364,7 +367,7 @@ export default function AdminPagosView({
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={handleApprove}
+                          onClick={() => setApproveDialogOpen(true)}
                           className="min-h-[48px] px-3 bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-soft transition-[transform,background-color] duration-150 active:scale-[0.97]"
                         >
                           <Check size={17} strokeWidth={2.6} className="text-yolk-500 shrink-0" />
@@ -499,6 +502,40 @@ export default function AdminPagosView({
           />
         </div>
       )}
+      <AlertDialog
+        open={approveDialogOpen && Boolean(activeOrder)}
+        tone="primary"
+        title="¿Confirmar aprobación del pago?"
+        description="El pedido pasará a preparación, el cliente recibirá una notificación y el monto se registrará automáticamente en Finanzas."
+        details={
+          activeOrder && (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono font-bold text-forest-900">
+                  Pedido #{activeOrder.code}
+                </span>
+                <span className="font-mono font-extrabold text-forest-900 text-sm">
+                  {formatPEN(activeOrder.total_amount)}
+                </span>
+              </div>
+              <p className="text-stone-600">
+                Cliente: <strong className="text-forest-900">{activeOrder.client_name}</strong>
+              </p>
+              <p className="text-stone-600">
+                Medio: <strong className="text-forest-900">{activeOrder.payment_method}</strong>
+                {activeOrder.operation_number
+                  ? ` · Op. ${activeOrder.operation_number}`
+                  : ''}
+              </p>
+            </>
+          )
+        }
+        confirmLabel="Sí, aprobar pago"
+        cancelLabel="Revisar de nuevo"
+        busy={busy}
+        onConfirm={handleApprove}
+        onCancel={() => setApproveDialogOpen(false)}
+      />
     </div>
   );
 }
