@@ -118,8 +118,8 @@ export default function Navbar() {
             </span>
           </Link>
 
-          {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-7" aria-label="Navegación principal">
+          {/* Desktop Nav (desde lg para evitar colisiones y recortes en tablet 768px) */}
+          <nav className="hidden lg:flex items-center gap-6 xl:gap-7" aria-label="Navegación principal">
             {NAV_LINKS.map((link) => {
               const active = isActive(link.href);
               return (
@@ -143,8 +143,8 @@ export default function Navbar() {
             })}
           </nav>
 
-          {/* Actions: Notificaciones + Mi cuenta + Carrito + Menú móvil */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Actions: Notificaciones + Mi cuenta + Carrito + Menú móvil/tablet */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* Campanita de notificaciones (visible cuando el cliente inició sesión) */}
             {session && (
               <div className="relative">
@@ -227,7 +227,7 @@ export default function Navbar() {
               </div>
             )}
 
-            {/* Acceso directo al Panel Admin (visible SOLO si la cuenta es admin por RBAC) */}
+            {/* Acceso directo al Panel Admin (visible en lg+ para no apretar tablet) */}
             {session && isAdmin && (
               <Link
                 href="/admin"
@@ -235,9 +235,9 @@ export default function Navbar() {
                   setIsMobileMenuOpen(false);
                   setNotifOpen(false);
                 }}
-                className="hidden sm:inline-flex min-h-[40px] px-3 py-2 rounded-lg bg-white text-forest-900 hover:bg-cream-100 items-center justify-center gap-1.5 text-xs font-bold shadow-2xs transition-colors"
+                className="hidden lg:inline-flex min-h-[40px] px-3 py-2 rounded-lg bg-white text-forest-900 hover:bg-cream-100 items-center justify-center gap-1.5 text-xs font-bold whitespace-nowrap shadow-2xs transition-colors"
               >
-                <LayoutDashboard size={15} aria-hidden="true" className="text-forest-800" />
+                <LayoutDashboard size={15} aria-hidden="true" className="text-forest-800 shrink-0" />
                 <span>Panel Admin</span>
               </Link>
             )}
@@ -295,7 +295,7 @@ export default function Navbar() {
                 setNotifOpen(false);
                 setIsMobileMenuOpen((prev) => !prev);
               }}
-              className="md:hidden w-10 h-10 rounded-lg bg-white/10 text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition-[background-color,transform] cursor-pointer"
+              className="lg:hidden w-10 h-10 rounded-lg bg-white/10 text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition-[background-color,transform] cursor-pointer"
             >
               {isMobileMenuOpen ? (
                 <X size={20} aria-hidden="true" />
@@ -318,12 +318,12 @@ export default function Navbar() {
           />
         </div>
 
-        {/* Mobile Drawer */}
+        {/* Mobile / Tablet Drawer */}
         {isMobileMenuOpen && (
           <nav
             id="menu-movil"
             aria-label="Menú móvil"
-            className="md:hidden -mx-4 sm:-mx-6 bg-forest-900 border-t border-white/10 px-4 sm:px-6 py-4 space-y-1 shadow-xl animate-tab-in"
+            className="lg:hidden -mx-4 sm:-mx-6 bg-forest-900 border-t border-white/10 px-4 sm:px-6 py-4 space-y-1 shadow-xl animate-tab-in"
           >
             {NAV_LINKS.map((link) => {
               const active = isActive(link.href);

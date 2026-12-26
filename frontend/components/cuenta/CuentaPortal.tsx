@@ -905,6 +905,8 @@ export default function CuentaPortal() {
     items: Array<{
       id: CuentaTab;
       label: string;
+      shortLabel: string;
+      tabletLabel: string;
       icon: React.ComponentType<{ size?: number; className?: string }>;
       badge?: number;
       dot?: boolean;
@@ -913,18 +915,46 @@ export default function CuentaPortal() {
     {
       label: 'Mi actividad',
       items: [
-        { id: 'pedidos', label: 'Mis pedidos', icon: ShoppingBag, badge: orders.length },
-        { id: 'mensajes', label: 'Mensajes', icon: MessageSquare },
-        { id: 'notificaciones', label: 'Notificaciones', icon: Bell, badge: unreadCount },
+        {
+          id: 'pedidos',
+          label: 'Mis pedidos',
+          shortLabel: 'Pedidos',
+          tabletLabel: 'Pedidos',
+          icon: ShoppingBag,
+          badge: orders.length,
+        },
+        {
+          id: 'mensajes',
+          label: 'Mensajes',
+          shortLabel: 'Chat',
+          tabletLabel: 'Mensajes',
+          icon: MessageSquare,
+        },
+        {
+          id: 'notificaciones',
+          label: 'Notificaciones',
+          shortLabel: 'Avisos',
+          tabletLabel: 'Avisos',
+          icon: Bell,
+          badge: unreadCount,
+        },
       ],
     },
     {
       label: 'Cuenta y seguridad',
       items: [
-        { id: 'datos', label: 'Perfil y envíos', icon: User },
+        {
+          id: 'datos',
+          label: 'Perfil y envíos',
+          shortLabel: 'Perfil',
+          tabletLabel: 'Perfil',
+          icon: User,
+        },
         {
           id: 'seguridad',
           label: 'Seguridad y 2FA',
+          shortLabel: '2FA',
+          tabletLabel: 'Seguridad',
           icon: ShieldCheck,
           dot: Boolean(verifiedTotpFactor),
         },
@@ -935,73 +965,100 @@ export default function CuentaPortal() {
   const allNavItems = navGroups.flatMap((g) => g.items);
 
   return (
-    <div className="min-h-screen bg-cream-100 pt-22 sm:pt-26 pb-16 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-6">
-        {/* Cabecera limpia y ligera (saludo corto con apodo o primer nombre) */}
-        <header className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs px-5 py-4 sm:px-6 sm:py-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="relative shrink-0">
-              <span className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-forest-900 text-yolk-500 font-serif text-xl sm:text-2xl font-bold flex items-center justify-center shadow-2xs">
-                {(shortName[0] || 'C').toUpperCase()}
-              </span>
-              {verifiedTotpFactor && (
-                <span
-                  title="Doble autenticación (2FA) activa"
-                  className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#189e4b] text-white flex items-center justify-center ring-2 ring-white"
-                >
-                  <ShieldCheck size={11} />
+    <div className="min-h-screen bg-cream-100 pt-22 sm:pt-26 pb-28 sm:pb-24 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto space-y-5 sm:space-y-6">
+        {/* Cabecera limpia y responsive (saludo corto con apodo o primer nombre) */}
+        <header className="bg-white rounded-[24px] sm:rounded-[26px] border border-stone-200/90 shadow-2xs p-4 sm:px-6 sm:py-5 space-y-4 md:space-y-0 md:flex md:items-center md:justify-between md:gap-4">
+          <div className="flex items-start sm:items-center justify-between gap-3 min-w-0">
+            <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+              <div className="relative shrink-0">
+                <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-forest-900 text-yolk-500 font-serif text-xl sm:text-2xl font-bold flex items-center justify-center shadow-2xs">
+                  {(shortName[0] || 'C').toUpperCase()}
                 </span>
-              )}
+                {verifiedTotpFactor && (
+                  <span
+                    title="Doble autenticación (2FA) activa"
+                    className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#189e4b] text-white flex items-center justify-center ring-2 ring-white"
+                  >
+                    <ShieldCheck size={11} />
+                  </span>
+                )}
+              </div>
+
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="font-serif text-xl sm:text-[26px] font-bold text-forest-900 leading-tight truncate">
+                    Hola, {shortName}
+                  </h1>
+                  {isAdmin && (
+                    <span className="px-2 py-0.5 rounded-full bg-forest-50 border border-forest-200 text-[10px] font-bold uppercase tracking-wider text-forest-900">
+                      Admin
+                    </span>
+                  )}
+                  {verifiedTotpFactor && (
+                    <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800">
+                      <ShieldCheck size={11} />
+                      <span>2FA activo</span>
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-stone-500">
+                  <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
+                    <Mail size={12} className="text-forest-800 shrink-0" />
+                    <span className="truncate">{displayEmail}</span>
+                  </span>
+                  {profile?.phone && (
+                    <span className="inline-flex items-center gap-1.5 shrink-0">
+                      <Phone size={12} className="text-forest-800 shrink-0" />
+                      <span>{profile.phone}</span>
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
 
-            <div className="min-w-0 space-y-0.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="font-serif text-2xl sm:text-[26px] font-bold text-forest-900 leading-tight truncate">
-                  Hola, {shortName}
-                </h1>
-                {isAdmin && (
-                  <span className="px-2 py-0.5 rounded-full bg-forest-50 border border-forest-200 text-[10px] font-bold uppercase tracking-wider text-forest-900">
-                    Admin
-                  </span>
-                )}
-                {verifiedTotpFactor && (
-                  <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800">
-                    <ShieldCheck size={11} />
-                    <span>2FA activo</span>
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-0.5 text-xs text-stone-500">
-                <span className="inline-flex items-center gap-1.5 truncate">
-                  <Mail size={12} className="text-forest-800 shrink-0" />
-                  <span className="truncate">{displayEmail}</span>
-                </span>
-                {profile?.phone && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Phone size={12} className="text-forest-800 shrink-0" />
-                    <span>{profile.phone}</span>
-                  </span>
-                )}
-              </div>
+            {/* Acciones compactas en esquina superior derecha en móvil (< md) */}
+            <div className="flex md:hidden items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  void loadOrders();
+                  void refreshCustomerData();
+                  void loadMfaFactors();
+                }}
+                aria-label="Actualizar datos de tu cuenta"
+                className="w-9 h-9 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-forest-900 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+              >
+                <RefreshCw size={15} className={loadingOrders ? 'animate-spin' : ''} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setLogoutDialogOpen(true)}
+                aria-label="Cerrar sesión"
+                className="w-9 h-9 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200/80 text-red-700 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+              >
+                <LogOut size={15} />
+              </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {/* Botones de acción equilibrados en móvil, tablet y PC */}
+          <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
             {isAdmin && (
               <Link
                 href="/admin"
-                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                className="lg:hidden flex-1 md:flex-initial min-h-[40px] px-3.5 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
               >
-                <LayoutDashboard size={14} className="text-yolk-500" />
+                <LayoutDashboard size={14} className="text-yolk-500 shrink-0" />
                 <span>Panel Admin</span>
               </Link>
             )}
             <Link
               href="/checkout"
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-yolk-500 hover:bg-yolk-600 text-forest-900 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              className="flex-1 md:flex-initial min-h-[40px] px-3.5 py-2 rounded-xl bg-yolk-500 hover:bg-yolk-600 text-forest-900 text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
             >
-              <CreditCard size={14} />
+              <CreditCard size={14} className="shrink-0" />
               <span>{totalItems > 0 ? `Checkout (${totalItems})` : 'Checkout'}</span>
             </Link>
             <button
@@ -1012,7 +1069,7 @@ export default function CuentaPortal() {
                 void loadMfaFactors();
               }}
               aria-label="Actualizar datos de tu cuenta"
-              className="w-10 h-10 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-forest-900 flex items-center justify-center cursor-pointer transition-[transform,background-color] duration-150 active:scale-95"
+              className="hidden md:flex w-10 h-10 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-forest-900 items-center justify-center cursor-pointer transition-[transform,background-color] duration-150 active:scale-95 shrink-0"
             >
               <RefreshCw size={15} className={loadingOrders ? 'animate-spin' : ''} />
             </button>
@@ -1020,7 +1077,7 @@ export default function CuentaPortal() {
               type="button"
               onClick={() => setLogoutDialogOpen(true)}
               aria-label="Cerrar sesión"
-              className="lg:hidden min-h-[40px] px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200/80 text-red-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-[transform,background-color] duration-150 active:scale-95"
+              className="hidden md:inline-flex lg:hidden min-h-[40px] px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200/80 text-red-700 text-xs font-bold items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-[transform,background-color] duration-150 active:scale-95 shrink-0"
             >
               <LogOut size={14} />
               <span>Salir</span>
@@ -1028,10 +1085,10 @@ export default function CuentaPortal() {
           </div>
         </header>
 
-        {/* Navegación móvil (< lg): tira horizontal limpia */}
+        {/* Navegación móvil y tablet (< lg): 5 pestañas siempre visibles sin recorte ni scroll oculto */}
         <nav
           aria-label="Secciones de mi cuenta"
-          className="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
+          className="lg:hidden grid grid-cols-5 gap-1 bg-white p-1.5 rounded-2xl border border-stone-200/90 shadow-2xs"
         >
           {allNavItems.map((item) => {
             const Icon = item.icon;
@@ -1042,22 +1099,32 @@ export default function CuentaPortal() {
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setActiveTabOverride(item.id)}
-                className={`min-h-[40px] px-3.5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 shrink-0 border transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.97] cursor-pointer ${
+                className={`relative min-h-[54px] sm:min-h-[44px] px-1 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer ${
                   active
-                    ? 'bg-forest-900 text-white border-forest-900 shadow-2xs'
-                    : 'bg-white text-stone-700 border-stone-200/90 hover:border-forest-300'
+                    ? 'bg-forest-900 text-white shadow-2xs'
+                    : 'text-stone-600 hover:bg-cream-100 hover:text-forest-900'
                 }`}
               >
-                <Icon size={14} />
-                <span>{item.label}</span>
+                <Icon
+                  size={16}
+                  className={active ? 'text-yolk-500 shrink-0' : 'text-stone-400 shrink-0'}
+                />
+                <span className="truncate leading-none sm:hidden">{item.shortLabel}</span>
+                <span className="hidden sm:inline truncate leading-none">{item.tabletLabel}</span>
                 {item.id === 'notificaciones' && (item.badge ?? 0) > 0 && (
                   <span
-                    className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                    className={`absolute top-1 right-1 sm:static min-w-[16px] h-4 px-1 rounded-full text-[9px] sm:text-[10px] font-extrabold flex items-center justify-center tabular-nums ${
                       active ? 'bg-yolk-500 text-forest-900' : 'bg-red-500 text-white'
                     }`}
                   >
                     {item.badge}
                   </span>
+                )}
+                {item.dot && (
+                  <span
+                    title="2FA activo"
+                    className="absolute top-1.5 right-1.5 sm:static w-2 h-2 rounded-full bg-[#189e4b] shrink-0"
+                  />
                 )}
               </button>
             );
@@ -1174,22 +1241,22 @@ export default function CuentaPortal() {
             {activeTab === 'pedidos' && (
               <div className="space-y-5">
                 {/* Resumen compacto ligero */}
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="bg-white rounded-2xl border border-stone-200/85 px-4 py-3.5 shadow-2xs">
-                    <p className="text-[11px] font-semibold text-stone-500">Pedidos</p>
-                    <p className="font-serif text-2xl font-bold text-forest-900 tabular-nums mt-0.5">
+                <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                  <div className="bg-white rounded-2xl border border-stone-200/85 px-3 py-3 sm:px-4 sm:py-3.5 shadow-2xs">
+                    <p className="text-[11px] font-semibold text-stone-500 truncate">Pedidos</p>
+                    <p className="font-serif text-xl sm:text-2xl font-bold text-forest-900 tabular-nums mt-0.5">
                       {orders.length}
                     </p>
                   </div>
-                  <div className="bg-white rounded-2xl border border-stone-200/85 px-4 py-3.5 shadow-2xs">
-                    <p className="text-[11px] font-semibold text-stone-500">En curso</p>
-                    <p className="font-serif text-2xl font-bold text-yolk-700 tabular-nums mt-0.5">
+                  <div className="bg-white rounded-2xl border border-stone-200/85 px-3 py-3 sm:px-4 sm:py-3.5 shadow-2xs">
+                    <p className="text-[11px] font-semibold text-stone-500 truncate">En curso</p>
+                    <p className="font-serif text-xl sm:text-2xl font-bold text-yolk-700 tabular-nums mt-0.5">
                       {activeOrdersCount}
                     </p>
                   </div>
-                  <div className="bg-white rounded-2xl border border-stone-200/85 px-4 py-3.5 shadow-2xs">
-                    <p className="text-[11px] font-semibold text-stone-500">Entregados</p>
-                    <p className="font-serif text-2xl font-bold text-forest-800 tabular-nums mt-0.5">
+                  <div className="bg-white rounded-2xl border border-stone-200/85 px-3 py-3 sm:px-4 sm:py-3.5 shadow-2xs">
+                    <p className="text-[11px] font-semibold text-stone-500 truncate">Entregados</p>
+                    <p className="font-serif text-xl sm:text-2xl font-bold text-forest-800 tabular-nums mt-0.5">
                       {dispatchedOrdersCount}
                     </p>
                   </div>
@@ -1213,7 +1280,7 @@ export default function CuentaPortal() {
                     </Link>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4">
                     {orders.map((order) => {
                       const payMeta = PAYMENT_STATUS_META[order.payment_status];
                       const ordMeta = ORDER_STATUS_META[order.order_status];
@@ -1300,27 +1367,27 @@ export default function CuentaPortal() {
                             )}
                           </div>
 
-                          <div className="flex items-center justify-between gap-2 pt-1">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-stone-100">
                             <span className="text-xs font-semibold text-stone-500">
                               Estado: <strong className="text-forest-900">{ordMeta.label}</strong>
                             </span>
-                            <div className="flex items-center gap-2">
+                            <div className="grid grid-cols-2 sm:flex items-center gap-2">
                               <button
                                 type="button"
                                 onClick={() => {
                                   setSelectedOrderId(order.id);
                                   setActiveTabOverride('mensajes');
                                 }}
-                                className="px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-forest-50 border border-stone-200 text-xs font-bold text-forest-900 cursor-pointer transition-colors"
+                                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-forest-50 border border-stone-200 text-xs font-bold text-forest-900 inline-flex items-center justify-center whitespace-nowrap cursor-pointer transition-colors"
                               >
                                 Chat ({order.order_messages?.length ?? 0})
                               </button>
                               <Link
                                 href={`/pedido/${order.code}?token=${order.tracking_token}`}
-                                className="px-3.5 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors"
+                                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors"
                               >
                                 <span>Ver pedido</span>
-                                <ExternalLink size={12} className="text-yolk-500" />
+                                <ExternalLink size={12} className="text-yolk-500 shrink-0" />
                               </Link>
                             </div>
                           </div>
@@ -1333,17 +1400,51 @@ export default function CuentaPortal() {
             )}
 
             {/* ====================================================
-                PESTAÑA 2: MENSAJES
+                PESTAÑA 2: MENSAJES (selector compacto < xl, 2 columnas xl+)
             ==================================================== */}
             {activeTab === 'mensajes' && (
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+              <div className="space-y-4 xl:space-y-0 xl:grid xl:grid-cols-12 xl:gap-4 items-start">
                 {orders.length === 0 ? (
-                  <div className="md:col-span-12 bg-white rounded-[26px] border border-stone-200/90 p-10 text-center text-sm text-stone-500">
+                  <div className="xl:col-span-12 bg-white rounded-[26px] border border-stone-200/90 p-10 text-center text-sm text-stone-500">
                     Cuando realices un pedido podrás chatear directamente con Granja Jara aquí.
                   </div>
                 ) : (
                   <>
-                    <div className="md:col-span-5 bg-white rounded-[24px] border border-stone-200/90 divide-y divide-stone-100 overflow-hidden shadow-2xs">
+                    {/* Selector compacto de hilos para móvil, tablet y laptop (< xl) */}
+                    <div className="xl:hidden flex flex-wrap items-center gap-2">
+                      {orders.map((order) => {
+                        const active = order.id === activeChatOrder?.id;
+                        const count = order.order_messages?.length ?? 0;
+                        return (
+                          <button
+                            key={order.id}
+                            type="button"
+                            onClick={() => setSelectedOrderId(order.id)}
+                            className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-[transform,background-color,color] duration-150 active:scale-[0.97] ${
+                              active
+                                ? 'bg-forest-900 text-white border-forest-900 shadow-2xs'
+                                : 'bg-white text-forest-900 border-stone-200 hover:border-forest-300'
+                            }`}
+                          >
+                            <span className="font-mono">#{order.code}</span>
+                            {count > 0 && (
+                              <span
+                                className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
+                                  active
+                                    ? 'bg-yolk-500 text-forest-900'
+                                    : 'bg-cream-100 text-stone-600'
+                                }`}
+                              >
+                                {count}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Lista lateral de hilos solo en pantallas amplias (xl+) */}
+                    <div className="hidden xl:block xl:col-span-4 bg-white rounded-[24px] border border-stone-200/90 divide-y divide-stone-100 overflow-hidden shadow-2xs">
                       {orders.map((order) => {
                         const active = order.id === activeChatOrder?.id;
                         const msgs = order.order_messages ?? [];
@@ -1361,7 +1462,7 @@ export default function CuentaPortal() {
                               <span className="font-mono text-xs font-extrabold text-forest-900">
                                 Pedido #{order.code}
                               </span>
-                              <span className="text-[11px] text-stone-400">
+                              <span className="text-[11px] text-stone-400 shrink-0">
                                 {last
                                   ? formatRelativeTime(last.created_at)
                                   : formatRelativeTime(order.created_at)}
@@ -1378,10 +1479,10 @@ export default function CuentaPortal() {
                     </div>
 
                     {activeChatOrder && (
-                      <div className="md:col-span-7 bg-white rounded-[24px] border border-stone-200/90 shadow-2xs overflow-hidden">
-                        <div className="px-5 py-3.5 border-b border-stone-100 flex items-center justify-between gap-2 bg-cream-50">
-                          <div>
-                            <p className="font-serif text-base font-bold text-forest-900">
+                      <div className="xl:col-span-8 bg-white rounded-[24px] border border-stone-200/90 shadow-2xs overflow-hidden">
+                        <div className="px-4 sm:px-5 py-3.5 border-b border-stone-100 flex items-center justify-between gap-2 bg-cream-50">
+                          <div className="min-w-0">
+                            <p className="font-serif text-base font-bold text-forest-900 truncate">
                               Pedido #{activeChatOrder.code}
                             </p>
                             <p className="text-[11px] text-stone-500">
@@ -1390,7 +1491,7 @@ export default function CuentaPortal() {
                           </div>
                           <Link
                             href={`/pedido/${activeChatOrder.code}?token=${activeChatOrder.tracking_token}`}
-                            className="px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-forest-900 hover:text-white text-forest-900 text-xs font-bold inline-flex items-center gap-1 transition-colors"
+                            className="px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-forest-900 hover:text-white text-forest-900 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
                           >
                             <span>Detalle</span>
                             <ExternalLink size={12} />
@@ -1431,14 +1532,14 @@ export default function CuentaPortal() {
 
                         <form
                           onSubmit={handleSendMessage}
-                          className="p-3.5 bg-white border-t border-stone-200 flex items-center gap-2"
+                          className="p-3 sm:p-3.5 bg-white border-t border-stone-200 flex items-center gap-2"
                         >
                           <input
                             type="text"
                             value={replyText}
                             onChange={(e) => setReplyText(e.target.value)}
-                            placeholder="Escribe un mensaje a Granja Jara..."
-                            className="flex-1 min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
+                            placeholder="Escribe un mensaje..."
+                            className="flex-1 min-w-0 min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
                           />
                           <button
                             type="submit"
@@ -1461,7 +1562,7 @@ export default function CuentaPortal() {
             ==================================================== */}
             {activeTab === 'notificaciones' && (
               <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs overflow-hidden">
-                <div className="px-5 py-4 border-b border-stone-100 flex items-center justify-between gap-2">
+                <div className="px-4 sm:px-5 py-4 border-b border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div>
                     <h2 className="font-serif text-lg font-bold text-forest-900">
                       Notificaciones
@@ -1474,9 +1575,9 @@ export default function CuentaPortal() {
                     <button
                       type="button"
                       onClick={() => void markAllNotificationsRead()}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-forest-800 hover:text-forest-900 cursor-pointer"
+                      className="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs font-bold text-forest-800 hover:text-forest-900 whitespace-nowrap cursor-pointer"
                     >
-                      <CheckCheck size={14} />
+                      <CheckCheck size={14} className="shrink-0" />
                       <span>Marcar todas leídas</span>
                     </button>
                   )}
@@ -1499,7 +1600,7 @@ export default function CuentaPortal() {
                           onClick={() => {
                             if (!n.is_read) void markNotificationRead(n.id);
                           }}
-                          className={`p-4 sm:p-5 flex items-start justify-between gap-3 transition-colors cursor-pointer ${
+                          className={`p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 transition-colors cursor-pointer ${
                             n.is_read ? 'bg-white' : 'bg-forest-50/60'
                           }`}
                         >
@@ -1524,7 +1625,7 @@ export default function CuentaPortal() {
                               onClick={() => {
                                 if (!n.is_read) void markNotificationRead(n.id);
                               }}
-                              className="shrink-0 px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-forest-900 hover:text-white text-forest-900 text-xs font-bold transition-colors"
+                              className="self-start sm:self-center ml-5 sm:ml-0 shrink-0 px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-forest-900 hover:text-white text-forest-900 text-xs font-bold whitespace-nowrap transition-colors"
                             >
                               Ver #{relatedOrder.code}
                             </Link>
@@ -1609,11 +1710,11 @@ export default function CuentaPortal() {
                         onChange={(e) =>
                           setProfileDraft((p) => ({ ...p, nickname: e.target.value }))
                         }
-                        placeholder="Ej: Leo (si lo dejas vacío usamos tu primer nombre)"
+                        placeholder="Ej: Leo (opcional)"
                         className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
                       />
                       <p className="text-[11px] text-stone-500">
-                        Se mostrará en el menú y saludo como:{' '}
+                        Si lo dejas vacío usamos tu primer nombre:{' '}
                         <strong className="text-forest-900">Hola, {previewShortName}</strong>
                       </p>
                     </div>
@@ -1713,12 +1814,12 @@ export default function CuentaPortal() {
                       onChange={(e) =>
                         setProfileDraft((p) => ({ ...p, address: e.target.value }))
                       }
-                      placeholder="Ej: Chachapoyas — recoger en agencia ETSA / Lima agencia Framel"
+                      placeholder="Ej: Agencia ETSA Chachapoyas o Framel Lima"
                       className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-stone-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-stone-100">
                     {savedProfileMsg ? (
                       <span className="text-xs font-bold text-forest-800 flex items-center gap-1.5">
                         <CheckCircle2 size={15} />
@@ -1732,7 +1833,7 @@ export default function CuentaPortal() {
                     <button
                       type="submit"
                       disabled={savingProfile}
-                      className="btn-sheen min-h-[44px] px-6 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
+                      className="btn-sheen w-full sm:w-auto min-h-[44px] px-6 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
                     >
                       {savingProfile ? 'Guardando...' : 'Guardar cambios'}
                     </button>
@@ -1790,7 +1891,7 @@ export default function CuentaPortal() {
                           type="button"
                           disabled={mfaBusy}
                           onClick={() => setDisableMfaDialog(verifiedTotpFactor)}
-                          className="min-h-[40px] px-4 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
+                          className="w-full sm:w-auto min-h-[42px] px-4 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold inline-flex items-center justify-center cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
                         >
                           Desactivar 2FA
                         </button>
@@ -1799,7 +1900,7 @@ export default function CuentaPortal() {
                           type="button"
                           disabled={mfaBusy}
                           onClick={handleStartEnrollTotp}
-                          className="min-h-[40px] px-4 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
+                          className="w-full sm:w-auto min-h-[42px] px-4 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
                         >
                           <Smartphone size={14} className="text-yolk-500" />
                           <span>{mfaBusy ? 'Preparando...' : 'Activar 2FA'}</span>
@@ -1909,7 +2010,7 @@ export default function CuentaPortal() {
                 </section>
 
                 {/* 2. Cambiar correo electrónico + 3. Cambiar contraseña */}
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-5 items-start">
                   {/* Cambiar correo */}
                   <form
                     onSubmit={handleRequestEmailChange}
@@ -1919,12 +2020,12 @@ export default function CuentaPortal() {
                       <span className="w-10 h-10 rounded-xl bg-cream-100 border border-stone-200 text-forest-900 flex items-center justify-center shrink-0">
                         <Mail size={18} />
                       </span>
-                      <div>
+                      <div className="min-w-0">
                         <h3 className="font-serif text-lg font-bold text-forest-900">
                           Cambiar correo electrónico
                         </h3>
-                        <p className="text-xs text-stone-500 mt-0.5">
-                          Correo actual: <strong className="text-forest-900">{displayEmail}</strong>
+                        <p className="text-xs text-stone-500 mt-0.5 break-all">
+                          Actual: <strong className="text-forest-900">{displayEmail}</strong>
                         </p>
                       </div>
                     </div>
@@ -1963,7 +2064,7 @@ export default function CuentaPortal() {
                     <button
                       type="submit"
                       disabled={emailBusy || !newEmailInput.trim()}
-                      className="w-full min-h-[44px] rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.98]"
+                      className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.98]"
                     >
                       Solicitar cambio de correo
                     </button>
@@ -2075,7 +2176,7 @@ export default function CuentaPortal() {
                     <button
                       type="submit"
                       disabled={passBusy}
-                      className="w-full min-h-[44px] rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.98]"
+                      className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.98]"
                     >
                       {passBusy ? 'Actualizando...' : 'Actualizar contraseña'}
                     </button>
@@ -2083,6 +2184,26 @@ export default function CuentaPortal() {
                 </div>
               </div>
             )}
+
+            {/* Tarjeta compacta de soporte para móvil y tablet (< lg) */}
+            <div className="lg:hidden bg-white rounded-[22px] border border-stone-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <p className="text-xs font-bold text-forest-900">¿Necesitas ayuda con tu pedido?</p>
+                <p className="text-[11px] text-stone-500 flex items-center gap-1.5">
+                  <Clock size={11} className="shrink-0" />
+                  <span>{SITE_CONFIG.horario}</span>
+                </p>
+              </div>
+              <a
+                href={getWhatsAppUrl('Hola Granja Jara, necesito ayuda con mi cuenta o pedido.')}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[40px] px-4 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-forest-900 text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+              >
+                <MessageCircle size={14} className="text-[#189e4b]" />
+                <span>WhatsApp Granja Jara</span>
+              </a>
+            </div>
           </div>
         </div>
       </div>
