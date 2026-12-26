@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import {
   Home,
   ShoppingCart,
+  MessageSquare,
   Wallet,
   Package,
   BarChart3,
@@ -17,6 +18,7 @@ import {
   Menu,
   X,
   AlertCircle,
+  ChevronLeft,
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import AdminLogin from '@/components/admin/AdminLogin';
@@ -71,32 +73,40 @@ const AdminFinanzasView = dynamic(() => import('@/components/admin/AdminFinanzas
   loading: () => <ViewSkeleton />,
 });
 
-type AdminTab = 'inicio' | 'pedidos' | 'pagos' | 'catalogo' | 'finanzas';
+export type AdminTab = 'inicio' | 'pedidos' | 'mensajes' | 'pagos' | 'catalogo' | 'finanzas';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-const NAV_ITEMS: Array<{
+interface NavItemConfig {
   id: AdminTab;
   label: string;
   headerTitle: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
-}> = [
+}
+
+// Menú lateral PC/tablet: 6 secciones claras con Mensajes independiente
+const SIDEBAR_NAV_ITEMS: NavItemConfig[] = [
   { id: 'inicio', label: 'Inicio', headerTitle: 'Resumen del negocio', icon: Home },
-  { id: 'pedidos', label: 'Pedidos', headerTitle: 'Pedidos y Mensajes', icon: ShoppingCart },
+  { id: 'pedidos', label: 'Pedidos', headerTitle: 'Pedidos', icon: ShoppingCart },
+  { id: 'mensajes', label: 'Mensajes', headerTitle: 'Mensajes', icon: MessageSquare },
   { id: 'pagos', label: 'Pagos', headerTitle: 'Validación de Pagos', icon: Wallet },
   { id: 'catalogo', label: 'Catálogo', headerTitle: 'Catálogo y Cobros', icon: Package },
   { id: 'finanzas', label: 'Finanzas', headerTitle: 'Finanzas', icon: BarChart3 },
 ];
+
+// Barra inferior móvil: 5 pestañas cómodas (Mensajes accesible en 1 toque desde cabecera y menú)
+const MOBILE_BOTTOM_NAV: NavItemConfig[] = SIDEBAR_NAV_ITEMS.filter(
+  (item) => item.id !== 'mensajes'
+);
 
 export default function AdminApp() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [activeTab, setActiveTab] = useState<AdminTab>('inicio');
   const [focusedOrderId, setFocusedOrderId] = useState<string | null>(null);
-  const [pedidosInitialMode, setPedidosInitialMode] = useState<'pedidos' | 'mensajes'>('pedidos');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
 
@@ -195,6 +205,7 @@ export default function AdminApp() {
         setSyncError(null);
         setLastSyncedAt(
           new Date().toLocaleTimeString('es-PE', {
+            timeZone: 'America/Lima',
             hour: '2-digit',
             minute: '2-digit',
           })
@@ -274,37 +285,35 @@ export default function AdminApp() {
     );
   }
 
+  const newOrdersCount = orders.filter((o) => o.order_status === 'new').length;
   const pendingPaymentsCount = orders.filter(
     (o) => o.payment_status === 'pending' && Boolean(o.voucher_path)
   ).length;
-  const unreadInboxCount = orders.filter(
-    (o) =>
-      o.unread_admin ||
-      (o.order_messages ?? []).some((m) => m.sender === 'client' && !m.read_by_admin)
+  const unreadMessagesCount = orders.filter((o) =>
+    (o.order_messages ?? []).some((m) => m.sender === 'client' && !m.read_by_admin)
   ).length;
-  const totalAlerts = pendingPaymentsCount + unreadInboxCount;
+  const totalAlerts = pendingPaymentsCount + unreadMessagesCount;
 
-  const openTab = (
-    tab: AdminTab,
-    orderId?: string,
-    mode: 'pedidos' | 'mensajes' = 'pedidos'
-  ) => {
+  const getBadgeForTab = (tabId: AdminTab): number => {
+    if (tabId === 'pedidos') return newOrdersCount;
+    if (tabId === 'mensajes') return unreadMessagesCount;
+    if (tabId === 'pagos') return pendingPaymentsCount;
+    return 0;
+  };
+
+  const openTab = (tab: AdminTab, orderId?: string) => {
     setActiveTab(tab);
     setFocusedOrderId(orderId ?? null);
-    setPedidosInitialMode(mode);
     setMobileMenuOpen(false);
     setConfirmLogout(false);
   };
 
-  const currentNav = NAV_ITEMS.find((n) => n.id === activeTab) ?? NAV_ITEMS[0];
+  const currentNav = SIDEBAR_NAV_ITEMS.find((n) => n.id === activeTab) ?? SIDEBAR_NAV_ITEMS[0];
 
   return (
     <div className="min-h-screen bg-cream-100 text-earth-900 flex flex-col md:flex-row overflow-x-clip">
       {/* =======================================================
-          SIDEBAR TABLET / ESCRITORIO (md+):
-          - md (768-1023px): rail compacto de 88px con íconos y etiqueta visible
-          - lg (1024-1279px): barra lateral completa de 240px
-          - xl (1280px+): barra lateral completa de 256px
+          SIDEBAR TABLET / ESCRITORIO (md+): 6 secciones incluyendo Mensajes
       ======================================================= */}
       <aside className="hidden md:flex md:w-[88px] lg:w-60 xl:w-64 md:flex-col md:fixed md:inset-y-0 md:left-0 z-30 bg-forest-900 text-white border-r border-white/10">
         <div className="px-3 lg:px-5 py-4 lg:py-5 border-b border-white/12 flex items-center justify-center lg:justify-start gap-3">
@@ -323,15 +332,10 @@ export default function AdminApp() {
           aria-label="Navegación panel administrador"
           className="flex-1 px-2 lg:px-3 py-4 lg:py-5 space-y-1.5 overflow-y-auto"
         >
-          {NAV_ITEMS.map((item) => {
+          {SIDEBAR_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
-            const badge =
-              item.id === 'pagos'
-                ? pendingPaymentsCount
-                : item.id === 'pedidos'
-                ? unreadInboxCount
-                : 0;
+            const badge = getBadgeForTab(item.id);
 
             return (
               <button
@@ -387,7 +391,6 @@ export default function AdminApp() {
             <span className="hidden lg:inline truncate">Ver tienda pública</span>
           </Link>
 
-          {/* Cierre de sesión con confirmación en 2 pasos */}
           {confirmLogout ? (
             <div className="rounded-xl bg-red-500/20 border border-red-400/30 p-2 space-y-1.5">
               <p className="text-[10px] lg:text-[11px] font-bold text-center text-white">
@@ -430,57 +433,97 @@ export default function AdminApp() {
       </aside>
 
       {/* =======================================================
-          CABECERA CURVA MÓVIL (< md) — estilo app nativa
+          CABECERA MÓVIL (< md) — arco suave y limpio estilo app de referencia
       ======================================================= */}
-      <header className="md:hidden sticky top-0 z-30 bg-forest-900 text-white px-4 pt-3.5 pb-4 rounded-b-[26px] shadow-md">
-        <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-label="Abrir menú"
-            className="w-10 h-10 rounded-full hover:bg-white/10 active:scale-95 flex items-center justify-center cursor-pointer transition-transform"
-          >
-            <Menu size={22} />
-          </button>
+      <header className="md:hidden sticky top-0 z-30 select-none">
+        <div className="bg-forest-900 text-white px-4 pt-3 pb-2.5 flex items-center justify-between gap-2">
+          {activeTab === 'inicio' ? (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Abrir menú"
+              className="w-9 h-9 rounded-full hover:bg-white/10 active:scale-95 flex items-center justify-center cursor-pointer transition-transform shrink-0"
+            >
+              <Menu size={21} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openTab('inicio')}
+              aria-label="Volver a Inicio"
+              className="w-9 h-9 rounded-full hover:bg-white/10 active:scale-95 flex items-center justify-center cursor-pointer transition-transform shrink-0"
+            >
+              <ChevronLeft size={22} />
+            </button>
+          )}
 
           <div className="flex items-center gap-2 min-w-0">
-            {activeTab === 'inicio' && <BrandLogo size={34} priority alt="" />}
-            <span className="font-serif text-lg font-bold tracking-tight truncate">
+            {activeTab === 'inicio' && <BrandLogo size={32} priority alt="" />}
+            <span className="font-serif text-[19px] font-bold tracking-tight truncate">
               {activeTab === 'inicio' ? 'Granja Jara' : currentNav.headerTitle}
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() =>
-              activeTab === 'pagos'
-                ? void refreshAll(true)
-                : openTab(pendingPaymentsCount > 0 ? 'pagos' : 'pedidos', undefined, 'mensajes')
-            }
-            aria-label={
-              activeTab === 'pagos'
-                ? 'Actualizar comprobantes'
-                : `Notificaciones (${totalAlerts})`
-            }
-            className="relative w-10 h-10 rounded-full hover:bg-white/10 active:scale-95 flex items-center justify-center cursor-pointer transition-transform"
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => openTab('mensajes')}
+              aria-label={`Mensajes (${unreadMessagesCount} sin leer)`}
+              className={`relative w-9 h-9 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-[transform,background-color] ${
+                activeTab === 'mensajes' ? 'bg-yolk-500 text-forest-900' : 'hover:bg-white/10'
+              }`}
+            >
+              <MessageSquare size={18} />
+              {unreadMessagesCount > 0 && activeTab !== 'mensajes' && (
+                <span className="absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-forest-900">
+                  {unreadMessagesCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                activeTab === 'pagos'
+                  ? void refreshAll(true)
+                  : openTab(pendingPaymentsCount > 0 ? 'pagos' : 'mensajes')
+              }
+              aria-label={
+                activeTab === 'pagos'
+                  ? 'Actualizar comprobantes'
+                  : `Alertas pendientes (${totalAlerts})`
+              }
+              className="relative w-9 h-9 rounded-full hover:bg-white/10 active:scale-95 flex items-center justify-center cursor-pointer transition-transform"
+            >
+              {activeTab === 'pagos' ? (
+                <RefreshCw size={18} className={refreshing ? 'animate-spin' : ''} />
+              ) : (
+                <>
+                  <Bell size={19} />
+                  {pendingPaymentsCount > 0 && (
+                    <span className="absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-yolk-500 text-forest-900 text-[10px] font-extrabold flex items-center justify-center ring-2 ring-forest-900">
+                      {pendingPaymentsCount}
+                    </span>
+                  )}
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Curva cóncava suave integrada al fondo crema (estilo mockup de referencia) */}
+        <div className="bg-forest-900 overflow-hidden leading-none" aria-hidden="true">
+          <svg
+            viewBox="0 0 390 16"
+            preserveAspectRatio="none"
+            className="w-full h-3.5 block"
           >
-            {activeTab === 'pagos' ? (
-              <RefreshCw size={19} className={refreshing ? 'animate-spin' : ''} />
-            ) : (
-              <>
-                <Bell size={20} />
-                {totalAlerts > 0 && (
-                  <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-forest-900">
-                    {totalAlerts}
-                  </span>
-                )}
-              </>
-            )}
-          </button>
+            <path d="M0,16 Q195,-4 390,16 L390,16 L0,16 Z" fill="#F9F7F2" />
+          </svg>
         </div>
       </header>
 
-      {/* Drawer lateral móvil desde el icono hamburguesa */}
+      {/* Drawer lateral móvil */}
       {mobileMenuOpen && (
         <div
           role="dialog"
@@ -521,6 +564,22 @@ export default function AdminApp() {
               </div>
 
               <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => openTab('mensajes')}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/10 active:scale-[0.98] text-left text-sm font-semibold flex items-center justify-between gap-2.5 cursor-pointer transition-transform"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <MessageSquare size={16} className="text-yolk-500" />
+                    <span>Bandeja de Mensajes</span>
+                  </span>
+                  {unreadMessagesCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-red-500 text-white text-[11px] font-bold">
+                      {unreadMessagesCount}
+                    </span>
+                  )}
+                </button>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -595,7 +654,7 @@ export default function AdminApp() {
           ÁREA PRINCIPAL (Móvil + Tablet + PC)
       ======================================================= */}
       <div className="flex-1 md:pl-[88px] lg:pl-60 xl:pl-64 flex flex-col min-w-0">
-        {/* Barra superior Tablet/PC (md+) — única fuente de título y botón Actualizar */}
+        {/* Barra superior Tablet/PC (md+) */}
         <div className="hidden md:flex items-center justify-between gap-4 px-5 lg:px-7 xl:px-8 h-16 bg-white/95 backdrop-blur-xs border-b border-stone-200/80 sticky top-0 z-20">
           <div className="flex items-center gap-3 min-w-0">
             <h1 className="font-serif text-xl lg:text-2xl font-bold text-forest-900 truncate">
@@ -612,7 +671,7 @@ export default function AdminApp() {
               <button
                 type="button"
                 onClick={() =>
-                  openTab(pendingPaymentsCount > 0 ? 'pagos' : 'pedidos', undefined, 'mensajes')
+                  openTab(pendingPaymentsCount > 0 ? 'pagos' : 'mensajes')
                 }
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-50 hover:bg-red-100/80 border border-red-200 text-red-700 text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
               >
@@ -631,7 +690,7 @@ export default function AdminApp() {
           </div>
         </div>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-7 xl:px-8 py-5 sm:py-6 pb-24 md:pb-10 max-w-[1440px] w-full mx-auto min-w-0">
+        <main className="flex-1 px-4 sm:px-6 lg:px-7 xl:px-8 py-4 sm:py-6 pb-24 md:pb-10 max-w-[1440px] w-full mx-auto min-w-0">
           {syncError && (
             <div
               role="alert"
@@ -656,19 +715,33 @@ export default function AdminApp() {
               orders={orders}
               products={products}
               ledger={ledger}
-              onNavigateTab={(tab, orderId, mode) => openTab(tab, orderId, mode)}
+              onNavigateTab={(tab, orderId) => openTab(tab, orderId)}
             />
           )}
 
           {activeTab === 'pedidos' && (
             <AdminPedidosView
-              key={`${focusedOrderId ?? 'pedidos'}-${pedidosInitialMode}`}
+              key={`pedidos-${focusedOrderId ?? 'all'}`}
               orders={orders}
               products={products}
               initialOrderId={focusedOrderId}
-              initialMode={pedidosInitialMode}
+              sectionMode="pedidos"
               onRefresh={refreshAll}
               onOpenPayment={(orderId) => openTab('pagos', orderId)}
+              onOpenMessages={(orderId) => openTab('mensajes', orderId)}
+            />
+          )}
+
+          {activeTab === 'mensajes' && (
+            <AdminPedidosView
+              key={`mensajes-${focusedOrderId ?? 'all'}`}
+              orders={orders}
+              products={products}
+              initialOrderId={focusedOrderId}
+              sectionMode="mensajes"
+              onRefresh={refreshAll}
+              onOpenPayment={(orderId) => openTab('pagos', orderId)}
+              onOpenMessages={(orderId) => openTab('mensajes', orderId)}
             />
           )}
 
@@ -696,22 +769,17 @@ export default function AdminApp() {
       </div>
 
       {/* =======================================================
-          BARRA INFERIOR FIJA MÓVIL (< md) — 5 pestañas estilo app
+          BARRA INFERIOR FIJA MÓVIL (< md) — 5 pestañas principales
       ======================================================= */}
       <nav
         aria-label="Navegación inferior"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-stone-200/90 px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
       >
         <div className="grid grid-cols-5 gap-1 max-w-lg mx-auto">
-          {NAV_ITEMS.map((item) => {
+          {MOBILE_BOTTOM_NAV.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
-            const badge =
-              item.id === 'pagos'
-                ? pendingPaymentsCount
-                : item.id === 'pedidos'
-                ? unreadInboxCount
-                : 0;
+            const badge = getBadgeForTab(item.id);
 
             return (
               <button

@@ -24,9 +24,8 @@ interface AdminInicioViewProps {
   products: DbProduct[];
   ledger: LedgerEntryRecord[];
   onNavigateTab: (
-    tab: 'pedidos' | 'pagos' | 'catalogo' | 'finanzas',
-    orderId?: string,
-    mode?: 'pedidos' | 'mensajes'
+    tab: 'pedidos' | 'mensajes' | 'pagos' | 'catalogo' | 'finanzas',
+    orderId?: string
   ) => void;
 }
 
@@ -267,9 +266,8 @@ export default function AdminInicioView({
                     type="button"
                     onClick={() =>
                       onNavigateTab(
-                        needsVoucher ? 'pagos' : 'pedidos',
-                        order.id,
-                        hasUnread ? 'mensajes' : 'pedidos'
+                        needsVoucher ? 'pagos' : hasUnread ? 'mensajes' : 'pedidos',
+                        order.id
                       )
                     }
                     className="w-full px-5 py-3.5 hover:bg-cream-100/70 flex items-center justify-between gap-3 text-left transition-[transform,background-color] duration-150 active:scale-[0.99] cursor-pointer"
@@ -316,7 +314,7 @@ export default function AdminInicioView({
             </div>
             <button
               type="button"
-              onClick={() => onNavigateTab('pedidos', undefined, 'mensajes')}
+              onClick={() => onNavigateTab('mensajes')}
               className="text-xs font-bold text-forest-800 hover:text-forest-900 inline-flex items-center gap-0.5 cursor-pointer active:scale-95 transition-transform"
             >
               <span>Abrir bandeja</span>
@@ -340,7 +338,7 @@ export default function AdminInicioView({
                   <button
                     key={order.id}
                     type="button"
-                    onClick={() => onNavigateTab('pedidos', order.id, 'mensajes')}
+                    onClick={() => onNavigateTab('mensajes', order.id)}
                     className="w-full px-5 py-3.5 hover:bg-cream-100/70 flex items-center justify-between gap-3 text-left transition-[transform,background-color] duration-150 active:scale-[0.99] cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">

@@ -17,6 +17,8 @@ import {
   ShoppingBag,
   AlertCircle,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import {
   adminMarkMessagesRead,
@@ -39,19 +41,20 @@ interface AdminPedidosViewProps {
   orders: OrderRecord[];
   products: DbProduct[];
   initialOrderId?: string | null;
-  initialMode?: 'pedidos' | 'mensajes';
+  sectionMode?: 'pedidos' | 'mensajes';
   onRefresh: () => Promise<void>;
   onOpenPayment: (orderId: string) => void;
+  onOpenMessages?: (orderId: string) => void;
 }
 
-type OrderTabFilter = 'nuevos' | 'proceso' | 'enviados' | 'mensajes';
+type LogisticsFilter = 'nuevos' | 'proceso' | 'enviados';
 
-function inferInitialFilter(
+const PAGE_SIZE = 12;
+
+function inferLogisticsFilter(
   orders: OrderRecord[],
-  initialOrderId?: string | null,
-  initialMode: 'pedidos' | 'mensajes' = 'pedidos'
-): OrderTabFilter {
-  if (initialMode === 'mensajes') return 'mensajes';
+  initialOrderId?: string | null
+): LogisticsFilter {
   if (initialOrderId) {
     const target = orders.find((o) => o.id === initialOrderId);
     if (target?.order_status === 'to_dispatch') return 'proceso';
@@ -64,14 +67,18 @@ export default function AdminPedidosView({
   orders,
   products,
   initialOrderId,
-  initialMode = 'pedidos',
+  sectionMode = 'pedidos',
   onRefresh,
   onOpenPayment,
+  onOpenMessages,
 }: AdminPedidosViewProps) {
-  const [filter, setFilter] = useState<OrderTabFilter>(() =>
-    inferInitialFilter(orders, initialOrderId, initialMode)
+  const isMessagesSection = sectionMode === 'mensajes';
+
+  const [filter, setFilter] = useState<LogisticsFilter>(() =>
+    inferLogisticsFilter(orders, initialOrderId)
   );
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(initialOrderId ?? null);
   const [mobileDetailOpen, setMobileDetailOpen] = useState<boolean>(Boolean(initialOrderId));
 
@@ -86,7 +93,6 @@ export default function AdminPedidosView({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Mapa rápido de imágenes de producto (O(1) lookup)
   const productImageMap = useMemo(() => {
     const map = new Map<string, { imagen: string; object_position: string }>();
     for (const p of products) {
@@ -108,24 +114,21 @@ export default function AdminPedidosView({
     return productImageMap.get(productName.toLowerCase()) ?? null;
   };
 
-  // Un solo recorrido sobre orders para los 4 contadores
   const counts = useMemo(() => {
     let nuevos = 0;
     let proceso = 0;
     let enviados = 0;
-    let mensajes = 0;
     for (const o of orders) {
       if (o.order_status === 'new') nuevos++;
       else if (o.order_status === 'to_dispatch') proceso++;
       else if (o.order_status === 'dispatched') enviados++;
-      if ((o.order_messages?.length ?? 0) > 0) mensajes++;
     }
-    return { nuevos, proceso, enviados, mensajes };
+    return { nuevos, proceso, enviados };
   }, [orders]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return orders.filter((o) => {
+    const list = orders.filter((o) => {
       const matchesQuery =
         !q ||
         o.code.toLowerCase().includes(q) ||
@@ -133,18 +136,47 @@ export default function AdminPedidosView({
         o.client_phone.toLowerCase().includes(q);
       if (!matchesQuery) return false;
 
+      if (isMessagesSection) {
+        return (o.order_messages?.length ?? 0) > 0;
+      }
       if (filter === 'nuevos') return o.order_status === 'new';
       if (filter === 'proceso') return o.order_status === 'to_dispatch';
-      if (filter === 'enviados') return o.order_status === 'dispatched';
-      if (filter === 'mensajes') return (o.order_messages?.length ?? 0) > 0;
-      return true;
+      return o.order_status === 'dispatched';
     });
-  }, [orders, query, filter]);
 
-  // Siempre sincronizado con la pestaña filtrada actual (nunca se queda pegado en otra pestaña)
+    if (isMessagesSection) {
+      // Conversaciones con mensajes no leídos o más recientes primero
+      return [...list].sort((a, b) => {
+        const aUnread = (a.order_messages ?? []).some(
+          (m) => m.sender === 'client' && !m.read_by_admin
+        );
+        const bUnread = (b.order_messages ?? []).some(
+          (m) => m.sender === 'client' && !m.read_by_admin
+        );
+        if (aUnread !== bUnread) return aUnread ? -1 : 1;
+        const aLast = a.order_messages?.[a.order_messages.length - 1]?.created_at ?? a.updated_at;
+        const bLast = b.order_messages?.[b.order_messages.length - 1]?.created_at ?? b.updated_at;
+        return new Date(bLast).getTime() - new Date(aLast).getTime();
+      });
+    }
+
+    return list;
+  }, [orders, query, filter, isMessagesSection]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginated = useMemo(
+    () => filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filtered, safePage]
+  );
+
   const activeOrder = useMemo(
-    () => filtered.find((o) => o.id === selectedId) ?? filtered[0] ?? null,
-    [filtered, selectedId]
+    () =>
+      filtered.find((o) => o.id === selectedId) ??
+      paginated[0] ??
+      filtered[0] ??
+      null,
+    [filtered, paginated, selectedId]
   );
 
   const currentEdit = activeOrder ? orderEdits[activeOrder.id] ?? {} : {};
@@ -335,7 +367,7 @@ export default function AdminPedidosView({
 
       <div
         className={`p-4 space-y-2.5 overflow-y-auto bg-cream-100/60 ${
-          filter === 'mensajes' ? 'max-h-[380px] min-h-[220px]' : 'max-h-64 lg:max-h-72'
+          isMessagesSection ? 'max-h-[400px] min-h-[240px]' : 'max-h-64 lg:max-h-72'
         }`}
       >
         {(activeOrder.order_messages ?? []).length === 0 ? (
@@ -458,7 +490,7 @@ export default function AdminPedidosView({
         )}
       </div>
 
-      {/* Lista de productos con miniaturas */}
+      {/* Lista de productos */}
       <div className="space-y-2.5">
         <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500">
           Productos
@@ -625,46 +657,53 @@ export default function AdminPedidosView({
 
   return (
     <div className="space-y-4">
-      {/* Barra de herramientas: Pestañas + Buscador en una sola fila en escritorio */}
+      {/* Barra de herramientas: 3 pestañas limpias en Pedidos (o resumen + buscador en Mensajes) */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="grid grid-cols-2 sm:inline-grid sm:grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200/80 shadow-2xs w-full lg:w-auto">
-          {(
-            [
-              { id: 'nuevos', label: 'Nuevos', count: counts.nuevos },
-              { id: 'proceso', label: 'En proceso', count: counts.proceso },
-              { id: 'enviados', label: 'Enviados', count: counts.enviados },
-              { id: 'mensajes', label: 'Mensajes', count: counts.mensajes },
-            ] as Array<{ id: OrderTabFilter; label: string; count: number }>
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setFilter(tab.id);
-                setSelectedId(null);
-                setMobileDetailOpen(false);
-                setFeedback(null);
-                setErrorMsg(null);
-              }}
-              className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer whitespace-nowrap ${
-                filter === tab.id
-                  ? 'bg-forest-900 text-white shadow-2xs'
-                  : 'text-stone-600 hover:bg-cream-100'
-              }`}
-            >
-              <span>{tab.label}</span>
-              <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
+        {isMessagesSection ? (
+          <p className="text-xs sm:text-sm text-stone-500">
+            Conversaciones directas con tus clientes ({filtered.length}{' '}
+            {filtered.length === 1 ? 'hilo' : 'hilos'}).
+          </p>
+        ) : (
+          <div className="grid grid-cols-3 sm:inline-grid sm:grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200/80 shadow-2xs w-full lg:w-auto">
+            {(
+              [
+                { id: 'nuevos', label: 'Nuevos', count: counts.nuevos },
+                { id: 'proceso', label: 'En proceso', count: counts.proceso },
+                { id: 'enviados', label: 'Enviados', count: counts.enviados },
+              ] as Array<{ id: LogisticsFilter; label: string; count: number }>
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setFilter(tab.id);
+                  setPage(1);
+                  setSelectedId(null);
+                  setMobileDetailOpen(false);
+                  setFeedback(null);
+                  setErrorMsg(null);
+                }}
+                className={`min-h-[38px] px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer whitespace-nowrap ${
                   filter === tab.id
-                    ? 'bg-yolk-500 text-forest-900'
-                    : 'bg-stone-100 text-stone-600'
+                    ? 'bg-forest-900 text-white shadow-2xs'
+                    : 'text-stone-600 hover:bg-cream-100'
                 }`}
               >
-                {tab.count}
-              </span>
-            </button>
-          ))}
-        </div>
+                <span>{tab.label}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
+                    filter === tab.id
+                      ? 'bg-yolk-500 text-forest-900'
+                      : 'bg-stone-100 text-stone-600'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="relative w-full lg:w-72 xl:w-80 shrink-0">
           <Search
@@ -674,10 +713,21 @@ export default function AdminPedidosView({
           />
           <input
             type="search"
-            aria-label="Buscar pedido por cliente, teléfono o código"
+            aria-label={
+              isMessagesSection
+                ? 'Buscar conversación por cliente o código'
+                : 'Buscar pedido por cliente, teléfono o código'
+            }
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar cliente, teléfono o #GJ..."
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder={
+              isMessagesSection
+                ? 'Buscar conversación o #GJ...'
+                : 'Buscar cliente, teléfono o #GJ...'
+            }
             className="w-full min-h-[42px] bg-white border border-stone-200 pl-10 pr-4 py-2 rounded-full text-xs sm:text-sm outline-none focus:border-forest-900"
           />
         </div>
@@ -685,27 +735,35 @@ export default function AdminPedidosView({
 
       {filtered.length === 0 ? (
         <div className="bg-white rounded-[26px] border border-stone-200/90 p-10 text-center space-y-2 shadow-2xs">
-          <ShoppingBag size={28} className="mx-auto text-stone-300" />
+          {isMessagesSection ? (
+            <MessageSquare size={28} className="mx-auto text-stone-300" />
+          ) : (
+            <ShoppingBag size={28} className="mx-auto text-stone-300" />
+          )}
           <p className="font-serif text-lg font-bold text-forest-900">
-            No hay elementos en esta sección
+            {isMessagesSection
+              ? 'No hay conversaciones todavía'
+              : 'No hay pedidos en esta sección'}
           </p>
           <p className="text-xs text-stone-500">
-            Cuando recibas nuevos pedidos o mensajes en esta categoría, aparecerán aquí.
+            {isMessagesSection
+              ? 'Cuando un cliente escriba una consulta en su pedido, aparecerá aquí.'
+              : 'Cuando recibas pedidos en esta categoría, aparecerán aquí.'}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* ===================================================
-              LISTA IZQUIERDA (Sticky scrollable en PC)
+              LISTA IZQUIERDA CON PAGINACIÓN NUMERADA
           =================================================== */}
           <div
             className={`lg:col-span-5 xl:col-span-4 space-y-3 min-w-0 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-108px)] lg:overflow-y-auto lg:pr-1 ${
               mobileDetailOpen ? 'hidden lg:block' : 'block'
             }`}
           >
-            {filter === 'mensajes' ? (
+            {isMessagesSection ? (
               <div className="bg-white rounded-[24px] border border-stone-200/90 shadow-2xs divide-y divide-stone-100 overflow-hidden">
-                {filtered.map((order) => {
+                {paginated.map((order) => {
                   const active = order.id === activeOrder?.id;
                   const msgs = order.order_messages ?? [];
                   const last = msgs[msgs.length - 1];
@@ -766,7 +824,7 @@ export default function AdminPedidosView({
                 })}
               </div>
             ) : (
-              filtered.map((order) => {
+              paginated.map((order) => {
                 const active = order.id === activeOrder?.id;
                 const firstItem = order.order_items?.[0];
                 const extraCount = Math.max(0, (order.order_items?.length ?? 0) - 1);
@@ -855,7 +913,6 @@ export default function AdminPedidosView({
                       </div>
                     </div>
 
-                    {/* Botones contextuales según estado del pago */}
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
@@ -889,11 +946,7 @@ export default function AdminPedidosView({
                       ) : (
                         <button
                           type="button"
-                          onClick={() => {
-                            setFilter('mensajes');
-                            setSelectedId(order.id);
-                            setMobileDetailOpen(true);
-                          }}
+                          onClick={() => onOpenMessages?.(order.id)}
                           className="min-h-[36px] px-2.5 rounded-full bg-cream-100 hover:bg-cream-200 border border-stone-200 text-forest-900 text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
                         >
                           Abrir chat
@@ -904,10 +957,37 @@ export default function AdminPedidosView({
                 );
               })
             )}
+
+            {/* Paginación numerada cuando hay más de PAGE_SIZE elementos */}
+            {totalPages > 1 && (
+              <div className="bg-white rounded-2xl border border-stone-200/90 px-3 py-2.5 flex items-center justify-between gap-2 text-xs">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-cream-100 hover:bg-cream-200 disabled:opacity-45 font-bold text-forest-900 cursor-pointer"
+                >
+                  <ChevronLeft size={14} />
+                  <span>Ant.</span>
+                </button>
+                <span className="font-semibold text-stone-600 tabular-nums">
+                  Pág. {safePage} de {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-cream-100 hover:bg-cream-200 disabled:opacity-45 font-bold text-forest-900 cursor-pointer"
+                >
+                  <span>Sig.</span>
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* ===================================================
-              DERECHA: EN MODO MENSAJES EL CHAT VA PRIMERO
+              DERECHA: EN MENSAJES EL CHAT VA PRIMERO
           =================================================== */}
           {activeOrder && (
             <div
@@ -941,7 +1021,7 @@ export default function AdminPedidosView({
                 </div>
               )}
 
-              {filter === 'mensajes' ? (
+              {isMessagesSection ? (
                 <>
                   {chatCard}
                   {detailCard}

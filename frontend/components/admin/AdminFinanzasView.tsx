@@ -9,6 +9,9 @@ import {
   Save,
   X,
   AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  Calendar,
 } from 'lucide-react';
 import { adminCreateLedgerEntry, adminDeleteLedgerEntry } from '@/lib/supabase';
 import {
@@ -25,6 +28,9 @@ interface AdminFinanzasViewProps {
 }
 
 type FinanceTab = 'ventas' | 'compras' | 'gastos';
+type PeriodFilter = 'mes_actual' | 'mes_anterior' | 'ultimos_30' | 'todo';
+
+const PAGE_SIZE = 15;
 
 function isCompraEntry(e: LedgerEntryRecord): boolean {
   if (e.entry_type !== 'gasto') return false;
@@ -43,9 +49,23 @@ function matchesFinanceTab(e: LedgerEntryRecord, tab: FinanceTab): boolean {
   return e.entry_type === 'gasto';
 }
 
+function getPreviousMonthPrefix(todayIso: string): string {
+  const [yStr, mStr] = todayIso.split('-');
+  let year = Number(yStr);
+  let month = Number(mStr) - 1;
+  if (month < 1) {
+    month = 12;
+    year -= 1;
+  }
+  return `${year}-${String(month).padStart(2, '0')}`;
+}
+
 export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasViewProps) {
   const baseId = useId();
   const [tab, setTab] = useState<FinanceTab>('ventas');
+  const [period, setPeriod] = useState<PeriodFilter>('mes_actual');
+  const [page, setPage] = useState(1);
+
   const [formOpen, setFormOpen] = useState(false);
   const [entryType, setEntryType] = useState<LedgerType>('venta');
   const [concept, setConcept] = useState('');
@@ -58,11 +78,16 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
 
   const todayIso = getPeruTodayIso();
 
-  // Totales de hoy (reconciliados con la pestaña activa y hora Perú)
-  const { ventasHoy, gastosHoy, comprasHoy, filtered, last7Days } = useMemo(() => {
+  const { ventasHoy, gastosHoy, comprasHoy, filtered, periodSum, last7Days } = useMemo(() => {
+    const currentMonthPrefix = todayIso.slice(0, 7);
+    const prevMonthPrefix = getPreviousMonthPrefix(todayIso);
+    const todayNoon = new Date(`${todayIso}T12:00:00-05:00`);
+    const thirtyDaysAgoIso = getPeruDateIso(new Date(todayNoon.getTime() - 29 * 86_400_000));
+
     let ventas = 0;
     let gastos = 0;
     let compras = 0;
+    let periodTotal = 0;
     const filteredList: LedgerEntryRecord[] = [];
     const totalsByDate = new Map<string, number>();
 
@@ -76,15 +101,27 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
         }
       }
       if (matchesFinanceTab(e, tab)) {
-        filteredList.push(e);
         totalsByDate.set(e.entry_date, (totalsByDate.get(e.entry_date) ?? 0) + val);
+
+        const matchesPeriod =
+          period === 'todo'
+            ? true
+            : period === 'mes_actual'
+            ? e.entry_date.startsWith(currentMonthPrefix)
+            : period === 'mes_anterior'
+            ? e.entry_date.startsWith(prevMonthPrefix)
+            : e.entry_date >= thirtyDaysAgoIso;
+
+        if (matchesPeriod) {
+          filteredList.push(e);
+          periodTotal += val;
+        }
       }
     }
 
     const days: Array<{ iso: string; label: string; total: number }> = [];
-    const now = new Date();
     for (let i = 6; i >= 0; i--) {
-      const d = new Date(now.getTime() - i * 86_400_000);
+      const d = new Date(todayNoon.getTime() - i * 86_400_000);
       const iso = getPeruDateIso(d);
       const label = d
         .toLocaleDateString('es-PE', { timeZone: 'America/Lima', weekday: 'narrow' })
@@ -98,18 +135,28 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
       gastosHoy: gastos,
       comprasHoy: compras,
       filtered: filteredList,
+      periodSum: periodTotal,
       last7Days: days.map((d) => ({
         ...d,
         scale: d.total === 0 ? 0.12 : Math.max(0.22, d.total / max),
       })),
     };
-  }, [ledger, tab, todayIso]);
+  }, [ledger, tab, period, todayIso]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginated = useMemo(
+    () => filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filtered, safePage]
+  );
 
   const openQuickForm = (type: LedgerType, presetPrefix = '') => {
     setEntryType(type);
     setErrorMsg(null);
     setConcept((prev) => {
-      if (presetPrefix) return prev.trim() === '' || prev.startsWith('Compra de alimento') ? presetPrefix : prev;
+      if (presetPrefix) {
+        return prev.trim() === '' || prev.startsWith('Compra de alimento') ? presetPrefix : prev;
+      }
       return prev.startsWith('Compra de alimento') ? '' : prev;
     });
     setFormOpen(true);
@@ -173,14 +220,18 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
   const metricAmount =
     tab === 'ventas' ? ventasHoy : tab === 'compras' ? comprasHoy : gastosHoy;
 
+  const pageNumbers = useMemo(() => {
+    const start = Math.max(1, safePage - 2);
+    const end = Math.min(totalPages, start + 4);
+    const nums: number[] = [];
+    for (let i = start; i <= end; i++) nums.push(i);
+    return nums;
+  }, [safePage, totalPages]);
+
   return (
     <div className="space-y-5">
-      {/* Selector segmentado compacto + subtítulo */}
+      {/* Selector Ventas/Compras/Gastos + Filtro de periodo */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <p className="text-xs sm:text-sm text-stone-500">
-          Ventas aprobadas, compras de alimento/vacunas y gastos diarios (hora Perú).
-        </p>
-
         <div className="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200/80 shadow-2xs w-full md:w-auto md:min-w-[300px]">
           {(
             [
@@ -194,6 +245,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
               type="button"
               onClick={() => {
                 setTab(t.id);
+                setPage(1);
                 setConfirmDeleteId(null);
               }}
               className={`min-h-[38px] px-4 rounded-xl text-xs sm:text-sm font-bold transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer ${
@@ -205,6 +257,27 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
               {t.label}
             </button>
           ))}
+        </div>
+
+        <div className="flex items-center gap-2 self-end md:self-auto">
+          <Calendar size={15} className="text-forest-800 shrink-0" aria-hidden="true" />
+          <label htmlFor={`${baseId}-period`} className="sr-only">
+            Filtrar por periodo
+          </label>
+          <select
+            id={`${baseId}-period`}
+            value={period}
+            onChange={(e) => {
+              setPeriod(e.target.value as PeriodFilter);
+              setPage(1);
+            }}
+            className="min-h-[40px] bg-white border border-stone-200 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-forest-900 outline-none focus:border-forest-900 cursor-pointer"
+          >
+            <option value="mes_actual">Este mes</option>
+            <option value="mes_anterior">Mes anterior</option>
+            <option value="ultimos_30">Últimos 30 días</option>
+            <option value="todo">Todo el historial</option>
+          </select>
         </div>
       </div>
 
@@ -218,8 +291,6 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
         </div>
       )}
 
-      {/* Tablet/Laptop (md-lg): resumen + formulario lado a lado arriba e historial ancho abajo.
-          PC (xl+): 5 columnas izquierda + 7 columnas historial a la derecha */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <div className="xl:col-span-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4 min-w-0">
           <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 space-y-4 min-w-0">
@@ -235,7 +306,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
               </span>
             </div>
 
-            {/* Gráfico de barras de 7 días con scaleY en GPU (sin reflow de height) */}
+            {/* Gráfico de barras de 7 días con scaleY en GPU */}
             <div className="pt-3 border-t border-stone-100 space-y-2">
               <div className="flex items-center justify-between text-[11px] text-stone-400 font-semibold">
                 <span>Últimos 7 días</span>
@@ -247,10 +318,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
                     : 'Todos los gastos'}
                 </span>
               </div>
-              <div
-                aria-label="Resumen últimos 7 días"
-                className="grid grid-cols-7 gap-2 pt-1"
-              >
+              <div aria-label="Resumen últimos 7 días" className="grid grid-cols-7 gap-2 pt-1">
                 {last7Days.map((day, idx) => (
                   <div key={day.iso} className="flex flex-col items-center gap-1.5">
                     <div className="w-full max-w-[26px] h-16 flex items-end">
@@ -312,7 +380,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
             </div>
           </div>
 
-          {/* Formulario rápido con etiquetas accesibles */}
+          {/* Formulario rápido */}
           <form
             onSubmit={handleAdd}
             className={`bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 space-y-3.5 min-w-0 ${
@@ -425,24 +493,36 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
           </form>
         </div>
 
-        {/* Columna derecha: Historial con confirmación de borrado en 2 pasos */}
-        <div className="xl:col-span-7 bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-3 min-w-0">
-          <div className="flex items-center justify-between">
-            <h2 className="font-serif text-lg font-bold text-forest-900">
-              Historial de {tab}
-            </h2>
-            <span className="text-xs font-semibold text-stone-400">
-              {filtered.length} {filtered.length === 1 ? 'registro' : 'registros'}
-            </span>
+        {/* Columna derecha: Historial con filtro por periodo y paginación numerada */}
+        <div className="xl:col-span-7 bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-4 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
+            <div>
+              <h2 className="font-serif text-lg font-bold text-forest-900">
+                Historial de {tab}
+              </h2>
+              <p className="text-xs text-stone-400">
+                {filtered.length} {filtered.length === 1 ? 'registro' : 'registros'} en el periodo
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-[11px] font-semibold text-stone-400">Total del periodo</p>
+              <p
+                className={`font-mono text-base font-bold tabular-nums ${
+                  tab === 'ventas' ? 'text-forest-900' : 'text-red-700'
+                }`}
+              >
+                {formatPEN(periodSum)}
+              </p>
+            </div>
           </div>
 
-          {filtered.length === 0 ? (
+          {paginated.length === 0 ? (
             <div className="py-12 text-center text-xs sm:text-sm text-stone-500">
-              No hay movimientos en esta pestaña todavía.
+              No hay movimientos de {tab} en este periodo.
             </div>
           ) : (
             <div className="divide-y divide-stone-100">
-              {filtered.map((entry) => {
+              {paginated.map((entry) => {
                 const isSale = entry.entry_type === 'venta';
                 const confirming = confirmDeleteId === entry.id;
                 const isDeleting = deletingId === entry.id;
@@ -500,6 +580,51 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {/* Paginación numerada para grandes volúmenes */}
+          {totalPages > 1 && (
+            <div className="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <span className="text-stone-500 tabular-nums">
+                Mostrando {(safePage - 1) * PAGE_SIZE + 1}–
+                {Math.min(safePage * PAGE_SIZE, filtered.length)} de {filtered.length}
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  aria-label="Página anterior"
+                  className="w-8 h-8 rounded-lg bg-cream-100 hover:bg-cream-200 disabled:opacity-45 text-forest-900 flex items-center justify-center cursor-pointer"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                {pageNumbers.map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => setPage(num)}
+                    aria-current={num === safePage ? 'page' : undefined}
+                    className={`min-w-[32px] h-8 px-2 rounded-lg font-bold tabular-nums cursor-pointer transition-colors ${
+                      num === safePage
+                        ? 'bg-forest-900 text-white'
+                        : 'bg-cream-100 hover:bg-cream-200 text-forest-900'
+                    }`}
+                  >
+                    {num}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  aria-label="Página siguiente"
+                  className="w-8 h-8 rounded-lg bg-cream-100 hover:bg-cream-200 disabled:opacity-45 text-forest-900 flex items-center justify-center cursor-pointer"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
             </div>
           )}
         </div>
