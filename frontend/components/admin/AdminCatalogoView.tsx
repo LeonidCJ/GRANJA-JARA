@@ -110,42 +110,43 @@ export default function AdminCatalogoView({
 
   return (
     <div className="space-y-5">
-      <div className="hidden lg:block">
-        <h1 className="font-serif text-3xl font-bold text-forest-900">Catálogo</h1>
-        <p className="text-xs text-stone-500">
+      <div className="hidden md:block">
+        <h1 className="font-serif text-2xl lg:text-3xl font-bold text-forest-900 leading-tight">
+          Catálogo
+        </h1>
+        <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
           Edita precios, stock y datos de cobro Yape/transferencia en tiempo real.
         </p>
       </div>
 
-      {/* 2 pestañas superiores exactas al mockup: Productos | Precios, Stock y Pagos */}
-      <div className="grid grid-cols-2 border-b border-stone-200 bg-white rounded-t-2xl px-2 pt-1">
-        <button
-          type="button"
-          onClick={() => setSectionTab('productos')}
-          className={`py-3 text-xs sm:text-sm font-bold border-b-2 transition-colors cursor-pointer ${
-            sectionTab === 'productos'
-              ? 'border-forest-900 text-forest-900'
-              : 'border-transparent text-stone-400 hover:text-stone-700'
-          }`}
-        >
-          Productos ({products.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setSectionTab('precios_pagos')}
-          className={`py-3 text-xs sm:text-sm font-bold border-b-2 transition-colors cursor-pointer ${
-            sectionTab === 'precios_pagos'
-              ? 'border-forest-900 text-forest-900'
-              : 'border-transparent text-stone-400 hover:text-stone-700'
-          }`}
-        >
-          Precios, Stock y Pagos
-        </button>
-      </div>
+      {/* Pestañas superiores + filtros de categoría alineados en escritorio */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="grid grid-cols-2 sm:inline-grid sm:grid-cols-2 gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200/80 shadow-2xs w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => setSectionTab('productos')}
+            className={`min-h-[38px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-[background-color,color] duration-150 cursor-pointer whitespace-nowrap ${
+              sectionTab === 'productos'
+                ? 'bg-forest-900 text-white shadow-2xs'
+                : 'text-stone-600 hover:bg-cream-100'
+            }`}
+          >
+            Productos ({products.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSectionTab('precios_pagos')}
+            className={`min-h-[38px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-[background-color,color] duration-150 cursor-pointer whitespace-nowrap ${
+              sectionTab === 'precios_pagos'
+                ? 'bg-forest-900 text-white shadow-2xs'
+                : 'text-stone-600 hover:bg-cream-100'
+            }`}
+          >
+            Precios, Stock y Pagos
+          </button>
+        </div>
 
-      {sectionTab === 'productos' ? (
-        <div className="space-y-4">
-          {/* Filtros de categoría */}
+        {sectionTab === 'productos' && (
           <div className="flex flex-wrap gap-2">
             {(['TODOS', 'POLLOS', 'HUEVOS', 'SERVICIOS'] as const).map((cat) => (
               <button
@@ -168,9 +169,13 @@ export default function AdminCatalogoView({
               </button>
             ))}
           </div>
+        )}
+      </div>
 
-          {/* Tarjetas limpias estilo mockup (foto + nombre + precio + píldora Stock + botón lápiz) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      {sectionTab === 'productos' ? (
+        <div className="space-y-4">
+          {/* Tarjetas limpias: 1 col móvil, 2 col tablet/laptop, 3 col escritorio (xl+) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
             {filtered.map((product) => {
               const d = getProductDraft(product);
               const isEditing = editingId === product.id;
@@ -180,7 +185,7 @@ export default function AdminCatalogoView({
               return (
                 <div
                   key={product.id}
-                  className="bg-white rounded-[22px] border border-stone-200/90 shadow-2xs p-4 space-y-3.5 transition-all"
+                  className="bg-white rounded-[22px] border border-stone-200/90 hover:border-forest-300/80 shadow-2xs p-4 space-y-3.5 transition-[border-color,box-shadow] duration-150 min-w-0"
                 >
                   <div className="flex items-center gap-3.5">
                     <div className="w-16 h-16 rounded-2xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0">
@@ -249,10 +254,10 @@ export default function AdminCatalogoView({
                     </p>
                   )}
 
-                  {/* Editor desplegable al tocar el lápiz */}
+                  {/* Editor desplegable al tocar el lápiz (2 columnas cómodas para evitar compresión) */}
                   {isEditing && (
                     <div className="pt-3 border-t border-stone-100 space-y-3">
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 gap-2.5">
                         <div>
                           <label className="block text-[10px] font-bold uppercase text-stone-500 mb-1">
                             Precio S/
@@ -269,7 +274,7 @@ export default function AdminCatalogoView({
                                 [product.id]: { ...d, priceText: e.target.value },
                               }))
                             }
-                            className="w-full min-h-[38px] bg-cream-100 border border-stone-200 px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold text-forest-900"
+                            className="w-full min-h-[38px] bg-cream-100 border border-stone-200 px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold text-forest-900 outline-none focus:border-forest-900 focus:bg-white"
                           />
                         </div>
 
@@ -277,7 +282,7 @@ export default function AdminCatalogoView({
                           <label className="block text-[10px] font-bold uppercase text-stone-500 mb-1">
                             Stock
                           </label>
-                          <div className="flex items-center justify-between bg-cream-100 border border-stone-200 rounded-xl p-1 min-h-[38px]">
+                          <div className="flex items-center justify-between bg-cream-100 border border-stone-200 rounded-xl px-1.5 py-1 min-h-[38px]">
                             <button
                               type="button"
                               onClick={() =>
@@ -287,11 +292,13 @@ export default function AdminCatalogoView({
                                 }))
                               }
                               aria-label="Restar stock"
-                              className="w-6 h-6 rounded-lg bg-white flex items-center justify-center cursor-pointer"
+                              className="w-7 h-7 rounded-lg bg-white hover:bg-forest-50 flex items-center justify-center cursor-pointer shrink-0"
                             >
-                              <Minus size={11} />
+                              <Minus size={12} />
                             </button>
-                            <span className="text-xs font-bold font-mono">{d.stock}</span>
+                            <span className="text-xs font-bold font-mono tabular-nums px-1">
+                              {d.stock}
+                            </span>
                             <button
                               type="button"
                               onClick={() =>
@@ -301,16 +308,16 @@ export default function AdminCatalogoView({
                                 }))
                               }
                               aria-label="Sumar stock"
-                              className="w-6 h-6 rounded-lg bg-white flex items-center justify-center cursor-pointer"
+                              className="w-7 h-7 rounded-lg bg-white hover:bg-forest-50 flex items-center justify-center cursor-pointer shrink-0"
                             >
-                              <Plus size={11} />
+                              <Plus size={12} />
                             </button>
                           </div>
                         </div>
 
-                        <div>
+                        <div className="col-span-2">
                           <label className="block text-[10px] font-bold uppercase text-stone-500 mb-1">
-                            Estado
+                            Estado de disponibilidad
                           </label>
                           <select
                             value={d.disponibilidad}
@@ -323,7 +330,7 @@ export default function AdminCatalogoView({
                                 },
                               }))
                             }
-                            className="w-full min-h-[38px] bg-cream-100 border border-stone-200 px-2 py-1.5 rounded-xl text-xs font-semibold text-forest-900"
+                            className="w-full min-h-[38px] bg-cream-100 border border-stone-200 px-3 py-1.5 rounded-xl text-xs font-semibold text-forest-900 outline-none focus:border-forest-900 focus:bg-white"
                           >
                             <option value="DISPONIBLE">Disponible</option>
                             <option value="BAJO_PEDIDO">Bajo pedido</option>
@@ -462,11 +469,24 @@ export default function AdminCatalogoView({
             </div>
           </form>
 
-          {/* Tabla rápida de precios y stock */}
-          <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 space-y-3">
-            <h3 className="font-serif text-lg font-bold text-forest-900">
-              Ajuste rápido de precios y stock
-            </h3>
+          {/* Tabla rápida de precios y stock con columnas alineadas en PC */}
+          <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-serif text-lg font-bold text-forest-900">
+                Ajuste rápido de precios y stock
+              </h3>
+              <span className="text-xs text-stone-400 hidden sm:inline">
+                Deja el precio vacío para mostrar «A cotizar»
+              </span>
+            </div>
+
+            <div className="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_128px_92px_104px] gap-3 pb-2 border-b border-stone-200 text-[11px] font-bold uppercase tracking-wider text-stone-400">
+              <span>Producto</span>
+              <span>Precio (S/)</span>
+              <span className="text-center">Stock</span>
+              <span className="text-right">Acción</span>
+            </div>
+
             <div className="divide-y divide-stone-100">
               {products.map((product) => {
                 const d = getProductDraft(product);
@@ -475,16 +495,22 @@ export default function AdminCatalogoView({
                 return (
                   <div
                     key={product.id}
-                    className="py-3 flex flex-wrap items-center justify-between gap-3"
+                    className="py-3 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_128px_92px_104px] items-center gap-2.5 sm:gap-3"
                   >
-                    <p className="text-sm font-bold text-forest-900 min-w-[160px] flex-1">
-                      {product.nombre}
-                    </p>
-                    <div className="flex items-center gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-forest-900 truncate">
+                        {product.nombre}
+                      </p>
+                      <p className="text-[11px] text-stone-400 truncate">
+                        {product.categoria_etiqueta} · por {product.unidad_medida}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-[1fr_84px_auto] sm:contents gap-2 items-center">
                       <input
                         type="number"
                         step="0.50"
                         min="0"
+                        aria-label={`Precio de ${product.nombre}`}
                         placeholder="Cotizar"
                         value={d.priceText}
                         onChange={(e) =>
@@ -493,25 +519,29 @@ export default function AdminCatalogoView({
                             [product.id]: { ...d, priceText: e.target.value },
                           }))
                         }
-                        className="w-24 min-h-[38px] bg-cream-100 border border-stone-200 px-2.5 py-1 rounded-xl text-xs font-mono font-bold text-forest-900"
+                        className="w-full min-h-[38px] bg-cream-100 border border-stone-200 px-2.5 py-1 rounded-xl text-xs font-mono font-bold text-forest-900 outline-none focus:border-forest-900 focus:bg-white"
                       />
                       <input
                         type="number"
                         min="0"
+                        aria-label={`Stock de ${product.nombre}`}
                         value={d.stock}
                         onChange={(e) =>
                           setDrafts((prev) => ({
                             ...prev,
-                            [product.id]: { ...d, stock: Math.max(0, Number(e.target.value) || 0) },
+                            [product.id]: {
+                              ...d,
+                              stock: Math.max(0, Number(e.target.value) || 0),
+                            },
                           }))
                         }
-                        className="w-18 min-h-[38px] bg-cream-100 border border-stone-200 px-2.5 py-1 rounded-xl text-xs font-mono font-bold text-center text-forest-900"
+                        className="w-full min-h-[38px] bg-cream-100 border border-stone-200 px-2.5 py-1 rounded-xl text-xs font-mono font-bold text-center text-forest-900 outline-none focus:border-forest-900 focus:bg-white"
                       />
                       <button
                         type="button"
                         disabled={isSaving}
                         onClick={() => handleSaveProduct(product)}
-                        className={`min-h-[38px] px-3 rounded-xl text-xs font-bold cursor-pointer ${
+                        className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
                           isSaved
                             ? 'bg-yolk-500 text-forest-900'
                             : 'bg-forest-900 hover:bg-forest-800 text-white'

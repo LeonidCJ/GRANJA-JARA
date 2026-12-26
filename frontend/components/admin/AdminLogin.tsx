@@ -99,7 +99,7 @@ export default function AdminLogin({
                 setError(null);
                 setInfo(null);
               }}
-              className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`py-2 rounded-xl text-xs font-bold transition-[background-color,color,box-shadow] duration-150 cursor-pointer ${
                 mode === 'login'
                   ? 'bg-forest-900 text-white shadow-2xs'
                   : 'text-stone-600 hover:text-forest-900'
@@ -114,7 +114,7 @@ export default function AdminLogin({
                 setError(null);
                 setInfo(null);
               }}
-              className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`py-2 rounded-xl text-xs font-bold transition-[background-color,color,box-shadow] duration-150 cursor-pointer ${
                 mode === 'activate'
                   ? 'bg-forest-900 text-white shadow-2xs'
                   : 'text-stone-600 hover:text-forest-900'

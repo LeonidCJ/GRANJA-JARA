@@ -76,19 +76,19 @@ export default function AdminInicioView({
         <p className="text-xs sm:text-sm text-stone-500 mt-0.5">Hoy, {todayLabel}</p>
       </div>
 
-      {/* 4 tarjetas KPI (2x2 exacto en móvil, 4 en PC) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {/* 4 tarjetas KPI (2x2 amplio en móvil/tablet/laptop compacta, 4 columnas en escritorio xl+) */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {/* Pedidos nuevos */}
         <button
           type="button"
           onClick={() => onNavigateTab('pedidos')}
-          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-forest-400 shadow-2xs p-4 text-left space-y-2.5 transition-[transform,border-color,box-shadow] duration-150 active:scale-[0.98] cursor-pointer"
+          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-forest-400 shadow-2xs p-4 sm:p-5 text-left flex flex-col justify-between gap-3 min-w-0 transition-[transform,border-color,box-shadow] duration-150 active:scale-[0.98] cursor-pointer"
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-9 h-9 rounded-xl bg-forest-50 text-forest-900 flex items-center justify-center shrink-0">
               <ShoppingCart size={18} />
             </span>
-            <p className="text-xs font-semibold text-stone-600 leading-tight">
+            <p className="text-xs sm:text-[13px] font-semibold text-stone-600 leading-tight">
               Pedidos nuevos
             </p>
           </div>
@@ -106,13 +106,13 @@ export default function AdminInicioView({
         <button
           type="button"
           onClick={() => onNavigateTab('pagos')}
-          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-yolk-500 shadow-2xs p-4 text-left space-y-2.5 transition-[transform,border-color,box-shadow] duration-150 active:scale-[0.98] cursor-pointer"
+          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-yolk-500 shadow-2xs p-4 sm:p-5 text-left flex flex-col justify-between gap-3 min-w-0 transition-[transform,border-color,box-shadow] duration-150 active:scale-[0.98] cursor-pointer"
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
               <CreditCard size={18} />
             </span>
-            <p className="text-xs font-semibold text-stone-600 leading-tight">
+            <p className="text-xs sm:text-[13px] font-semibold text-stone-600 leading-tight">
               Pagos pendientes
             </p>
           </div>
@@ -130,19 +130,21 @@ export default function AdminInicioView({
         <button
           type="button"
           onClick={() => onNavigateTab('finanzas')}
-          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-forest-400 shadow-2xs p-4 text-left space-y-2 transition-all cursor-pointer"
+          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-forest-400 shadow-2xs p-4 sm:p-5 text-left flex flex-col justify-between gap-2.5 min-w-0 transition-[transform,border-color,box-shadow] duration-150 active:scale-[0.98] cursor-pointer"
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-9 h-9 rounded-xl bg-forest-50 text-forest-800 flex items-center justify-center shrink-0">
               <BarChart2 size={18} />
             </span>
-            <p className="text-xs font-semibold text-stone-600 leading-tight">Ventas hoy</p>
+            <p className="text-xs sm:text-[13px] font-semibold text-stone-600 leading-tight">
+              Ventas hoy
+            </p>
           </div>
-          <div className="pl-0.5">
+          <div className="pl-0.5 min-w-0">
             <p className="font-serif text-2xl sm:text-[26px] font-bold text-forest-900 tabular-nums leading-tight truncate">
               {formatPEN(salesToday)}
             </p>
-            <p className="text-[11px] font-bold text-forest-700 mt-0.5">
+            <p className="text-[11px] font-bold text-forest-700 mt-0.5 truncate">
               {todaySalesCount > 0
                 ? `${todaySalesCount} ${todaySalesCount === 1 ? 'venta' : 'ventas'} hoy`
                 : 'Sin ventas hoy'}
@@ -154,13 +156,15 @@ export default function AdminInicioView({
         <button
           type="button"
           onClick={() => onNavigateTab('catalogo')}
-          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-amber-400 shadow-2xs p-4 text-left space-y-2.5 transition-[transform,border-color,box-shadow] duration-150 active:scale-[0.98] cursor-pointer"
+          className="bg-white rounded-[22px] border border-stone-200/80 hover:border-amber-400 shadow-2xs p-4 sm:p-5 text-left flex flex-col justify-between gap-3 min-w-0 transition-[transform,border-color,box-shadow] duration-150 active:scale-[0.98] cursor-pointer"
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-9 h-9 rounded-xl bg-yolk-500/20 text-yolk-700 flex items-center justify-center shrink-0">
               <Package size={18} />
             </span>
-            <p className="text-xs font-semibold text-stone-600 leading-tight">Stock bajo</p>
+            <p className="text-xs sm:text-[13px] font-semibold text-stone-600 leading-tight">
+              Stock bajo
+            </p>
           </div>
           <p className="pl-0.5 text-sm font-bold text-amber-800">
             <span className="font-serif text-2xl font-bold tabular-nums mr-1">
@@ -171,10 +175,10 @@ export default function AdminInicioView({
         </button>
       </div>
 
-      {/* En PC: 2 columnas (Actividad reciente + Mensajes recientes). En móvil: apilado */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Tarjeta suave verde "Actividad reciente" (idéntica al mockup) */}
-        <section className="lg:col-span-7 bg-forest-50/90 rounded-[26px] border border-forest-100 p-4 sm:p-5 space-y-3">
+      {/* En laptop (lg): 50/50 cómodo; en PC (xl): 7/5 balanceado; en móvil/tablet: apilado */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-12 gap-5 items-start">
+        {/* Tarjeta suave verde "Actividad reciente" */}
+        <section className="xl:col-span-7 bg-forest-50/90 rounded-[26px] border border-forest-100 p-4 sm:p-5 space-y-3 min-w-0">
           <div className="flex items-center justify-between px-1">
             <h2 className="font-serif text-lg font-bold text-forest-900">
               Actividad reciente
@@ -266,8 +270,8 @@ export default function AdminInicioView({
           )}
         </section>
 
-        {/* Tarjeta "Mensajes" estilo bandeja WhatsApp del mockup */}
-        <section className="lg:col-span-5 bg-white rounded-[26px] border border-stone-200/90 shadow-2xs overflow-hidden">
+        {/* Tarjeta "Mensajes" estilo bandeja WhatsApp */}
+        <section className="xl:col-span-5 bg-white rounded-[26px] border border-stone-200/90 shadow-2xs overflow-hidden min-w-0">
           <div className="bg-forest-900 text-white px-5 py-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <MessageSquare size={17} className="text-yolk-500" />

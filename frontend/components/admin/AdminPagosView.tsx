@@ -151,20 +151,20 @@ export default function AdminPagosView({
 
   return (
     <div className="space-y-4">
-      {/* Encabezado PC */}
-      <div className="hidden lg:flex items-center justify-between gap-3">
+      {/* Encabezado Tablet / PC */}
+      <div className="hidden md:flex items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-3xl font-bold text-forest-900">
+          <h1 className="font-serif text-2xl lg:text-3xl font-bold text-forest-900 leading-tight">
             Validación de Pagos
           </h1>
-          <p className="text-xs text-stone-500">
+          <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
             Verifica que el dinero haya llegado a tu Yape o banco antes de aprobar.
           </p>
         </div>
         <button
           type="button"
           onClick={() => onRefresh()}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-stone-200 hover:border-forest-300 text-xs font-semibold text-forest-900 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-stone-200 hover:border-forest-300 text-xs font-semibold text-forest-900 cursor-pointer transition-colors shrink-0"
         >
           <RefreshCw size={14} />
           <span>Actualizar</span>
@@ -199,8 +199,8 @@ export default function AdminPagosView({
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Selector horizontal en móvil / Lista lateral en PC */}
-          <div className="lg:col-span-5 flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+          {/* Selector horizontal en móvil / Grid 2 col en tablet / Lista lateral sticky en PC */}
+          <div className="lg:col-span-5 xl:col-span-4 flex sm:grid sm:grid-cols-2 lg:flex lg:flex-col gap-2.5 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-108px)] lg:overflow-y-auto lg:pr-1 min-w-0">
             {queue.map((order) => {
               const active = order.id === activeOrder?.id;
               const badge = PAYMENT_STATUS_META[order.payment_status];
@@ -213,17 +213,17 @@ export default function AdminPagosView({
                     setShowObserveForm(false);
                     setObserveReason('');
                   }}
-                  className={`min-w-[220px] lg:min-w-0 lg:w-full rounded-[22px] border p-3.5 text-left transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] cursor-pointer shrink-0 ${
+                  className={`min-w-[230px] sm:min-w-0 sm:w-full rounded-[22px] border p-3.5 text-left transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] cursor-pointer shrink-0 ${
                     active
                       ? 'bg-forest-900 text-white border-forest-900 shadow-soft'
                       : 'bg-white text-forest-900 border-stone-200/90 hover:border-forest-300'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold">
+                    <span className="font-mono text-xs font-bold truncate">
                       #{order.code} · {order.payment_method}
                     </span>
-                    <span className="font-serif text-base font-bold tabular-nums">
+                    <span className="font-serif text-base font-bold tabular-nums shrink-0">
                       {formatPEN(order.total_amount)}
                     </span>
                   </div>
@@ -251,17 +251,17 @@ export default function AdminPagosView({
             })}
           </div>
 
-          {/* Tarjeta central de comprobante + botones Aprobar / Observar (estilo exacto mockup) */}
+          {/* Panel de comprobante: en PC (xl+) imagen a la izquierda y datos + acciones a la derecha */}
           {activeOrder && (
-            <div className="lg:col-span-7 space-y-4">
-              <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 space-y-4">
+            <div className="lg:col-span-7 xl:col-span-8 min-w-0">
+              <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 sm:p-6 space-y-4">
                 {/* Encabezado limpio */}
-                <div className="flex items-center justify-between gap-2">
-                  <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
+                  <div className="min-w-0">
                     <p className="text-xs font-bold uppercase tracking-wider text-stone-400">
                       Pedido #{activeOrder.code} · {activeOrder.payment_method}
                     </p>
-                    <p className="text-sm font-bold text-forest-900">
+                    <p className="text-sm sm:text-base font-bold text-forest-900 truncate">
                       {activeOrder.client_name} · {activeOrder.client_phone}
                     </p>
                   </div>
@@ -269,7 +269,7 @@ export default function AdminPagosView({
                     <button
                       type="button"
                       onClick={() => setZoomOpen(true)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-forest-50 text-forest-900 border border-forest-200 text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-50 hover:bg-forest-100 text-forest-900 border border-forest-200 text-xs font-bold cursor-pointer transition-colors shrink-0"
                     >
                       <ZoomIn size={14} />
                       <span>Ampliar</span>
@@ -277,105 +277,114 @@ export default function AdminPagosView({
                   )}
                 </div>
 
-                {/* Marco central del comprobante */}
-                <div className="rounded-3xl bg-gradient-to-b from-cream-100 to-cream-200/70 border border-stone-200/90 p-4 flex flex-col items-center justify-center text-center gap-3 min-h-[260px]">
-                  {loadingImg ? (
-                    <p className="text-xs text-stone-500">Cargando comprobante privado...</p>
-                  ) : voucherUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={voucherUrl}
-                      alt={`Comprobante del pedido ${activeOrder.code}`}
-                      onClick={() => setZoomOpen(true)}
-                      className="max-h-[360px] w-auto object-contain rounded-2xl shadow-md cursor-zoom-in"
-                    />
-                  ) : (
-                    <p className="text-xs text-stone-500 px-6">
-                      El cliente aún no subió imagen de comprobante para este pedido.
-                    </p>
-                  )}
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                  {/* Marco del comprobante */}
+                  <div className="xl:col-span-6 rounded-3xl bg-gradient-to-b from-cream-100 to-cream-200/70 border border-stone-200/90 p-4 flex flex-col items-center justify-center text-center min-h-[260px] xl:min-h-[340px]">
+                    {loadingImg ? (
+                      <p className="text-xs text-stone-500">Cargando comprobante privado...</p>
+                    ) : voucherUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={voucherUrl}
+                        alt={`Comprobante del pedido ${activeOrder.code}`}
+                        onClick={() => setZoomOpen(true)}
+                        className="max-h-[380px] xl:max-h-[430px] w-auto max-w-full object-contain rounded-2xl shadow-md cursor-zoom-in"
+                      />
+                    ) : (
+                      <p className="text-xs text-stone-500 px-6">
+                        El cliente aún no subió imagen de comprobante para este pedido.
+                      </p>
+                    )}
+                  </div>
 
-                  {/* Resumen tipo recibo debajo de la imagen */}
-                  <div className="space-y-0.5 pt-1">
-                    <p className="text-xs font-semibold text-stone-500">Monto del pedido</p>
-                    <p className="font-serif text-3xl font-bold text-forest-900 tabular-nums">
-                      {formatPEN(activeOrder.total_amount)}
-                    </p>
-                    <p className="text-xs text-stone-500">
-                      N.º de operación:{' '}
-                      <span className="font-mono font-bold text-forest-900">
-                        {activeOrder.operation_number || 'No indicado'}
-                      </span>
-                    </p>
+                  {/* Resumen de monto + botones Aprobar / Observar */}
+                  <div className="xl:col-span-6 space-y-4 flex flex-col justify-between">
+                    <div className="rounded-2xl bg-cream-100/80 border border-stone-200/80 p-4 sm:p-5 text-center xl:text-left space-y-1.5">
+                      <p className="text-xs font-semibold text-stone-500">Monto del pedido</p>
+                      <p className="font-serif text-3xl sm:text-4xl font-bold text-forest-900 tabular-nums">
+                        {formatPEN(activeOrder.total_amount)}
+                      </p>
+                      <p className="text-xs text-stone-600 pt-1">
+                        N.º de operación:{' '}
+                        <span className="font-mono font-bold text-forest-900">
+                          {activeOrder.operation_number || 'No indicado'}
+                        </span>
+                      </p>
+                      <p className="text-xs text-stone-500">
+                        Estado:{' '}
+                        <span className="font-bold text-forest-900">
+                          {PAYMENT_STATUS_META[activeOrder.payment_status].label}
+                        </span>
+                      </p>
+                    </div>
+
+                    {activeOrder.payment_status !== 'approved' && (
+                      <div className="grid grid-cols-2 gap-3">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={handleApprove}
+                          className="btn-sheen min-h-[50px] px-3 bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-soft"
+                        >
+                          <Check size={17} strokeWidth={2.6} className="text-yolk-500 shrink-0" />
+                          <span>{busy ? 'Guardando...' : 'Aprobar Pago'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setShowObserveForm((v) => !v)}
+                          className="btn-sheen min-h-[50px] px-3 bg-yolk-500 hover:bg-yolk-600 disabled:opacity-60 text-forest-900 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-vibrant"
+                        >
+                          <Search size={16} strokeWidth={2.4} className="shrink-0" />
+                          <span>Observar</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {showObserveForm && (
+                      <form
+                        onSubmit={handleObserve}
+                        className="rounded-2xl bg-amber-50 border border-amber-200 p-4 space-y-3"
+                      >
+                        <p className="text-xs font-bold text-amber-950">
+                          Motivo de la observación (lo verá el cliente):
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {[
+                            'Captura borrosa o cortada',
+                            'El monto no coincide',
+                            'Aún no figura el abono en cuenta',
+                          ].map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setObserveReason(preset)}
+                              className="px-2.5 py-1 rounded-full bg-white border border-amber-300 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                            >
+                              {preset}
+                            </button>
+                          ))}
+                        </div>
+                        <input
+                          type="text"
+                          required
+                          value={observeReason}
+                          onChange={(e) => setObserveReason(e.target.value)}
+                          placeholder="Escribe la indicación para el cliente..."
+                          className="w-full min-h-[42px] bg-white border border-amber-300 px-3 py-2 rounded-xl text-sm text-stone-800"
+                        />
+                        <button
+                          type="submit"
+                          disabled={busy}
+                          className="w-full min-h-[42px] bg-amber-700 hover:bg-amber-800 text-white rounded-xl font-bold text-xs cursor-pointer"
+                        >
+                          Enviar observación al cliente
+                        </button>
+                      </form>
+                    )}
                   </div>
                 </div>
-
-                {/* Dos botones grandes lado a lado incluso en móvil (idéntico al mockup) */}
-                {activeOrder.payment_status !== 'approved' && (
-                  <div className="grid grid-cols-2 gap-3 pt-1">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={handleApprove}
-                      className="btn-sheen min-h-[50px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-soft"
-                    >
-                      <Check size={18} strokeWidth={2.6} className="text-yolk-500" />
-                      <span>{busy ? 'Guardando...' : 'Aprobar Pago'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setShowObserveForm((v) => !v)}
-                      className="btn-sheen min-h-[50px] bg-yolk-500 hover:bg-yolk-600 disabled:opacity-60 text-forest-900 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-vibrant"
-                    >
-                      <Search size={17} strokeWidth={2.4} />
-                      <span>Observar</span>
-                    </button>
-                  </div>
-                )}
-
-                {showObserveForm && (
-                  <form
-                    onSubmit={handleObserve}
-                    className="rounded-2xl bg-amber-50 border border-amber-200 p-4 space-y-3"
-                  >
-                    <p className="text-xs font-bold text-amber-950">
-                      Motivo de la observación (lo verá el cliente):
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        'Captura borrosa o cortada',
-                        'El monto no coincide',
-                        'Aún no figura el abono en cuenta',
-                      ].map((preset) => (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => setObserveReason(preset)}
-                          className="px-2.5 py-1 rounded-full bg-white border border-amber-300 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
-                        >
-                          {preset}
-                        </button>
-                      ))}
-                    </div>
-                    <input
-                      type="text"
-                      required
-                      value={observeReason}
-                      onChange={(e) => setObserveReason(e.target.value)}
-                      placeholder="Escribe la indicación para el cliente..."
-                      className="w-full min-h-[42px] bg-white border border-amber-300 px-3 py-2 rounded-xl text-sm text-stone-800"
-                    />
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="w-full min-h-[42px] bg-amber-700 hover:bg-amber-800 text-white rounded-xl font-bold text-xs cursor-pointer"
-                    >
-                      Enviar observación al cliente
-                    </button>
-                  </form>
-                )}
               </div>
             </div>
           )}

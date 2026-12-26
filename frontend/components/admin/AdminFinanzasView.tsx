@@ -110,63 +110,77 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
 
   return (
     <div className="space-y-5">
-      <div className="hidden lg:block">
-        <h1 className="font-serif text-3xl font-bold text-forest-900">Finanzas</h1>
-        <p className="text-xs text-stone-500">
-          Ventas aprobadas, compras de alimento/vacunas y gastos diarios de la granja.
-        </p>
+      {/* Encabezado + selector segmentado alineado en tablet/PC */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div className="hidden md:block">
+          <h1 className="font-serif text-2xl lg:text-3xl font-bold text-forest-900 leading-tight">
+            Finanzas
+          </h1>
+          <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
+            Ventas aprobadas, compras de alimento/vacunas y gastos diarios de la granja.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200/80 shadow-2xs w-full md:w-auto md:min-w-[300px]">
+          {(
+            [
+              { id: 'ventas', label: 'Ventas' },
+              { id: 'compras', label: 'Compras' },
+              { id: 'gastos', label: 'Gastos' },
+            ] as Array<{ id: FinanceTab; label: string }>
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`min-h-[38px] px-4 rounded-xl text-xs sm:text-sm font-bold transition-[background-color,color] duration-150 cursor-pointer ${
+                tab === t.id
+                  ? 'bg-forest-900 text-white shadow-2xs'
+                  : 'text-stone-600 hover:bg-cream-100'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* 3 pestañas superiores exactas al mockup: Ventas / Compras / Gastos */}
-      <div className="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200/80 shadow-2xs">
-        {(
-          [
-            { id: 'ventas', label: 'Ventas' },
-            { id: 'compras', label: 'Compras' },
-            { id: 'gastos', label: 'Gastos' },
-          ] as Array<{ id: FinanceTab; label: string }>
-        ).map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`min-h-[38px] rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
-              tab === t.id
-                ? 'bg-forest-900 text-white shadow-2xs'
-                : 'text-stone-600 hover:bg-cream-100'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Columna izquierda: Tarjeta con gráfico 7 días + 3 accesos rápidos (estilo mockup) */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 space-y-5">
-            <div className="flex items-end justify-between gap-4">
-              <div>
+      {/* Tablet/Laptop (md-lg): resumen + formulario lado a lado arriba e historial ancho abajo.
+          PC (xl+): 5 columnas izquierda (sticky) + 7 columnas historial a la derecha */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div className="xl:col-span-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4 min-w-0">
+          <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 space-y-4 min-w-0">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
                 <p className="text-xs font-semibold text-stone-500">{metricLabel}</p>
-                <p className="font-serif text-3xl font-bold text-forest-900 tabular-nums mt-0.5">
+                <p className="font-serif text-3xl font-bold text-forest-900 tabular-nums mt-0.5 truncate">
                   {formatPEN(metricAmount)}
                 </p>
-                <p className="text-xs font-bold text-forest-700 mt-1">
-                  Saldo neto hoy: {formatPEN(ventasHoy - gastosHoy)}
-                </p>
               </div>
+              <span className="px-2.5 py-1 rounded-full bg-forest-50 border border-forest-100 text-[11px] font-bold text-forest-800 shrink-0 tabular-nums">
+                Neto: {formatPEN(ventasHoy - gastosHoy)}
+              </span>
+            </div>
 
-              {/* Mini gráfico de barras de 7 días (idéntico al mockup) */}
+            {/* Gráfico de barras de 7 días en fila propia (nunca choca con el monto) */}
+            <div className="pt-3 border-t border-stone-100 space-y-2">
+              <div className="flex items-center justify-between text-[11px] text-stone-400 font-semibold">
+                <span>Últimos 7 días</span>
+                <span>{tab === 'ventas' ? 'Ingresos' : 'Egresos'}</span>
+              </div>
               <div
                 aria-label="Resumen últimos 7 días"
-                className="flex items-end gap-1.5 h-16 shrink-0"
+                className="grid grid-cols-7 gap-2 h-20 items-end pt-1"
               >
                 {last7Days.map((day, idx) => (
-                  <div key={day.iso} className="flex flex-col items-center gap-1 h-full justify-end">
+                  <div
+                    key={day.iso}
+                    className="flex flex-col items-center gap-1 h-full justify-end"
+                  >
                     <div
                       title={`${day.iso}: ${formatPEN(day.total)}`}
                       style={{ height: `${day.pct}%` }}
-                      className={`w-3.5 rounded-t-md transition-all ${
+                      className={`w-full max-w-[26px] rounded-t-md transition-[height,background-color] duration-200 ${
                         idx === last7Days.length - 1
                           ? 'bg-forest-900'
                           : day.total > 0
@@ -174,13 +188,13 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
                           : 'bg-forest-100'
                       }`}
                     />
-                    <span className="text-[9px] font-bold text-stone-400">{day.label}</span>
+                    <span className="text-[10px] font-bold text-stone-400">{day.label}</span>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Registrar movimiento — 3 bloques cuadrados estilo mockup */}
+            {/* Registrar movimiento — 3 bloques cuadrados */}
             <div className="space-y-2.5 pt-3 border-t border-stone-100">
               <p className="text-xs font-bold text-forest-900">Registrar movimiento</p>
               <div className="grid grid-cols-3 gap-2.5">
@@ -220,11 +234,11 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
             </div>
           </div>
 
-          {/* Formulario rápido (visible en PC o al tocar uno de los 3 botones en móvil) */}
+          {/* Formulario rápido (siempre visible en tablet/PC; plegable en móvil) */}
           <form
             onSubmit={handleAdd}
-            className={`bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 space-y-3.5 ${
-              formOpen ? 'block' : 'hidden lg:block'
+            className={`bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 space-y-3.5 min-w-0 ${
+              formOpen ? 'block' : 'hidden md:block'
             }`}
           >
             <div className="flex items-center justify-between">
@@ -235,7 +249,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
                 type="button"
                 onClick={() => setFormOpen(false)}
                 aria-label="Cerrar formulario"
-                className="lg:hidden w-8 h-8 rounded-full bg-cream-100 flex items-center justify-center text-stone-500 cursor-pointer"
+                className="md:hidden w-8 h-8 rounded-full bg-cream-100 flex items-center justify-center text-stone-500 cursor-pointer"
               >
                 <X size={15} />
               </button>
@@ -245,7 +259,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
               <button
                 type="button"
                 onClick={() => setEntryType('venta')}
-                className={`min-h-[38px] rounded-xl text-xs font-bold border cursor-pointer ${
+                className={`min-h-[38px] rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
                   entryType === 'venta'
                     ? 'bg-forest-900 text-white border-forest-900'
                     : 'bg-cream-100 text-forest-900 border-stone-200'
@@ -256,7 +270,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
               <button
                 type="button"
                 onClick={() => setEntryType('gasto')}
-                className={`min-h-[38px] rounded-xl text-xs font-bold border cursor-pointer ${
+                className={`min-h-[38px] rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
                   entryType === 'gasto'
                     ? 'bg-red-700 text-white border-red-700'
                     : 'bg-cream-100 text-stone-700 border-stone-200'
@@ -313,7 +327,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
         </div>
 
         {/* Columna derecha: Historial de movimientos */}
-        <div className="lg:col-span-7 bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 space-y-3">
+        <div className="xl:col-span-7 bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-3 min-w-0">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-lg font-bold text-forest-900">
               Historial de {tab}
@@ -324,7 +338,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
           </div>
 
           {filtered.length === 0 ? (
-            <div className="py-10 text-center text-xs text-stone-500">
+            <div className="py-12 text-center text-xs sm:text-sm text-stone-500">
               No hay movimientos en esta pestaña todavía.
             </div>
           ) : (
@@ -344,7 +358,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
                         {entry.payment_method} · {entry.entry_date}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2.5 shrink-0">
                       <span
                         className={`font-mono text-sm font-bold tabular-nums ${
                           isSale ? 'text-forest-800' : 'text-red-700'
@@ -356,7 +370,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
                         type="button"
                         onClick={() => handleDelete(entry.id)}
                         aria-label={`Eliminar ${entry.concept}`}
-                        className="p-1.5 rounded-lg text-stone-300 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                        className="p-1.5 rounded-lg text-stone-300 hover:text-red-600 hover:bg-red-50 cursor-pointer transition-colors"
                       >
                         <Trash2 size={14} />
                       </button>

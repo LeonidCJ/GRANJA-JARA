@@ -259,59 +259,72 @@ export default function AdminPedidosView({
 
   return (
     <div className="space-y-4">
-      {/* Encabezado + Buscador */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="hidden lg:block">
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-forest-900">
-            Pedidos y Mensajes
-          </h1>
-          <p className="text-xs text-stone-500">
-            Gestiona pedidos nuevos, pagos, envíos por ETSA/Framel y chat directo.
-          </p>
+      {/* Encabezado + Barra de herramientas (Pestañas + Buscador alineados en PC) */}
+      <div className="space-y-3">
+        <div className="hidden md:flex items-end justify-between gap-4">
+          <div>
+            <h1 className="font-serif text-2xl lg:text-3xl font-bold text-forest-900 leading-tight">
+              Pedidos y Mensajes
+            </h1>
+            <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
+              Gestiona pedidos nuevos, pagos, envíos por ETSA/Framel y chat directo.
+            </p>
+          </div>
         </div>
 
-        <div className="relative w-full sm:w-72">
-          <Search
-            size={16}
-            aria-hidden="true"
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar cliente, teléfono o #GJ..."
-            className="w-full min-h-[42px] bg-white border border-stone-200 pl-10 pr-4 py-2 rounded-full text-xs sm:text-sm outline-none focus:border-forest-900"
-          />
-        </div>
-      </div>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Pestañas: 2x2 limpio en móvil, barra segmentada compacta en tablet/PC */}
+          <div className="grid grid-cols-2 sm:inline-grid sm:grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200/80 shadow-2xs w-full lg:w-auto">
+            {(
+              [
+                { id: 'nuevos', label: 'Nuevos', count: countNuevos },
+                { id: 'proceso', label: 'En proceso', count: countProceso },
+                { id: 'enviados', label: 'Enviados', count: countEnviados },
+                { id: 'mensajes', label: 'Mensajes', count: countMensajes },
+              ] as Array<{ id: OrderTabFilter; label: string; count: number }>
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setFilter(tab.id);
+                  setMobileDetailOpen(false);
+                }}
+                className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer whitespace-nowrap ${
+                  filter === tab.id
+                    ? 'bg-forest-900 text-white shadow-2xs'
+                    : 'text-stone-600 hover:bg-cream-100'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
+                    filter === tab.id
+                      ? 'bg-yolk-500 text-forest-900'
+                      : 'bg-stone-100 text-stone-600'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            ))}
+          </div>
 
-      {/* Pestañas tipo píldora del mockup: Nuevos / En proceso / Enviados / Mensajes */}
-      <div className="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200/80 shadow-2xs">
-        {(
-          [
-            { id: 'nuevos', label: `Nuevos (${countNuevos})` },
-            { id: 'proceso', label: `En proceso (${countProceso})` },
-            { id: 'enviados', label: `Enviados (${countEnviados})` },
-            { id: 'mensajes', label: `Mensajes (${countMensajes})` },
-          ] as Array<{ id: OrderTabFilter; label: string }>
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => {
-              setFilter(tab.id);
-              setMobileDetailOpen(false);
-            }}
-            className={`min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer truncate ${
-              filter === tab.id
-                ? 'bg-forest-900 text-white shadow-2xs'
-                : 'text-stone-600 hover:bg-cream-100'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+          <div className="relative w-full lg:w-72 xl:w-80 shrink-0">
+            <Search
+              size={16}
+              aria-hidden="true"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar cliente, teléfono o #GJ..."
+              className="w-full min-h-[42px] bg-white border border-stone-200 pl-10 pr-4 py-2 rounded-full text-xs sm:text-sm outline-none focus:border-forest-900"
+            />
+          </div>
+        </div>
       </div>
 
       {filtered.length === 0 ? (
@@ -327,10 +340,10 @@ export default function AdminPedidosView({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* ===================================================
-              LISTA IZQUIERDA (Tarjetas fieles al mockup)
+              LISTA IZQUIERDA (Sticky scrollable en PC)
           =================================================== */}
           <div
-            className={`lg:col-span-5 space-y-3 ${
+            className={`lg:col-span-5 xl:col-span-4 space-y-3 min-w-0 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-108px)] lg:overflow-y-auto lg:pr-1 ${
               mobileDetailOpen ? 'hidden lg:block' : 'block'
             }`}
           >
@@ -458,9 +471,9 @@ export default function AdminPedidosView({
                       </p>
                     </div>
 
-                    {/* Miniatura de producto + Botones Ver detalle / Gestionar pago */}
+                    {/* Miniatura de producto + resumen */}
                     <div className="flex items-center gap-3 pt-2 border-t border-stone-100">
-                      <div className="w-14 h-14 rounded-2xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0 flex items-center justify-center">
+                      <div className="w-12 h-12 rounded-xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0 flex items-center justify-center">
                         {thumb ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -473,42 +486,41 @@ export default function AdminPedidosView({
                         )}
                       </div>
 
-                      <div className="flex-1 min-w-0 space-y-2">
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-forest-900 truncate">
-                            {firstItem
-                              ? `${firstItem.quantity} ${firstItem.product_name}`
-                              : 'Pedido personalizado'}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold text-forest-900 truncate">
+                          {firstItem
+                            ? `${firstItem.quantity} ${firstItem.product_name}`
+                            : 'Pedido personalizado'}
+                        </p>
+                        {(firstItem?.variant_label || extraCount > 0) && (
+                          <p className="text-[11px] text-stone-500 truncate">
+                            {firstItem?.variant_label}
+                            {extraCount > 0 ? ` (+${extraCount} más)` : ''}
                           </p>
-                          {(firstItem?.variant_label || extraCount > 0) && (
-                            <p className="text-[11px] text-stone-500 truncate">
-                              {firstItem?.variant_label}
-                              {extraCount > 0 ? ` (+${extraCount} más)` : ''}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedId(order.id);
-                              setMobileDetailOpen(true);
-                              setFeedback(null);
-                            }}
-                            className="min-h-[34px] px-2.5 rounded-full border border-forest-900/30 bg-white hover:bg-forest-50 text-forest-900 text-[11px] font-bold cursor-pointer transition-colors"
-                          >
-                            Ver detalle
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onOpenPayment(order.id)}
-                            className="min-h-[34px] px-2.5 rounded-full bg-forest-900 hover:bg-forest-800 text-white text-[11px] font-bold cursor-pointer transition-colors"
-                          >
-                            Gestionar pago
-                          </button>
-                        </div>
+                        )}
                       </div>
+                    </div>
+
+                    {/* Botones ancho completo: nunca se aplastan en laptop/PC */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedId(order.id);
+                          setMobileDetailOpen(true);
+                          setFeedback(null);
+                        }}
+                        className="min-h-[36px] px-2.5 rounded-full border border-forest-900/30 bg-white hover:bg-forest-50 text-forest-900 text-xs font-bold cursor-pointer transition-colors"
+                      >
+                        Ver detalle
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenPayment(order.id)}
+                        className="min-h-[36px] px-2.5 rounded-full bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold cursor-pointer transition-colors"
+                      >
+                        Gestionar pago
+                      </button>
                     </div>
                   </div>
                 );
@@ -521,7 +533,7 @@ export default function AdminPedidosView({
           =================================================== */}
           {activeOrder && (
             <div
-              className={`lg:col-span-7 space-y-4 ${
+              className={`lg:col-span-7 xl:col-span-8 space-y-4 min-w-0 ${
                 mobileDetailOpen ? 'block' : 'hidden lg:block'
               }`}
             >
@@ -780,7 +792,7 @@ export default function AdminPedidosView({
                   <span className="text-[11px] text-sage-200">#{activeOrder.code}</span>
                 </div>
 
-                <div className="p-4 space-y-2.5 max-h-64 overflow-y-auto bg-cream-100/60">
+                <div className="p-4 space-y-2.5 max-h-64 lg:max-h-80 overflow-y-auto bg-cream-100/60">
                   {(activeOrder.order_messages ?? []).length === 0 ? (
                     <p className="text-xs text-stone-500 text-center py-5">
                       Sin mensajes todavía. Escribe aquí y el cliente lo verá en su enlace de seguimiento.

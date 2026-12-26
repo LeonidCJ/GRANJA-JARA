@@ -232,22 +232,30 @@ export default function AdminApp() {
   const currentNav = NAV_ITEMS.find((n) => n.id === activeTab) ?? NAV_ITEMS[0];
 
   return (
-    <div className="min-h-screen bg-cream-100 text-earth-900 flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-cream-100 text-earth-900 flex flex-col md:flex-row overflow-x-clip">
       {/* =======================================================
-          SIDEBAR ESCRITORIO / PC (lg+)
+          SIDEBAR TABLET / ESCRITORIO (md+):
+          - md (768-1023px): rail compacto de 80px con íconos y tooltips
+          - lg (1024-1279px): barra lateral completa de 240px
+          - xl (1280px+): barra lateral completa de 256px
       ======================================================= */}
-      <aside className="hidden lg:flex lg:w-64 xl:w-72 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-forest-900 text-white border-r border-white/10">
-        <div className="px-6 py-5 border-b border-white/12 flex items-center gap-3">
-          <BrandLogo size={46} priority alt="" />
-          <div className="min-w-0">
-            <p className="font-serif text-xl font-bold leading-tight truncate">Granja Jara</p>
+      <aside className="hidden md:flex md:w-20 lg:w-60 xl:w-64 md:flex-col md:fixed md:inset-y-0 md:left-0 z-30 bg-forest-900 text-white border-r border-white/10">
+        <div className="px-3 lg:px-5 py-4 lg:py-5 border-b border-white/12 flex items-center justify-center lg:justify-start gap-3">
+          <BrandLogo size={42} priority alt="" className="shrink-0" />
+          <div className="hidden lg:block min-w-0">
+            <p className="font-serif text-lg xl:text-xl font-bold leading-tight truncate">
+              Granja Jara
+            </p>
             <p className="text-[11px] font-semibold text-yolk-500">
               Panel Administrativo
             </p>
           </div>
         </div>
 
-        <nav aria-label="Navegación panel administrador" className="flex-1 px-3 py-5 space-y-1.5">
+        <nav
+          aria-label="Navegación panel administrador"
+          className="flex-1 px-2.5 lg:px-3 py-4 lg:py-5 space-y-1.5 overflow-y-auto"
+        >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -262,20 +270,23 @@ export default function AdminApp() {
               <button
                 key={item.id}
                 type="button"
+                title={item.label}
+                aria-label={item.label}
+                aria-current={active ? 'page' : undefined}
                 onClick={() => openTab(item.id)}
-                className={`w-full min-h-[46px] px-4 py-2.5 rounded-2xl flex items-center justify-between gap-3 text-sm font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.98] cursor-pointer ${
+                className={`relative w-full min-h-[46px] px-2 lg:px-3.5 py-2.5 rounded-2xl flex items-center justify-center lg:justify-between gap-3 text-sm font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.98] cursor-pointer ${
                   active
                     ? 'bg-yolk-500 text-forest-900 shadow-xs'
                     : 'text-sage-100 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                <span className="flex items-center gap-3">
-                  <Icon size={18} />
-                  <span>{item.label}</span>
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon size={19} className="shrink-0" />
+                  <span className="hidden lg:inline truncate">{item.label}</span>
                 </span>
                 {badge > 0 && (
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums ${
+                    className={`lg:static absolute top-1.5 right-1.5 min-w-[18px] h-[18px] lg:h-auto lg:min-w-0 px-1 lg:px-2 lg:py-0.5 rounded-full text-[10px] lg:text-[11px] font-extrabold tabular-nums flex items-center justify-center ${
                       active ? 'bg-forest-900 text-yolk-500' : 'bg-red-500 text-white'
                     }`}
                   >
@@ -287,33 +298,39 @@ export default function AdminApp() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-white/12 space-y-2">
+        <div className="p-2.5 lg:p-4 border-t border-white/12 space-y-2">
           {installPrompt && (
             <button
               type="button"
               onClick={handleInstallPwa}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-yolk-500 flex items-center justify-center gap-2 cursor-pointer"
+              title="Instalar app (PWA)"
+              aria-label="Instalar app (PWA)"
+              className="w-full min-h-[40px] px-2 lg:px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-yolk-500 flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
-              <Smartphone size={15} />
-              <span>Instalar app (PWA)</span>
+              <Smartphone size={16} className="shrink-0" />
+              <span className="hidden lg:inline truncate">Instalar app (PWA)</span>
             </button>
           )}
           <Link
             href="/"
             target="_blank"
-            className="w-full px-3.5 py-2 rounded-xl bg-white/8 hover:bg-white/15 text-xs font-semibold text-sage-100 flex items-center justify-center gap-2 transition-colors"
+            title="Ver tienda pública"
+            aria-label="Ver tienda pública"
+            className="w-full min-h-[40px] px-2 lg:px-3.5 py-2 rounded-xl bg-white/8 hover:bg-white/15 text-xs font-semibold text-sage-100 flex items-center justify-center gap-2 transition-colors"
           >
-            <span>Ver tienda pública</span>
-            <ExternalLink size={13} />
+            <ExternalLink size={15} className="shrink-0" />
+            <span className="hidden lg:inline truncate">Ver tienda pública</span>
           </Link>
-          <div className="flex items-center justify-between gap-2 pt-2 px-1">
-            <span className="text-[11px] text-sage-200/80 truncate">{session.user.email}</span>
+          <div className="flex items-center justify-center lg:justify-between gap-2 pt-1.5 px-1">
+            <span className="hidden lg:inline text-[11px] text-sage-200/80 truncate">
+              {session.user.email}
+            </span>
             <button
               type="button"
               onClick={handleLogout}
               aria-label="Cerrar sesión"
               title="Cerrar sesión"
-              className="p-2 rounded-lg bg-white/8 hover:bg-red-500/25 text-sage-100 hover:text-white cursor-pointer"
+              className="p-2 rounded-lg bg-white/8 hover:bg-red-500/25 text-sage-100 hover:text-white cursor-pointer transition-colors"
             >
               <LogOut size={15} />
             </button>
@@ -322,9 +339,9 @@ export default function AdminApp() {
       </aside>
 
       {/* =======================================================
-          CABECERA CURVA MÓVIL (< lg) — estilo mockup nativo
+          CABECERA CURVA MÓVIL (< md) — estilo app nativa
       ======================================================= */}
-      <header className="lg:hidden sticky top-0 z-30 bg-forest-900 text-white px-4 pt-3.5 pb-4 rounded-b-[26px] shadow-md">
+      <header className="md:hidden sticky top-0 z-30 bg-forest-900 text-white px-4 pt-3.5 pb-4 rounded-b-[26px] shadow-md">
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
@@ -375,7 +392,7 @@ export default function AdminApp() {
           aria-modal="true"
           aria-label="Menú del panel"
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex"
+          className="md:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -450,26 +467,30 @@ export default function AdminApp() {
       )}
 
       {/* =======================================================
-          ÁREA PRINCIPAL (Móvil + PC)
+          ÁREA PRINCIPAL (Móvil + Tablet + PC)
       ======================================================= */}
-      <div className="flex-1 lg:pl-64 xl:pl-72 flex flex-col min-w-0">
-        {/* Barra superior PC */}
-        <div className="hidden lg:flex items-center justify-between gap-4 px-8 py-4 bg-white border-b border-stone-200/80 sticky top-0 z-20">
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-bold uppercase tracking-widest text-yolk-700">
+      <div className="flex-1 md:pl-20 lg:pl-60 xl:pl-64 flex flex-col min-w-0">
+        {/* Barra superior Tablet/PC (md+) */}
+        <div className="hidden md:flex items-center justify-between gap-4 px-5 lg:px-7 xl:px-8 h-16 bg-white/95 backdrop-blur-xs border-b border-stone-200/80 sticky top-0 z-20">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="text-xs font-bold uppercase tracking-widest text-yolk-700 truncate">
               {currentNav.headerTitle}
             </span>
-            <span className="text-stone-300">·</span>
-            <span className="text-xs text-stone-500">Jumbilla, Bongará, Amazonas</span>
+            <span className="text-stone-300 shrink-0" aria-hidden="true">
+              /
+            </span>
+            <span className="text-xs text-stone-500 truncate">
+              Jumbilla, Bongará, Amazonas
+            </span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 shrink-0">
             {totalAlerts > 0 && (
               <button
                 type="button"
                 onClick={() =>
                   openTab(pendingPaymentsCount > 0 ? 'pagos' : 'pedidos', undefined, 'mensajes')
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-50 hover:bg-red-100/80 border border-red-200 text-red-700 text-xs font-bold cursor-pointer transition-colors"
               >
                 <Bell size={13} />
                 <span>{totalAlerts} pendientes</span>
@@ -478,7 +499,7 @@ export default function AdminApp() {
             <button
               type="button"
               onClick={() => void refreshAll(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-xs font-semibold text-forest-900 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-xs font-semibold text-forest-900 cursor-pointer transition-colors"
             >
               <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
               <span>{refreshing ? 'Actualizando...' : 'Actualizar'}</span>
@@ -486,7 +507,7 @@ export default function AdminApp() {
           </div>
         </div>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-24 lg:pb-10 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-4 sm:px-6 lg:px-7 xl:px-8 py-5 sm:py-6 pb-24 md:pb-10 max-w-[1440px] w-full mx-auto min-w-0">
           {activeTab === 'inicio' && (
             <AdminInicioView
               orders={orders}
@@ -532,11 +553,11 @@ export default function AdminApp() {
       </div>
 
       {/* =======================================================
-          BARRA INFERIOR FIJA MÓVIL (< lg) — 5 pestañas estilo mockup
+          BARRA INFERIOR FIJA MÓVIL (< md) — 5 pestañas estilo app
       ======================================================= */}
       <nav
         aria-label="Navegación inferior"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-stone-200/90 px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-stone-200/90 px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
       >
         <div className="grid grid-cols-5 gap-1 max-w-lg mx-auto">
           {NAV_ITEMS.map((item) => {
@@ -553,6 +574,7 @@ export default function AdminApp() {
               <button
                 key={item.id}
                 type="button"
+                aria-current={active ? 'page' : undefined}
                 onClick={() => openTab(item.id)}
                 className={`relative min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] transition-[transform,color] duration-150 active:scale-95 cursor-pointer ${
                   active
