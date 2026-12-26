@@ -25,6 +25,9 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
+  alternates: {
+    canonical: "/",
+  },
   title: {
     default: `${SITE_CONFIG.nombre} - Crianza Avícola Familiar`,
     template: `%s | ${SITE_CONFIG.nombre}`,
@@ -48,6 +51,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
+    url: "/",
     locale: "es_PE",
     siteName: SITE_CONFIG.nombre,
     title: `${SITE_CONFIG.nombre} - Crianza Avícola Familiar`,

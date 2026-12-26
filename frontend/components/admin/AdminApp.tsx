@@ -19,6 +19,7 @@ import {
   X,
   AlertCircle,
   ChevronLeft,
+  ShieldCheck,
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import AlertDialog from '@/components/ui/AlertDialog';
@@ -420,6 +421,16 @@ export default function AdminApp() {
             </button>
           )}
           <Link
+            href="/cuenta?tab=seguridad"
+            aria-label="Mi cuenta y seguridad"
+            title="Mi cuenta y seguridad"
+            className="w-full min-h-[40px] px-2 lg:px-3.5 py-2 rounded-xl bg-white/8 hover:bg-white/15 text-xs font-semibold text-sage-100 flex items-center justify-center gap-2 transition-colors"
+          >
+            <ShieldCheck size={15} className="text-yolk-500 shrink-0" />
+            <span className="hidden lg:inline truncate">Mi cuenta y seguridad</span>
+          </Link>
+
+          <Link
             href="/"
             target="_blank"
             aria-label="Ver tienda pública"
@@ -613,6 +624,15 @@ export default function AdminApp() {
                     <span>Instalar en inicio (PWA)</span>
                   </button>
                 )}
+
+                <Link
+                  href="/cuenta?tab=seguridad"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold text-white flex items-center gap-2.5 transition-colors"
+                >
+                  <ShieldCheck size={16} className="text-yolk-500 shrink-0" />
+                  <span>Mi cuenta y seguridad</span>
+                </Link>
 
                 <Link
                   href="/"
