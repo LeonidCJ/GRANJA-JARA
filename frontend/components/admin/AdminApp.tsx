@@ -678,61 +678,63 @@ export default function AdminApp() {
             </div>
           )}
 
-          {activeTab === 'inicio' && (
-            <AdminInicioView
-              orders={orders}
-              products={products}
-              ledger={ledger}
-              onNavigateTab={(tab, orderId) => openTab(tab, orderId)}
-            />
-          )}
+          <div key={activeTab} className="animate-tab-in">
+            {activeTab === 'inicio' && (
+              <AdminInicioView
+                orders={orders}
+                products={products}
+                ledger={ledger}
+                onNavigateTab={(tab, orderId) => openTab(tab, orderId)}
+              />
+            )}
 
-          {activeTab === 'pedidos' && (
-            <AdminPedidosView
-              key={`pedidos-${focusedOrderId ?? 'all'}`}
-              orders={orders}
-              products={products}
-              initialOrderId={focusedOrderId}
-              sectionMode="pedidos"
-              onRefresh={refreshAll}
-              onOpenPayment={(orderId) => openTab('pagos', orderId)}
-              onOpenMessages={(orderId) => openTab('mensajes', orderId)}
-            />
-          )}
+            {activeTab === 'pedidos' && (
+              <AdminPedidosView
+                key={`pedidos-${focusedOrderId ?? 'all'}`}
+                orders={orders}
+                products={products}
+                initialOrderId={focusedOrderId}
+                sectionMode="pedidos"
+                onRefresh={refreshAll}
+                onOpenPayment={(orderId) => openTab('pagos', orderId)}
+                onOpenMessages={(orderId) => openTab('mensajes', orderId)}
+              />
+            )}
 
-          {activeTab === 'mensajes' && (
-            <AdminPedidosView
-              key={`mensajes-${focusedOrderId ?? 'all'}`}
-              orders={orders}
-              products={products}
-              initialOrderId={focusedOrderId}
-              sectionMode="mensajes"
-              onRefresh={refreshAll}
-              onOpenPayment={(orderId) => openTab('pagos', orderId)}
-              onOpenMessages={(orderId) => openTab('mensajes', orderId)}
-            />
-          )}
+            {activeTab === 'mensajes' && (
+              <AdminPedidosView
+                key={`mensajes-${focusedOrderId ?? 'all'}`}
+                orders={orders}
+                products={products}
+                initialOrderId={focusedOrderId}
+                sectionMode="mensajes"
+                onRefresh={refreshAll}
+                onOpenPayment={(orderId) => openTab('pagos', orderId)}
+                onOpenMessages={(orderId) => openTab('mensajes', orderId)}
+              />
+            )}
 
-          {activeTab === 'pagos' && (
-            <AdminPagosView
-              key={focusedOrderId ?? 'pagos'}
-              orders={orders}
-              initialOrderId={focusedOrderId}
-              onRefresh={refreshAll}
-            />
-          )}
+            {activeTab === 'pagos' && (
+              <AdminPagosView
+                key={focusedOrderId ?? 'pagos'}
+                orders={orders}
+                initialOrderId={focusedOrderId}
+                onRefresh={refreshAll}
+              />
+            )}
 
-          {activeTab === 'catalogo' && (
-            <AdminCatalogoView
-              products={products}
-              settings={settings}
-              onRefresh={refreshAll}
-            />
-          )}
+            {activeTab === 'catalogo' && (
+              <AdminCatalogoView
+                products={products}
+                settings={settings}
+                onRefresh={refreshAll}
+              />
+            )}
 
-          {activeTab === 'finanzas' && (
-            <AdminFinanzasView ledger={ledger} onRefresh={refreshAll} />
-          )}
+            {activeTab === 'finanzas' && (
+              <AdminFinanzasView ledger={ledger} onRefresh={refreshAll} />
+            )}
+          </div>
         </main>
       </div>
 

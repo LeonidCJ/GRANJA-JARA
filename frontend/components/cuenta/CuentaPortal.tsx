@@ -1455,8 +1455,11 @@ export default function CuentaPortal() {
             </div>
           </aside>
 
-          {/* Contenido derecho (lg:col-span-9) */}
-          <div className="lg:col-span-9 min-w-0 space-y-5 animate-tab-in" key={activeTab}>
+          {/* Contenido derecho (lg:col-span-9) con altura base estable para evitar saltos al cambiar de sección */}
+          <div
+            className="lg:col-span-9 min-w-0 lg:min-h-[560px] space-y-5 animate-tab-in"
+            key={activeTab}
+          >
             {/* ====================================================
                 PESTAÑA 1: MIS PEDIDOS
             ==================================================== */}
@@ -1741,7 +1744,7 @@ export default function CuentaPortal() {
                           </Link>
                         </div>
 
-                        <div className="p-4 space-y-2.5 max-h-80 overflow-y-auto bg-cream-100/50">
+                        <div className="p-4 space-y-2.5 min-h-[280px] max-h-96 overflow-y-auto bg-cream-100/50">
                           {(activeChatOrder.order_messages ?? []).length === 0 ? (
                             <p className="text-xs text-stone-500 text-center py-8">
                               Escribe tu consulta abajo (sobre horario de envío, agencia o disponibilidad).
