@@ -11,7 +11,7 @@ import {
   Trash2,
   Store,
   Truck,
-  QrCode,
+  Smartphone,
   Landmark,
   FileText,
   Upload,
@@ -30,7 +30,6 @@ import {
   Loader2,
 } from 'lucide-react';
 import CopyButton from '@/components/contacto/CopyButton';
-import BrandLogo from '@/components/ui/BrandLogo';
 import { useCart } from '@/lib/cart-context';
 import { useCustomerAuth } from '@/lib/customer-auth-context';
 import {
@@ -59,74 +58,13 @@ const DEFAULT_SETTINGS: BusinessSettings = {
   id: 1,
   yape_number: '+51 928 311 309',
   yape_holder: 'Janine Jara · Granja Jara',
-  bank_name: 'BCP (Banco de Crédito del Perú)',
+  bank_name: '',
   bank_account: '',
   bank_cci: '',
   bank_holder: 'Janine Jara · Granja Jara',
   payment_notes:
-    'Después de realizar tu Yape o transferencia bancaria/interbancaria, sube la captura de tu comprobante aquí para validar tu pedido.',
+    'Después de realizar tu Yape al +51 928 311 309, sube la captura de tu comprobante aquí para validar tu pedido.',
 };
-
-function YapeQrVisual({ phone }: { phone: string }) {
-  const cells = [
-    [1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1],
-    [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1],
-    [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1],
-    [1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1],
-    [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1],
-    [1, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1],
-    [1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1],
-    [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [1, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1],
-    [0, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0],
-    [1, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 1],
-    [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1],
-    [1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0],
-    [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1],
-    [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 0, 1, 1, 0, 1],
-    [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0],
-    [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1],
-    [1, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0],
-    [1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1],
-  ];
-
-  return (
-    <div className="bg-white rounded-2xl border border-[#742284]/20 p-3.5 shadow-xs flex flex-col items-center gap-2 shrink-0">
-      <div className="relative w-36 h-36 rounded-xl bg-white p-2 border border-stone-200 flex items-center justify-center">
-        <svg
-          viewBox="0 0 19 19"
-          className="w-full h-full"
-          role="img"
-          aria-label={`Código QR Yape para ${phone}`}
-        >
-          {cells.map((row, r) =>
-            row.map((val, c) =>
-              val ? (
-                <rect
-                  key={`${r}-${c}`}
-                  x={c}
-                  y={r}
-                  width="0.92"
-                  height="0.92"
-                  rx="0.18"
-                  fill="#264d32"
-                />
-              ) : null
-            )
-          )}
-        </svg>
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="w-9 h-9 rounded-lg bg-white p-1 shadow-xs border border-stone-200 flex items-center justify-center">
-            <BrandLogo size={26} alt="" />
-          </div>
-        </div>
-      </div>
-      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#742284]/10 text-[#742284]">
-        QR Yape
-      </span>
-    </div>
-  );
-}
 
 export default function CheckoutPageClient() {
   const baseId = useId();
@@ -209,6 +147,11 @@ export default function CheckoutPageClient() {
   const clientAddress = formOverrides.clientAddress ?? profile?.address ?? '';
   const deliveryMethod: DeliveryMethod =
     formOverrides.deliveryMethod ?? profile?.preferred_delivery ?? 'ESTABLECIMIENTO';
+  const hasBankTransfer = Boolean(
+    settings.bank_account.trim() || settings.bank_cci.trim()
+  );
+  const effectivePaymentMethod: PaymentMethod =
+    !hasBankTransfer && paymentMethod === 'TRANSFERENCIA' ? 'YAPE' : paymentMethod;
 
   const nameError = validateFullName(clientName);
   const phoneError = validatePhone(clientPhone);
@@ -350,10 +293,10 @@ export default function CheckoutPageClient() {
         clientPhone,
         clientAddress,
         deliveryMethod,
-        paymentMethod,
+        paymentMethod: effectivePaymentMethod,
         clientNote,
         items,
-        voucherFile: paymentMethod === 'POR_DEFINIR' ? null : voucherFile,
+        voucherFile: effectivePaymentMethod === 'POR_DEFINIR' ? null : voucherFile,
         operationNumber,
       });
 
@@ -379,7 +322,7 @@ export default function CheckoutPageClient() {
           `- ${i.quantity} ${i.unitLabel} de ${i.name}${i.variantLabel ? ` (${i.variantLabel})` : ''}`
       ),
       `Entrega: ${DELIVERY_LABELS[deliveryMethod].label}.`,
-      `Pago: ${paymentMethod}.`,
+      `Pago: ${effectivePaymentMethod}.`,
     ].join('\n')
   );
 
@@ -401,7 +344,9 @@ export default function CheckoutPageClient() {
             Checkout y Pago
           </h1>
           <p className="text-sm text-stone-600">
-            Confirma tu entrega, realiza tu Yape o transferencia bancaria / CCI y sube la captura de tu recibo.
+            {hasBankTransfer
+              ? 'Confirma tu entrega, realiza tu Yape o transferencia bancaria / CCI y sube la captura de tu recibo.'
+              : 'Confirma tu entrega, realiza tu pago por Yape o solicita cotización y sube la captura de tu recibo.'}
           </p>
         </div>
 
@@ -841,18 +786,20 @@ export default function CheckoutPageClient() {
                   )}
                 </section>
 
-                {/* 3. Métodos de pago (Yape QR/número + Transferencia bancaria/interbancaria CCI) + Comprobante */}
+                {/* 3. Métodos de pago (Yape + Transferencia opcional cuando esté configurada) + Comprobante */}
                 <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 sm:p-6 space-y-5">
                   <div>
                     <h2 className="font-serif text-xl font-bold text-forest-900">
                       3. Método de pago y comprobante
                     </h2>
                     <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-                      Realiza el pago por Yape o transferencia bancaria / interbancaria y adjunta la captura de tu recibo.
+                      {hasBankTransfer
+                        ? 'Realiza el pago por Yape o transferencia bancaria / interbancaria y adjunta la captura de tu recibo.'
+                        : 'Realiza el pago por Yape al número oficial de Granja Jara y adjunta la captura de tu recibo.'}
                     </p>
                   </div>
 
-                  {hasQuotedItems && paymentMethod !== 'POR_DEFINIR' && (
+                  {hasQuotedItems && effectivePaymentMethod !== 'POR_DEFINIR' && (
                     <div className="rounded-2xl bg-amber-50 border border-amber-200/90 px-4 py-3 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                       <p className="leading-relaxed text-justify">
                         Tu pedido incluye productos cuyo precio varía según <strong>edad y color</strong>. Si aún no coordinaste el monto exacto, elige <strong>Cotizar primero</strong> para confirmarte el total antes de pagar.
@@ -867,21 +814,29 @@ export default function CheckoutPageClient() {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div
+                    className={`grid grid-cols-1 gap-2.5 ${
+                      hasBankTransfer ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+                    }`}
+                  >
                     {(
                       [
                         {
                           id: 'YAPE',
-                          label: 'Yape (QR o número)',
-                          sub: 'Validación rápida',
-                          icon: QrCode,
+                          label: 'Yape',
+                          sub: 'Pago directo al número',
+                          icon: Smartphone,
                         },
-                        {
-                          id: 'TRANSFERENCIA',
-                          label: 'Transferencia / CCI',
-                          sub: 'Bancaria e interbancaria',
-                          icon: Landmark,
-                        },
+                        ...(hasBankTransfer
+                          ? [
+                              {
+                                id: 'TRANSFERENCIA' as PaymentMethod,
+                                label: 'Transferencia / CCI',
+                                sub: 'Bancaria e interbancaria',
+                                icon: Landmark,
+                              },
+                            ]
+                          : []),
                         {
                           id: 'POR_DEFINIR',
                           label: 'Cotizar primero',
@@ -895,7 +850,7 @@ export default function CheckoutPageClient() {
                         icon: React.ComponentType<{ size?: number; className?: string }>;
                       }>
                     ).map((opt) => {
-                      const active = paymentMethod === opt.id;
+                      const active = effectivePaymentMethod === opt.id;
                       const Icon = opt.icon;
                       return (
                         <button
@@ -927,84 +882,88 @@ export default function CheckoutPageClient() {
                     })}
                   </div>
 
-                  {paymentMethod === 'YAPE' && (
-                    <div className="rounded-2xl bg-cream-100 border border-stone-200/90 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-5">
-                      <YapeQrVisual phone={settings.yape_number} />
-
-                      <div className="flex-1 w-full space-y-3 text-center sm:text-left">
-                        <div>
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-[#742284]">
-                            Paga con Yape
-                          </p>
-                          <p className="font-serif text-2xl font-bold text-forest-900 tabular-nums mt-0.5">
-                            {settings.yape_number}
-                          </p>
-                          <p className="text-xs text-stone-600 mt-0.5">
-                            Titular: <strong className="text-forest-900">{settings.yape_holder}</strong>
-                          </p>
+                  {effectivePaymentMethod === 'YAPE' && (
+                    <div className="rounded-2xl bg-cream-100 border border-stone-200/90 p-4 sm:p-5 space-y-3.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <span className="w-11 h-11 rounded-2xl bg-[#742284]/10 text-[#742284] border border-[#742284]/20 flex items-center justify-center shrink-0">
+                            <Smartphone size={20} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-[#742284]">
+                              Yape oficial · Granja Jara
+                            </p>
+                            <p className="font-serif text-2xl font-bold text-forest-900 tabular-nums mt-0.5">
+                              {settings.yape_number}
+                            </p>
+                            <p className="text-xs text-stone-600 mt-0.5">
+                              Titular: <strong className="text-forest-900">{settings.yape_holder}</strong>
+                            </p>
+                          </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        <div className="shrink-0">
                           <CopyButton value={settings.yape_number} label="Copiar número Yape" />
                         </div>
-
-                        <p className="text-[11px] text-stone-500 leading-relaxed text-justify">
-                          {settings.payment_notes}
-                        </p>
                       </div>
+
+                      <p className="text-[11px] text-stone-500 leading-relaxed text-justify pt-2.5 border-t border-stone-200/80">
+                        {settings.payment_notes}
+                      </p>
                     </div>
                   )}
 
-                  {paymentMethod === 'TRANSFERENCIA' && (
+                  {effectivePaymentMethod === 'TRANSFERENCIA' && hasBankTransfer && (
                     <div className="rounded-2xl bg-cream-100 border border-stone-200/90 p-4 sm:p-5 space-y-3.5">
                       <div className="pb-2.5 border-b border-stone-200/80">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-yolk-700">
                           Transferencia bancaria e interbancaria
                         </p>
                         <p className="font-serif text-lg font-bold text-forest-900">
-                          {settings.bank_name || 'BCP'} · {settings.bank_holder}
+                          {settings.bank_name || 'Cuenta bancaria'} · {settings.bank_holder}
                         </p>
                       </div>
 
                       <div className="grid grid-cols-1 gap-3">
-                        <div className="bg-white rounded-xl border border-stone-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="text-[11px] font-semibold text-stone-500">
-                              N.º de cuenta bancaria (mismo banco)
-                            </p>
-                            <p className="font-mono text-sm sm:text-base font-bold text-forest-900 break-all">
-                              {settings.bank_account || 'Por configurar en /admin → Catálogo → Pagos'}
-                            </p>
-                          </div>
-                          {settings.bank_account && (
+                        {settings.bank_account && (
+                          <div className="bg-white rounded-xl border border-stone-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-semibold text-stone-500">
+                                N.º de cuenta bancaria (mismo banco)
+                              </p>
+                              <p className="font-mono text-sm sm:text-base font-bold text-forest-900 break-all">
+                                {settings.bank_account}
+                              </p>
+                            </div>
                             <CopyButton value={settings.bank_account} label="Copiar cuenta" />
-                          )}
-                        </div>
-
-                        <div className="bg-white rounded-xl border border-stone-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="text-[11px] font-semibold text-stone-500">
-                              Código de Cuenta Interbancario (CCI — desde otros bancos)
-                            </p>
-                            <p className="font-mono text-sm sm:text-base font-bold text-forest-900 break-all">
-                              {settings.bank_cci || 'Por configurar en /admin → Catálogo → Pagos'}
-                            </p>
                           </div>
-                          {settings.bank_cci && (
+                        )}
+
+                        {settings.bank_cci && (
+                          <div className="bg-white rounded-xl border border-stone-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-semibold text-stone-500">
+                                Código de Cuenta Interbancario (CCI — desde otros bancos)
+                              </p>
+                              <p className="font-mono text-sm sm:text-base font-bold text-forest-900 break-all">
+                                {settings.bank_cci}
+                              </p>
+                            </div>
                             <CopyButton value={settings.bank_cci} label="Copiar CCI" />
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
 
-                  {paymentMethod === 'POR_DEFINIR' && (
+                  {effectivePaymentMethod === 'POR_DEFINIR' && (
                     <div className="rounded-2xl bg-forest-50 border border-forest-100 p-4 text-xs sm:text-sm text-forest-900 leading-relaxed text-justify">
-                      Recibiremos tu pedido para confirmar disponibilidad y el monto total exacto. Te notificaremos en tu perfil apenas esté listo para yapear o transferir.
+                      Recibiremos tu pedido para confirmar disponibilidad y el monto total exacto. Te notificaremos en tu perfil apenas esté listo para{' '}
+                      {hasBankTransfer ? 'yapear o transferir' : 'yapear'}.
                     </div>
                   )}
 
-                  {paymentMethod !== 'POR_DEFINIR' && (
+                  {effectivePaymentMethod !== 'POR_DEFINIR' && (
                     <div className="space-y-4 pt-2 border-t border-stone-100">
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
@@ -1053,7 +1012,9 @@ export default function CheckoutPageClient() {
                               </span>
                               <div className="space-y-0.5">
                                 <p className="text-sm font-bold text-forest-900">
-                                  Sube la captura de tu Yape o transferencia
+                                  {hasBankTransfer
+                                    ? 'Sube la captura de tu Yape o transferencia'
+                                    : 'Sube la captura de tu Yape'}
                                 </p>
                                 <p className="text-xs text-stone-500">
                                   Formatos JPG, PNG, WebP o HEIC (máx. 5 MB)
@@ -1199,9 +1160,9 @@ export default function CheckoutPageClient() {
                   <div className="flex items-center justify-between">
                     <span>Método de pago</span>
                     <span className="font-bold text-forest-900">
-                      {paymentMethod === 'YAPE'
+                      {effectivePaymentMethod === 'YAPE'
                         ? 'Yape'
-                        : paymentMethod === 'TRANSFERENCIA'
+                        : effectivePaymentMethod === 'TRANSFERENCIA'
                         ? 'Transferencia / CCI'
                         : 'Cotizar primero'}
                     </span>
@@ -1242,7 +1203,7 @@ export default function CheckoutPageClient() {
                         ? 'Registrando pedido...'
                         : !session
                         ? 'Inicia sesión arriba para confirmar'
-                        : voucherPreview && paymentMethod !== 'POR_DEFINIR'
+                        : voucherPreview && effectivePaymentMethod !== 'POR_DEFINIR'
                         ? 'Confirmar pedido y enviar recibo'
                         : 'Confirmar pedido'}
                     </span>

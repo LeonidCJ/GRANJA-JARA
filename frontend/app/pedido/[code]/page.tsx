@@ -117,13 +117,19 @@ export default function PedidoTrackingPage({
     return () => window.clearInterval(interval);
   }, [loadOrder, token]);
 
+  const hasBankTransfer = Boolean(
+    settings?.bank_account?.trim() || settings?.bank_cci?.trim()
+  );
+  const effectivePayMethod: PaymentMethod =
+    !hasBankTransfer && payMethod === 'TRANSFERENCIA' ? 'YAPE' : payMethod;
+
   const handleVoucherUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!order || !file) return;
     setUploading(true);
     setUploadSuccess(false);
     try {
-      await uploadGuestVoucher(order.id, token, file, payMethod, opNumber);
+      await uploadGuestVoucher(order.id, token, file, effectivePayMethod, opNumber);
       setFile(null);
       setOpNumber('');
       setUploadSuccess(true);
@@ -527,22 +533,24 @@ export default function PedidoTrackingPage({
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['YAPE', 'TRANSFERENCIA'] as PaymentMethod[]).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setPayMethod(m)}
-                        className={`py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
-                          payMethod === m
-                            ? 'bg-forest-900 text-white border-forest-900'
-                            : 'bg-cream-100 text-forest-900 border-stone-200'
-                        }`}
-                      >
-                        {m === 'YAPE' ? 'Yape' : 'Transferencia'}
-                      </button>
-                    ))}
-                  </div>
+                  {hasBankTransfer && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['YAPE', 'TRANSFERENCIA'] as PaymentMethod[]).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setPayMethod(m)}
+                          className={`py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                            effectivePayMethod === m
+                              ? 'bg-forest-900 text-white border-forest-900'
+                              : 'bg-cream-100 text-forest-900 border-stone-200'
+                          }`}
+                        >
+                          {m === 'YAPE' ? 'Yape' : 'Transferencia'}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   <input
                     type="text"
