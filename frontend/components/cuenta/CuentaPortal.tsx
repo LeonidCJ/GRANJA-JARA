@@ -2053,7 +2053,7 @@ export default function CuentaPortal() {
                         onChange={(e) =>
                           setProfileDraft((p) => ({ ...p, nickname: e.target.value }))
                         }
-                        placeholder="Ej: Leo (opcional)"
+                        placeholder="Ej: Carlos (opcional)"
                         className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
                       />
                       <p className="text-[11px] text-stone-500">

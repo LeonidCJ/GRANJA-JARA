@@ -40,7 +40,7 @@ export default function AdminLogin({
 }: AdminLoginProps) {
   const baseId = useId();
   const [mode, setMode] = useState<'login' | 'activate'>('login');
-  const [email, setEmail] = useState('leonidcalongos@gmail.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
