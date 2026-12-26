@@ -325,7 +325,14 @@ export default function AdminPagosView({
                   {/* Marco del comprobante */}
                   <div className="xl:col-span-6 rounded-3xl bg-gradient-to-b from-cream-100 to-cream-200/70 border border-stone-200/90 p-4 flex flex-col items-center justify-center text-center min-h-[260px] xl:min-h-[360px]">
                     {loadingImg ? (
-                      <p className="text-xs text-stone-500">Cargando comprobante privado...</p>
+                      <div
+                        aria-busy="true"
+                        aria-label="Cargando comprobante privado"
+                        className="w-full max-w-[260px] space-y-3"
+                      >
+                        <div className="w-full h-64 rounded-2xl skeleton-shimmer" />
+                        <p className="text-xs text-stone-500">Cargando comprobante privado...</p>
+                      </div>
                     ) : voucherUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img

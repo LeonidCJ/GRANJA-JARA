@@ -295,6 +295,8 @@ export default function AdminLogin({
               <input
                 id={`${baseId}-email`}
                 type="email"
+                inputMode="email"
+                enterKeyHint="next"
                 required
                 autoComplete="email"
                 value={email}
@@ -316,6 +318,7 @@ export default function AdminLogin({
               <input
                 id={`${baseId}-pass`}
                 type={showPass ? 'text' : 'password'}
+                enterKeyHint="done"
                 required
                 minLength={6}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
@@ -337,7 +340,7 @@ export default function AdminLogin({
             <button
               type="submit"
               disabled={loading}
-              className="btn-sheen w-full min-h-[52px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-2xl font-bold text-base flex items-center justify-center gap-2 cursor-pointer shadow-soft mt-1"
+              className="btn-sheen w-full min-h-[52px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-2xl font-bold text-base flex items-center justify-center gap-2 cursor-pointer shadow-soft mt-1"
             >
               {mode === 'login' ? (
                 <LogIn size={18} className="text-yolk-500" />

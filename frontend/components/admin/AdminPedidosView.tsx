@@ -89,6 +89,9 @@ export default function AdminPedidosView({
     >
   >({});
   const [replyText, setReplyText] = useState('');
+  const [optimisticMsgs, setOptimisticMsgs] = useState<
+    Array<{ id: string; order_id: string; body: string; created_at: string }>
+  >([]);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -306,29 +309,44 @@ export default function AdminPedidosView({
 
   const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeOrder || !replyText.trim()) return;
+    const text = replyText.trim();
+    if (!activeOrder || !text) return;
+
+    const targetOrder = activeOrder;
+    const optimisticId = `optimistic-${Date.now()}`;
+    setOptimisticMsgs((prev) => [
+      ...prev,
+      {
+        id: optimisticId,
+        order_id: targetOrder.id,
+        body: text,
+        created_at: new Date().toISOString(),
+      },
+    ]);
+    setReplyText('');
     setBusy(true);
     setErrorMsg(null);
+
     try {
-      const text = replyText.trim();
-      await adminSendMessage(activeOrder.id, text);
+      await adminSendMessage(targetOrder.id, text);
       await adminNotifyCustomer({
-        userId: activeOrder.customer_user_id,
-        orderId: activeOrder.id,
-        orderCode: activeOrder.code,
+        userId: targetOrder.customer_user_id,
+        orderId: targetOrder.id,
+        orderCode: targetOrder.code,
         kind: 'admin_message',
-        title: `Mensaje de Granja Jara (#${activeOrder.code})`,
+        title: `Mensaje de Granja Jara (#${targetOrder.code})`,
         body: text.length > 140 ? `${text.slice(0, 137)}...` : text,
       }).catch(() => {});
-      setReplyText('');
       await onRefresh();
     } catch (err) {
+      setReplyText(text);
       setErrorMsg(
         err instanceof Error
           ? err.message
           : 'No pudimos enviar el mensaje. Intenta nuevamente.'
       );
     } finally {
+      setOptimisticMsgs((prev) => prev.filter((m) => m.id !== optimisticId));
       setBusy(false);
     }
   };
@@ -370,34 +388,47 @@ export default function AdminPedidosView({
           isMessagesSection ? 'max-h-[400px] min-h-[240px]' : 'max-h-64 lg:max-h-72'
         }`}
       >
-        {(activeOrder.order_messages ?? []).length === 0 ? (
+        {(activeOrder.order_messages ?? []).length === 0 &&
+        optimisticMsgs.filter((m) => m.order_id === activeOrder.id).length === 0 ? (
           <p className="text-xs text-stone-500 text-center py-6">
             Sin mensajes todavía. Escribe aquí y el cliente lo verá en su seguimiento.
           </p>
         ) : (
-          (activeOrder.order_messages ?? []).map((msg) => {
-            const isAdmin = msg.sender === 'admin';
-            return (
-              <div
-                key={msg.id}
-                className={`flex flex-col ${isAdmin ? 'items-end' : 'items-start'}`}
-              >
+          <>
+            {(activeOrder.order_messages ?? []).map((msg) => {
+              const isAdmin = msg.sender === 'admin';
+              return (
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
-                    isAdmin
-                      ? 'bg-forest-900 text-white rounded-tr-sm'
-                      : 'bg-white border border-stone-200 text-forest-900 rounded-tl-sm'
-                  }`}
+                  key={msg.id}
+                  className={`flex flex-col ${isAdmin ? 'items-end' : 'items-start'}`}
                 >
-                  <p className="whitespace-pre-wrap break-words">{msg.body}</p>
+                  <div
+                    className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
+                      isAdmin
+                        ? 'bg-forest-900 text-white rounded-tr-sm'
+                        : 'bg-white border border-stone-200 text-forest-900 rounded-tl-sm'
+                    }`}
+                  >
+                    <p className="whitespace-pre-wrap break-words">{msg.body}</p>
+                  </div>
+                  <span className="text-[10px] text-stone-400 mt-0.5 px-1">
+                    {isAdmin ? 'Tú' : activeOrder.client_name} ·{' '}
+                    {formatRelativeTime(msg.created_at)}
+                  </span>
                 </div>
-                <span className="text-[10px] text-stone-400 mt-0.5 px-1">
-                  {isAdmin ? 'Tú' : activeOrder.client_name} ·{' '}
-                  {formatRelativeTime(msg.created_at)}
-                </span>
-              </div>
-            );
-          })
+              );
+            })}
+            {optimisticMsgs
+              .filter((m) => m.order_id === activeOrder.id)
+              .map((msg) => (
+                <div key={msg.id} className="flex flex-col items-end">
+                  <div className="max-w-[85%] rounded-2xl px-3.5 py-2 text-sm bg-forest-900 text-white rounded-tr-sm opacity-75">
+                    <p className="whitespace-pre-wrap break-words">{msg.body}</p>
+                  </div>
+                  <span className="text-[10px] text-stone-400 mt-0.5 px-1">Enviando...</span>
+                </div>
+              ))}
+          </>
         )}
       </div>
 
@@ -407,6 +438,7 @@ export default function AdminPedidosView({
       >
         <input
           type="text"
+          enterKeyHint="send"
           aria-label="Responder al cliente"
           value={replyText}
           onChange={(e) => setReplyText(e.target.value)}
@@ -713,6 +745,7 @@ export default function AdminPedidosView({
           />
           <input
             type="search"
+            enterKeyHint="search"
             aria-label={
               isMessagesSection
                 ? 'Buscar conversación por cliente o código'

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useId, type ReactNode } from 'react';
-import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { AlertTriangle, CheckCircle2, Info, Loader2, X } from 'lucide-react';
 
 export type AlertDialogTone = 'danger' | 'warning' | 'primary';
 
@@ -18,6 +18,9 @@ interface AlertDialogProps {
   onCancel: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export default function AlertDialog({
   open,
   title,
@@ -33,15 +36,37 @@ export default function AlertDialog({
   const baseId = useId();
   const titleId = `${baseId}-title`;
   const descId = `${baseId}-desc`;
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const cancelBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
+    const prevFocused = document.activeElement as HTMLElement | null;
     document.body.style.overflow = 'hidden';
+
+    // Enfocar botón cancelar por seguridad en acciones destructivas
+    cancelBtnRef.current?.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !busy) {
         onCancel();
+        return;
+      }
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -49,6 +74,7 @@ export default function AlertDialog({
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      prevFocused?.focus();
     };
   }, [open, busy, onCancel]);
 
@@ -89,6 +115,7 @@ export default function AlertDialog({
       className="fixed inset-0 z-[110] bg-earth-900/55 backdrop-blur-[3px] p-4 flex items-center justify-center animate-backdrop-in"
     >
       <div
+        ref={dialogRef}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-[420px] rounded-[26px] bg-white border border-stone-200/90 shadow-2xl p-6 space-y-5 animate-popover relative"
       >
@@ -97,12 +124,12 @@ export default function AlertDialog({
           disabled={busy}
           onClick={onCancel}
           aria-label="Cerrar diálogo"
-          className="absolute top-4 right-4 w-8 h-8 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 disabled:opacity-40 flex items-center justify-center cursor-pointer transition-colors"
+          className="absolute top-4 right-4 w-9 h-9 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer transition-colors"
         >
           <X size={16} />
         </button>
 
-        <div className="flex items-start gap-3.5 pr-6">
+        <div className="flex items-start gap-3.5 pr-7">
           <span
             className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ${toneStyles.iconWrap}`}
           >
@@ -129,10 +156,11 @@ export default function AlertDialog({
 
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-1">
           <button
+            ref={cancelBtnRef}
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="min-h-[44px] px-4 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-stone-700 text-sm font-bold cursor-pointer disabled:opacity-50 transition-[transform,background-color] duration-150 active:scale-[0.97]"
+            className="min-h-[44px] px-4 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-stone-700 text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-[transform,background-color] duration-150 active:scale-[0.97]"
           >
             {cancelLabel}
           </button>
@@ -140,9 +168,10 @@ export default function AlertDialog({
             type="button"
             disabled={busy}
             onClick={() => void onConfirm()}
-            className={`min-h-[44px] px-5 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-60 transition-[transform,background-color] duration-150 active:scale-[0.97] ${toneStyles.confirmBtn}`}
+            className={`min-h-[44px] px-5 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-[transform,background-color] duration-150 active:scale-[0.97] ${toneStyles.confirmBtn}`}
           >
-            {busy ? 'Procesando...' : confirmLabel}
+            {busy && <Loader2 size={15} className="animate-spin" />}
+            <span>{busy ? 'Procesando...' : confirmLabel}</span>
           </button>
         </div>
       </div>

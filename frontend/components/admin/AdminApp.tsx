@@ -45,15 +45,32 @@ import type {
 
 function ViewSkeleton() {
   return (
-    <div className="space-y-4 animate-pulse" aria-busy="true" aria-label="Cargando sección">
-      <div className="h-8 w-56 rounded-xl bg-stone-200/80" />
+    <div className="space-y-4" aria-busy="true" aria-label="Cargando sección">
+      <div className="h-8 w-56 rounded-xl skeleton-shimmer" />
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="h-28 rounded-[22px] bg-white border border-stone-200/70" />
-        <div className="h-28 rounded-[22px] bg-white border border-stone-200/70" />
-        <div className="h-28 rounded-[22px] bg-white border border-stone-200/70" />
-        <div className="h-28 rounded-[22px] bg-white border border-stone-200/70" />
+        <div className="h-28 rounded-[22px] bg-white border border-stone-200/70 p-4 space-y-3">
+          <div className="h-3 w-20 rounded-md skeleton-shimmer" />
+          <div className="h-7 w-24 rounded-lg skeleton-shimmer" />
+        </div>
+        <div className="h-28 rounded-[22px] bg-white border border-stone-200/70 p-4 space-y-3">
+          <div className="h-3 w-24 rounded-md skeleton-shimmer" />
+          <div className="h-7 w-16 rounded-lg skeleton-shimmer" />
+        </div>
+        <div className="h-28 rounded-[22px] bg-white border border-stone-200/70 p-4 space-y-3">
+          <div className="h-3 w-20 rounded-md skeleton-shimmer" />
+          <div className="h-7 w-28 rounded-lg skeleton-shimmer" />
+        </div>
+        <div className="h-28 rounded-[22px] bg-white border border-stone-200/70 p-4 space-y-3">
+          <div className="h-3 w-24 rounded-md skeleton-shimmer" />
+          <div className="h-7 w-20 rounded-lg skeleton-shimmer" />
+        </div>
       </div>
-      <div className="h-72 rounded-[26px] bg-white border border-stone-200/70" />
+      <div className="h-72 rounded-[26px] bg-white border border-stone-200/70 p-5 space-y-3">
+        <div className="h-5 w-44 rounded-lg skeleton-shimmer" />
+        <div className="h-14 w-full rounded-2xl skeleton-shimmer" />
+        <div className="h-14 w-full rounded-2xl skeleton-shimmer" />
+        <div className="h-14 w-3/4 rounded-2xl skeleton-shimmer" />
+      </div>
     </div>
   );
 }

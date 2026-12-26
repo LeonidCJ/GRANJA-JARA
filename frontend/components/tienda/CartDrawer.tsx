@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   X,
@@ -30,14 +30,45 @@ export default function CartDrawer() {
   } = useCart();
 
   const { session } = useCustomerAuth();
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    const prevFocused = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = 'hidden';
+    closeBtnRef.current?.focus();
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeCart();
+      if (e.key === 'Escape') {
+        closeCart();
+        return;
+      }
+      if (e.key === 'Tab' && drawerRef.current) {
+        const focusables = Array.from(
+          drawerRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+      prevFocused?.focus();
+    };
   }, [isOpen, closeCart]);
 
   if (!isOpen) return null;
@@ -65,7 +96,10 @@ export default function CartDrawer() {
         className="fixed inset-0 bg-black/50 backdrop-blur-[2px] animate-backdrop-in"
       />
 
-      <div className="relative z-10 w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-drawer-right">
+      <div
+        ref={drawerRef}
+        className="relative z-10 w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-drawer-right"
+      >
         {/* Cabecera verde bosque */}
         <div className="bg-forest-900 text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5">
@@ -81,10 +115,11 @@ export default function CartDrawer() {
           </div>
 
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={closeCart}
             aria-label="Cerrar carrito"
-            className="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer transition-colors"
+            className="w-10 h-10 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer transition-colors"
           >
             <X size={18} />
           </button>
@@ -152,14 +187,14 @@ export default function CartDrawer() {
                       </p>
 
                       <div className="flex items-center justify-between pt-1">
-                        <div className="inline-flex items-center gap-1.5 bg-cream-100 rounded-lg border border-stone-200 p-0.5">
+                        <div className="inline-flex items-center gap-1 bg-cream-100 rounded-xl border border-stone-200 p-0.5">
                           <button
                             type="button"
                             aria-label={`Disminuir cantidad de ${item.name}`}
                             onClick={() => updateQuantity(item.key, item.quantity - 1)}
-                            className="w-7 h-7 rounded-md bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center transition-colors cursor-pointer"
+                            className="w-9 h-9 rounded-lg bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center transition-[transform,background-color,color] active:scale-95 cursor-pointer"
                           >
-                            <Minus size={13} />
+                            <Minus size={14} />
                           </button>
                           <span className="w-7 text-center text-xs font-bold text-forest-900 tabular-nums">
                             {item.quantity}
@@ -168,9 +203,9 @@ export default function CartDrawer() {
                             type="button"
                             aria-label={`Aumentar cantidad de ${item.name}`}
                             onClick={() => updateQuantity(item.key, item.quantity + 1)}
-                            className="w-7 h-7 rounded-md bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center transition-colors cursor-pointer"
+                            className="w-9 h-9 rounded-lg bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center transition-[transform,background-color,color] active:scale-95 cursor-pointer"
                           >
-                            <Plus size={13} />
+                            <Plus size={14} />
                           </button>
                         </div>
 
@@ -178,9 +213,9 @@ export default function CartDrawer() {
                           type="button"
                           aria-label={`Quitar ${item.name}`}
                           onClick={() => removeItem(item.key)}
-                          className="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                          className="w-9 h-9 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
                         >
-                          <Trash2 size={15} />
+                          <Trash2 size={16} />
                         </button>
                       </div>
                     </div>

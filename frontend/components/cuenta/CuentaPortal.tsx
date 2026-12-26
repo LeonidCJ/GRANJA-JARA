@@ -35,10 +35,18 @@ import {
   Smartphone,
   Clock,
   MessageCircle,
+  Loader2,
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import AlertDialog from '@/components/ui/AlertDialog';
+import { AccountPortalSkeleton, OrdersListSkeleton } from '@/components/ui/Skeleton';
 import CopyButton from '@/components/contacto/CopyButton';
+import {
+  validateDeliveryAddress,
+  validateEmail,
+  validateFullName,
+  validatePhone,
+} from '@/lib/form-validation';
 import {
   CornerBotanicalLeaves,
   SoftFarmHills,
@@ -180,9 +188,12 @@ export default function CuentaPortal() {
   // Pedidos y chat
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
+  const [ordersLoadedOnce, setOrdersLoadedOnce] = useState(false);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
 
   // Borrador de perfil (sparse overrides sobre profile)
   const [profileDraft, setProfileDraft] = useState<{
@@ -192,6 +203,7 @@ export default function CuentaPortal() {
     preferred_delivery?: DeliveryMethod;
     address?: string;
   }>({});
+  const [profileTouched, setProfileTouched] = useState<Record<string, boolean>>({});
   const [savingProfile, setSavingProfile] = useState(false);
   const [savedProfileMsg, setSavedProfileMsg] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -207,6 +219,7 @@ export default function CuentaPortal() {
   const [disableMfaDialog, setDisableMfaDialog] = useState<MfaFactor | null>(null);
 
   const [newEmailInput, setNewEmailInput] = useState('');
+  const [emailTouched, setEmailTouched] = useState(false);
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
   const [emailBusy, setEmailBusy] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -226,10 +239,16 @@ export default function CuentaPortal() {
     try {
       const list = await customerFetchOrders();
       setOrders(list);
-    } catch {
-      // Silencioso
+      setOrdersError(null);
+    } catch (err) {
+      setOrdersError(
+        err instanceof Error
+          ? err.message
+          : 'No pudimos cargar tus pedidos. Verifica tu conexión e intenta de nuevo.'
+      );
     } finally {
       setLoadingOrders(false);
+      setOrdersLoadedOnce(true);
     }
   }, [session]);
 
@@ -286,6 +305,26 @@ export default function CuentaPortal() {
     { full_name: fullName, nickname },
     session?.user.email
   );
+
+  const profileNameError = validateFullName(fullName);
+  const profilePhoneError = validatePhone(phone);
+  const profileAddrError = validateDeliveryAddress(address, preferredDelivery);
+  const profileHasErrors = Boolean(
+    profileNameError || profilePhoneError || profileAddrError
+  );
+  const hasUnsavedProfileChanges =
+    fullName.trim() !== (profile?.full_name ?? '').trim() ||
+    nickname.trim() !== (profile?.nickname ?? '').trim() ||
+    phone.trim() !== (profile?.phone ?? '').trim() ||
+    preferredDelivery !== (profile?.preferred_delivery ?? 'ESTABLECIMIENTO') ||
+    address.trim() !== (profile?.address ?? '').trim();
+
+  const newEmailValidationError = newEmailInput.trim()
+    ? validateEmail(newEmailInput) ??
+      (newEmailInput.trim().toLowerCase() === session?.user.email.toLowerCase()
+        ? 'Debe ser diferente a tu correo actual.'
+        : null)
+    : null;
 
   const profileFieldsDone = [
     fullName.trim().length >= 2,
@@ -363,6 +402,11 @@ export default function CuentaPortal() {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    setProfileTouched({ full_name: true, phone: true, address: true });
+    if (profileHasErrors) {
+      setProfileError('Corrige los campos marcados antes de guardar.');
+      return;
+    }
     setSavingProfile(true);
     setSavedProfileMsg(false);
     setProfileError(null);
@@ -375,6 +419,7 @@ export default function CuentaPortal() {
         address,
       });
       setProfileDraft({});
+      setProfileTouched({});
       setSavedProfileMsg(true);
       window.setTimeout(() => setSavedProfileMsg(false), 3000);
     } catch (err) {
@@ -388,12 +433,52 @@ export default function CuentaPortal() {
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeChatOrder || !replyText.trim()) return;
+    const trimmed = replyText.trim();
+    if (!activeChatOrder || !trimmed) return;
+
+    const targetOrderId = activeChatOrder.id;
+    const optimisticId = `optimistic-${Date.now()}`;
+    const optimisticMsg = {
+      id: optimisticId,
+      order_id: targetOrderId,
+      sender: 'client' as const,
+      body: trimmed,
+      read_by_admin: false,
+      created_at: new Date().toISOString(),
+    };
+
+    // Optimistic UI: mostramos el mensaje inmediatamente y revertimos solo si falla
+    setChatError(null);
+    setReplyText('');
     setSendingMsg(true);
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === targetOrderId
+          ? { ...o, order_messages: [...(o.order_messages ?? []), optimisticMsg] }
+          : o
+      )
+    );
+
     try {
-      await customerSendMessage(activeChatOrder.id, replyText.trim());
-      setReplyText('');
+      await customerSendMessage(targetOrderId, trimmed);
       await loadOrders();
+    } catch (err) {
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === targetOrderId
+            ? {
+                ...o,
+                order_messages: (o.order_messages ?? []).filter((m) => m.id !== optimisticId),
+              }
+            : o
+        )
+      );
+      setReplyText(trimmed);
+      setChatError(
+        err instanceof Error
+          ? err.message
+          : 'No pudimos enviar tu mensaje. Revisa tu conexión e intenta de nuevo.'
+      );
     } finally {
       setSendingMsg(false);
     }
@@ -558,14 +643,7 @@ export default function CuentaPortal() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-forest-900 flex flex-col items-center justify-center gap-3 text-white">
-        <BrandLogo size={74} priority alt="" className="drop-shadow-md" />
-        <p className="text-xs font-semibold uppercase tracking-widest text-yolk-500">
-          Cargando tu cuenta...
-        </p>
-      </div>
-    );
+    return <AccountPortalSkeleton />;
   }
 
   // ==============================================================
@@ -753,6 +831,8 @@ export default function CuentaPortal() {
                         <input
                           id={`${baseId}-rname`}
                           type="text"
+                          autoComplete="name"
+                          enterKeyHint="next"
                           required
                           minLength={2}
                           value={regName}
@@ -773,11 +853,14 @@ export default function CuentaPortal() {
                         <input
                           id={`${baseId}-rphone`}
                           type="tel"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          enterKeyHint="next"
                           required
-                          minLength={6}
+                          minLength={9}
                           value={regPhone}
                           onChange={(e) => setRegPhone(e.target.value)}
-                          placeholder="Celular / WhatsApp"
+                          placeholder="Celular / WhatsApp (9 dígitos)"
                           className="w-full min-h-[50px] bg-white sm:bg-cream-100 border border-stone-200/90 pl-11 pr-4 py-3 rounded-2xl text-sm text-stone-800 outline-none focus:border-forest-900 focus:bg-white shadow-2xs"
                         />
                       </div>
@@ -796,6 +879,8 @@ export default function CuentaPortal() {
                     <input
                       id={`${baseId}-email`}
                       type="email"
+                      inputMode="email"
+                      enterKeyHint="next"
                       required
                       autoComplete="email"
                       value={email}
@@ -817,6 +902,7 @@ export default function CuentaPortal() {
                     <input
                       id={`${baseId}-pass`}
                       type={showPass ? 'text' : 'password'}
+                      enterKeyHint="done"
                       required
                       minLength={6}
                       autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
@@ -840,9 +926,11 @@ export default function CuentaPortal() {
                   <button
                     type="submit"
                     disabled={authBusy}
-                    className="btn-sheen w-full min-h-[52px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-2xl font-bold text-base flex items-center justify-center gap-2 cursor-pointer shadow-soft mt-1"
+                    className="btn-sheen w-full min-h-[52px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-2xl font-bold text-base flex items-center justify-center gap-2 cursor-pointer shadow-soft mt-1"
                   >
-                    {authMode === 'login' ? (
+                    {authBusy ? (
+                      <Loader2 size={18} className="animate-spin text-yolk-500" />
+                    ) : authMode === 'login' ? (
                       <LogIn size={18} className="text-yolk-500" />
                     ) : (
                       <UserPlus size={18} className="text-yolk-500" />
@@ -1262,7 +1350,28 @@ export default function CuentaPortal() {
                   </div>
                 </div>
 
-                {orders.length === 0 ? (
+                {ordersError && (
+                  <div
+                    role="alert"
+                    className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-red-800"
+                  >
+                    <span className="inline-flex items-center gap-2 font-medium">
+                      <AlertCircle size={16} className="shrink-0" />
+                      <span>{ordersError}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void loadOrders()}
+                      className="px-3 py-1.5 rounded-xl bg-white border border-red-200 text-xs font-bold text-red-800 hover:bg-red-100/60 cursor-pointer active:scale-95 transition-transform"
+                    >
+                      Reintentar
+                    </button>
+                  </div>
+                )}
+
+                {loadingOrders && !ordersLoadedOnce ? (
+                  <OrdersListSkeleton />
+                ) : orders.length === 0 && !ordersError ? (
                   <div className="bg-white rounded-[26px] border border-stone-200/90 p-10 text-center space-y-3 shadow-2xs">
                     <ShoppingBag size={30} className="mx-auto text-forest-700/50" />
                     <h2 className="font-serif text-xl font-bold text-forest-900">
@@ -1279,7 +1388,7 @@ export default function CuentaPortal() {
                       <ArrowRight size={15} />
                     </Link>
                   </div>
-                ) : (
+                ) : orders.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4">
                     {orders.map((order) => {
                       const payMeta = PAYMENT_STATUS_META[order.payment_status];
@@ -1395,7 +1504,7 @@ export default function CuentaPortal() {
                       );
                     })}
                   </div>
-                )}
+                ) : null}
               </div>
             )}
 
@@ -1506,23 +1615,25 @@ export default function CuentaPortal() {
                           ) : (
                             (activeChatOrder.order_messages ?? []).map((msg) => {
                               const isClient = msg.sender === 'client';
+                              const isOptimistic = msg.id.startsWith('optimistic-');
                               return (
                                 <div
                                   key={msg.id}
                                   className={`flex flex-col ${isClient ? 'items-end' : 'items-start'}`}
                                 >
                                   <div
-                                    className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
+                                    className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm transition-opacity ${
                                       isClient
                                         ? 'bg-forest-900 text-white rounded-tr-sm'
                                         : 'bg-white border border-stone-200 text-forest-900 rounded-tl-sm'
-                                    }`}
+                                    } ${isOptimistic ? 'opacity-75' : ''}`}
                                   >
                                     <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                                   </div>
                                   <span className="text-[10px] text-stone-400 mt-0.5 px-1">
-                                    {isClient ? 'Tú' : 'Granja Jara'} ·{' '}
-                                    {formatRelativeTime(msg.created_at)}
+                                    {isOptimistic
+                                      ? 'Enviando...'
+                                      : `${isClient ? 'Tú' : 'Granja Jara'} · ${formatRelativeTime(msg.created_at)}`}
                                   </span>
                                 </div>
                               );
@@ -1530,12 +1641,23 @@ export default function CuentaPortal() {
                           )}
                         </div>
 
+                        {chatError && (
+                          <div
+                            role="alert"
+                            className="mx-3 mt-2 rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-800 flex items-center gap-2"
+                          >
+                            <AlertCircle size={14} className="shrink-0" />
+                            <span>{chatError}</span>
+                          </div>
+                        )}
+
                         <form
                           onSubmit={handleSendMessage}
                           className="p-3 sm:p-3.5 bg-white border-t border-stone-200 flex items-center gap-2"
                         >
                           <input
                             type="text"
+                            enterKeyHint="send"
                             value={replyText}
                             onChange={(e) => setReplyText(e.target.value)}
                             placeholder="Escribe un mensaje..."
@@ -1545,9 +1667,13 @@ export default function CuentaPortal() {
                             type="submit"
                             disabled={sendingMsg || !replyText.trim()}
                             aria-label="Enviar mensaje"
-                            className="w-11 h-11 rounded-xl bg-yolk-500 hover:bg-yolk-600 disabled:opacity-50 text-forest-900 flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
+                            className="w-11 h-11 rounded-xl bg-yolk-500 hover:bg-yolk-600 disabled:opacity-50 disabled:cursor-not-allowed text-forest-900 flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
                           >
-                            <Send size={16} />
+                            {sendingMsg ? (
+                              <Loader2 size={16} className="animate-spin" />
+                            ) : (
+                              <Send size={16} />
+                            )}
                           </button>
                         </form>
                       </div>
@@ -1719,17 +1845,35 @@ export default function CuentaPortal() {
                       <input
                         id={`${baseId}-fullname`}
                         type="text"
+                        autoComplete="name"
+                        enterKeyHint="next"
                         required
                         minLength={2}
+                        aria-invalid={Boolean(profileTouched.full_name && profileNameError)}
+                        aria-describedby={`${baseId}-fullname-hint`}
                         value={fullName}
+                        onBlur={() => setProfileTouched((t) => ({ ...t, full_name: true }))}
                         onChange={(e) =>
                           setProfileDraft((p) => ({ ...p, full_name: e.target.value }))
                         }
                         placeholder="Tu nombre y apellidos"
-                        className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
+                        className={`w-full min-h-[44px] bg-cream-100 border px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white ${
+                          profileTouched.full_name && profileNameError
+                            ? 'border-red-400 bg-red-50/40'
+                            : 'border-stone-200'
+                        }`}
                       />
-                      <p className="text-[11px] text-stone-500">
-                        Se usa para tus boletas y recojo en agencia.
+                      <p
+                        id={`${baseId}-fullname-hint`}
+                        className={`text-[11px] ${
+                          profileTouched.full_name && profileNameError
+                            ? 'text-red-700 font-semibold'
+                            : 'text-stone-500'
+                        }`}
+                      >
+                        {profileTouched.full_name && profileNameError
+                          ? profileNameError
+                          : 'Se usa para tus boletas y recojo en agencia.'}
                       </p>
                     </div>
 
@@ -1744,6 +1888,7 @@ export default function CuentaPortal() {
                       <input
                         id={`${baseId}-nickname`}
                         type="text"
+                        enterKeyHint="next"
                         maxLength={24}
                         value={nickname}
                         onChange={(e) =>
@@ -1767,17 +1912,36 @@ export default function CuentaPortal() {
                       <input
                         id={`${baseId}-phone`}
                         type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        enterKeyHint="next"
                         required
-                        minLength={6}
+                        minLength={9}
+                        aria-invalid={Boolean(profileTouched.phone && profilePhoneError)}
+                        aria-describedby={`${baseId}-phone-hint`}
                         value={phone}
+                        onBlur={() => setProfileTouched((t) => ({ ...t, phone: true }))}
                         onChange={(e) =>
                           setProfileDraft((p) => ({ ...p, phone: e.target.value }))
                         }
                         placeholder="Ej: 942 815 304"
-                        className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
+                        className={`w-full min-h-[44px] bg-cream-100 border px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white ${
+                          profileTouched.phone && profilePhoneError
+                            ? 'border-red-400 bg-red-50/40'
+                            : 'border-stone-200'
+                        }`}
                       />
-                      <p className="text-[11px] text-stone-500">
-                        Para coordinar entregas y envíos por agencia.
+                      <p
+                        id={`${baseId}-phone-hint`}
+                        className={`text-[11px] ${
+                          profileTouched.phone && profilePhoneError
+                            ? 'text-red-700 font-semibold'
+                            : 'text-stone-500'
+                        }`}
+                      >
+                        {profileTouched.phone && profilePhoneError
+                          ? profilePhoneError
+                          : '9 dígitos para coordinar entregas y envíos por agencia.'}
                       </p>
                     </div>
 
@@ -1821,6 +1985,7 @@ export default function CuentaPortal() {
                         <button
                           key={m}
                           type="button"
+                          aria-pressed={active}
                           onClick={() =>
                             setProfileDraft((p) => ({ ...p, preferred_delivery: m }))
                           }
@@ -1867,32 +2032,55 @@ export default function CuentaPortal() {
                     <input
                       id={`${baseId}-addr`}
                       type="text"
+                      autoComplete="street-address"
+                      enterKeyHint="done"
+                      aria-invalid={Boolean(profileTouched.address && profileAddrError)}
+                      aria-describedby={`${baseId}-addr-hint`}
                       value={address}
+                      onBlur={() => setProfileTouched((t) => ({ ...t, address: true }))}
                       onChange={(e) =>
                         setProfileDraft((p) => ({ ...p, address: e.target.value }))
                       }
                       placeholder="Ej: Agencia ETSA Chachapoyas o Framel Lima"
-                      className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
+                      className={`w-full min-h-[44px] bg-cream-100 border px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white ${
+                        profileTouched.address && profileAddrError
+                          ? 'border-red-400 bg-red-50/40'
+                          : 'border-stone-200'
+                      }`}
                     />
+                    {profileTouched.address && profileAddrError && (
+                      <p id={`${baseId}-addr-hint`} className="text-[11px] text-red-700 font-semibold">
+                        {profileAddrError}
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-stone-100">
                     {savedProfileMsg ? (
-                      <span className="text-xs font-bold text-forest-800 flex items-center gap-1.5">
+                      <span
+                        role="status"
+                        aria-live="polite"
+                        className="text-xs font-bold text-forest-800 flex items-center gap-1.5"
+                      >
                         <CheckCircle2 size={15} />
                         <span>Cambios guardados correctamente</span>
                       </span>
+                    ) : hasUnsavedProfileChanges ? (
+                      <span className="text-xs font-semibold text-amber-800">
+                        Tienes cambios sin guardar.
+                      </span>
                     ) : (
                       <span className="text-xs text-stone-400">
-                        Puedes modificar estos datos cuando lo necesites.
+                        Tus datos están al día.
                       </span>
                     )}
                     <button
                       type="submit"
-                      disabled={savingProfile}
-                      className="btn-sheen w-full sm:w-auto min-h-[44px] px-6 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
+                      disabled={savingProfile || !hasUnsavedProfileChanges || profileHasErrors}
+                      className="btn-sheen w-full sm:w-auto min-h-[44px] px-6 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-55 disabled:cursor-not-allowed text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      {savingProfile ? 'Guardando...' : 'Guardar cambios'}
+                      {savingProfile && <Loader2 size={15} className="animate-spin text-yolk-500" />}
+                      <span>{savingProfile ? 'Guardando...' : 'Guardar cambios'}</span>
                     </button>
                   </div>
                 </section>
@@ -2154,20 +2342,41 @@ export default function CuentaPortal() {
                         <input
                           id={`${baseId}-new-email`}
                           type="email"
+                          inputMode="email"
+                          autoComplete="email"
+                          enterKeyHint="done"
                           required
+                          aria-invalid={Boolean(emailTouched && newEmailValidationError)}
+                          aria-describedby={`${baseId}-new-email-hint`}
                           value={newEmailInput}
+                          onBlur={() => setEmailTouched(true)}
                           onChange={(e) => setNewEmailInput(e.target.value)}
                           placeholder="nuevo@correo.com"
-                          className="w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
+                          className={`w-full min-h-[44px] bg-cream-100 border px-3.5 py-2.5 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white ${
+                            emailTouched && newEmailValidationError
+                              ? 'border-red-400 bg-red-50/40'
+                              : 'border-stone-200'
+                          }`}
                         />
+                        {emailTouched && newEmailValidationError && (
+                          <p
+                            id={`${baseId}-new-email-hint`}
+                            className="text-[11px] font-semibold text-red-700"
+                          >
+                            {newEmailValidationError}
+                          </p>
+                        )}
                       </div>
 
                       <button
                         type="submit"
-                        disabled={emailBusy || !newEmailInput.trim()}
-                        className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.98]"
+                        disabled={
+                          emailBusy || !newEmailInput.trim() || Boolean(newEmailValidationError)
+                        }
+                        className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-55 disabled:cursor-not-allowed text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.98]"
                       >
-                        Solicitar cambio de correo
+                        {emailBusy && <Loader2 size={14} className="animate-spin text-yolk-500" />}
+                        <span>Solicitar cambio de correo</span>
                       </button>
                     </form>
 
@@ -2334,10 +2543,16 @@ export default function CuentaPortal() {
 
                     <button
                       type="submit"
-                      disabled={passBusy}
-                      className="w-full sm:w-auto self-start min-h-[44px] px-5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.98]"
+                      disabled={
+                        passBusy ||
+                        !currentPassword ||
+                        newPassword.length < 8 ||
+                        newPassword !== confirmNewPassword
+                      }
+                      className="w-full sm:w-auto self-start min-h-[44px] px-5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-55 disabled:cursor-not-allowed text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.98]"
                     >
-                      {passBusy ? 'Actualizando...' : 'Actualizar contraseña'}
+                      {passBusy && <Loader2 size={14} className="animate-spin text-yolk-500" />}
+                      <span>{passBusy ? 'Actualizando...' : 'Actualizar contraseña'}</span>
                     </button>
                   </form>
                 </div>

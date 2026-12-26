@@ -27,11 +27,17 @@ import {
   Clock,
   ShieldCheck,
   X,
+  Loader2,
 } from 'lucide-react';
 import CopyButton from '@/components/contacto/CopyButton';
 import BrandLogo from '@/components/ui/BrandLogo';
 import { useCart } from '@/lib/cart-context';
 import { useCustomerAuth } from '@/lib/customer-auth-context';
+import {
+  validateDeliveryAddress,
+  validateFullName,
+  validatePhone,
+} from '@/lib/form-validation';
 import {
   customerCreateOrder,
   fetchBusinessSettings,
@@ -146,6 +152,7 @@ export default function CheckoutPageClient() {
   const [clientNote, setClientNote] = useState('');
   const [voucherFile, setVoucherFile] = useState<File | null>(null);
   const [voucherPreview, setVoucherPreview] = useState<string | null>(null);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -186,6 +193,17 @@ export default function CheckoutPageClient() {
   const clientAddress = formOverrides.clientAddress ?? profile?.address ?? '';
   const deliveryMethod: DeliveryMethod =
     formOverrides.deliveryMethod ?? profile?.preferred_delivery ?? 'ESTABLECIMIENTO';
+
+  const nameError = validateFullName(clientName);
+  const phoneError = validatePhone(clientPhone);
+  const addressError = validateDeliveryAddress(clientAddress, deliveryMethod);
+
+  const missingRequirements: string[] = [];
+  if (!session) missingRequirements.push('Iniciar sesión arriba');
+  if (nameError) missingRequirements.push('Tu nombre completo');
+  if (phoneError) missingRequirements.push('Celular de 9 dígitos');
+  if (addressError) missingRequirements.push('Ciudad y agencia de recojo');
+  const canConfirmOrder = missingRequirements.length === 0;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
@@ -270,9 +288,16 @@ export default function CheckoutPageClient() {
     e.preventDefault();
     if (items.length === 0) return;
 
+    setTouched({ name: true, phone: true, address: true });
+
     if (!session) {
       setErrorMsg('Inicia sesión o crea tu cuenta arriba para registrar tu pedido.');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (nameError || phoneError || addressError) {
+      setErrorMsg('Revisa los campos marcados antes de confirmar tu pedido.');
       return;
     }
 
@@ -473,6 +498,8 @@ export default function CheckoutPageClient() {
                             type="text"
                             required
                             minLength={2}
+                            autoComplete="name"
+                            enterKeyHint="next"
                             value={authName}
                             onChange={(e) => setAuthName(e.target.value)}
                             placeholder="Nombre completo *"
@@ -486,11 +513,14 @@ export default function CheckoutPageClient() {
                           />
                           <input
                             type="tel"
+                            inputMode="tel"
+                            autoComplete="tel"
+                            enterKeyHint="next"
                             required
-                            minLength={6}
+                            minLength={9}
                             value={authPhone}
                             onChange={(e) => setAuthPhone(e.target.value)}
-                            placeholder="Celular / WhatsApp *"
+                            placeholder="Celular / WhatsApp (9 dígitos) *"
                             className={`${inputClass} pl-10`}
                           />
                         </div>
@@ -503,6 +533,9 @@ export default function CheckoutPageClient() {
                       />
                       <input
                         type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        enterKeyHint="next"
                         required
                         value={authEmail}
                         onChange={(e) => setAuthEmail(e.target.value)}
@@ -517,12 +550,14 @@ export default function CheckoutPageClient() {
                       />
                       <input
                         type="password"
+                        autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
+                        enterKeyHint="done"
                         required
                         minLength={6}
                         value={authPassword}
                         onChange={(e) => setAuthPassword(e.target.value)}
                         placeholder={
-                          authMode === 'login' ? 'Contraseña *' : 'Contraseña (mín. 6) *'
+                          authMode === 'login' ? 'Contraseña *' : 'Contraseña (mín. 6 caracteres) *'
                         }
                         className={`${inputClass} pl-10`}
                       />
@@ -530,9 +565,11 @@ export default function CheckoutPageClient() {
                     <button
                       type="submit"
                       disabled={authBusy}
-                      className="sm:col-span-2 btn-sheen min-h-[44px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                      className="sm:col-span-2 btn-sheen min-h-[44px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      {authMode === 'login' ? (
+                      {authBusy ? (
+                        <Loader2 size={16} className="animate-spin text-yolk-500" />
+                      ) : authMode === 'login' ? (
                         <LogIn size={16} className="text-yolk-500" />
                       ) : (
                         <UserPlus size={16} className="text-yolk-500" />
@@ -562,7 +599,7 @@ export default function CheckoutPageClient() {
                 <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="font-serif text-xl font-bold text-forest-900">
-                      Datos del comprador
+                      1. Datos del comprador
                     </h2>
                     {session && (
                       <span className="text-xs font-semibold text-forest-800 bg-forest-50 border border-forest-100 px-2.5 py-1 rounded-full">
@@ -571,7 +608,7 @@ export default function CheckoutPageClient() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
                     <div className="space-y-1">
                       <label htmlFor={`${baseId}-name`} className="block text-xs font-bold text-forest-900">
                         Nombre completo *
@@ -579,15 +616,32 @@ export default function CheckoutPageClient() {
                       <input
                         id={`${baseId}-name`}
                         type="text"
+                        autoComplete="name"
+                        enterKeyHint="next"
                         required
                         minLength={2}
+                        aria-invalid={Boolean(touched.name && nameError)}
+                        aria-describedby={`${baseId}-name-hint`}
                         placeholder="Ej: Carlos Mendoza Ríos"
                         value={clientName}
+                        onBlur={() => setTouched((t) => ({ ...t, name: true }))}
                         onChange={(e) =>
                           setFormOverrides((p) => ({ ...p, clientName: e.target.value }))
                         }
-                        className={inputClass}
+                        className={`${inputClass} ${
+                          touched.name && nameError ? 'border-red-400 bg-red-50/40' : ''
+                        }`}
                       />
+                      <p
+                        id={`${baseId}-name-hint`}
+                        className={`text-[11px] ${
+                          touched.name && nameError ? 'text-red-700 font-semibold' : 'text-stone-500'
+                        }`}
+                      >
+                        {touched.name && nameError
+                          ? nameError
+                          : 'Nombre de quien recibe o recoge el pedido.'}
+                      </p>
                     </div>
                     <div className="space-y-1">
                       <label htmlFor={`${baseId}-phone`} className="block text-xs font-bold text-forest-900">
@@ -596,15 +650,33 @@ export default function CheckoutPageClient() {
                       <input
                         id={`${baseId}-phone`}
                         type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        enterKeyHint="next"
                         required
-                        minLength={6}
+                        minLength={9}
+                        aria-invalid={Boolean(touched.phone && phoneError)}
+                        aria-describedby={`${baseId}-phone-hint`}
                         placeholder="Ej: 942 815 304"
                         value={clientPhone}
+                        onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
                         onChange={(e) =>
                           setFormOverrides((p) => ({ ...p, clientPhone: e.target.value }))
                         }
-                        className={inputClass}
+                        className={`${inputClass} ${
+                          touched.phone && phoneError ? 'border-red-400 bg-red-50/40' : ''
+                        }`}
                       />
+                      <p
+                        id={`${baseId}-phone-hint`}
+                        className={`text-[11px] ${
+                          touched.phone && phoneError ? 'text-red-700 font-semibold' : 'text-stone-500'
+                        }`}
+                      >
+                        {touched.phone && phoneError
+                          ? phoneError
+                          : '9 dígitos para avisarte el despacho por WhatsApp.'}
+                      </p>
                     </div>
                   </div>
                 </section>
@@ -612,7 +684,7 @@ export default function CheckoutPageClient() {
                 {/* 2. Entrega o envío */}
                 <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
                   <h2 className="font-serif text-xl font-bold text-forest-900">
-                    Modalidad de entrega
+                    2. Modalidad de entrega
                   </h2>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -623,10 +695,11 @@ export default function CheckoutPageClient() {
                         <button
                           key={method}
                           type="button"
+                          aria-pressed={active}
                           onClick={() =>
                             setFormOverrides((p) => ({ ...p, deliveryMethod: method }))
                           }
-                          className={`p-3.5 rounded-2xl border text-left space-y-1.5 transition-colors cursor-pointer ${
+                          className={`p-3.5 rounded-2xl border text-left space-y-1.5 transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] cursor-pointer ${
                             active
                               ? 'bg-forest-900 text-white border-forest-900 shadow-xs'
                               : 'bg-cream-100 text-forest-900 border-stone-200 hover:border-forest-400'
@@ -652,18 +725,37 @@ export default function CheckoutPageClient() {
                       <input
                         id={`${baseId}-addr`}
                         type="text"
+                        autoComplete="street-address"
+                        enterKeyHint="next"
                         required
+                        aria-invalid={Boolean(touched.address && addressError)}
+                        aria-describedby={`${baseId}-addr-hint`}
                         placeholder={
                           deliveryMethod === 'FRAMEL'
                             ? 'Ej: Lima — Agencia Framel / DNI de quien recoge'
                             : 'Ej: Chachapoyas o Bagua — Terminal ETSA'
                         }
                         value={clientAddress}
+                        onBlur={() => setTouched((t) => ({ ...t, address: true }))}
                         onChange={(e) =>
                           setFormOverrides((p) => ({ ...p, clientAddress: e.target.value }))
                         }
-                        className={inputClass}
+                        className={`${inputClass} ${
+                          touched.address && addressError ? 'border-red-400 bg-red-50/40' : ''
+                        }`}
                       />
+                      <p
+                        id={`${baseId}-addr-hint`}
+                        className={`text-[11px] ${
+                          touched.address && addressError
+                            ? 'text-red-700 font-semibold'
+                            : 'text-stone-500'
+                        }`}
+                      >
+                        {touched.address && addressError
+                          ? addressError
+                          : 'Indica ciudad y terminal para rotular tu encomienda.'}
+                      </p>
                     </div>
                   )}
                 </section>
@@ -672,7 +764,7 @@ export default function CheckoutPageClient() {
                 <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 sm:p-6 space-y-5">
                   <div>
                     <h2 className="font-serif text-xl font-bold text-forest-900">
-                      Método de pago y comprobante
+                      3. Método de pago y comprobante
                     </h2>
                     <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
                       Realiza el pago por Yape o transferencia bancaria / interbancaria y adjunta la captura de tu recibo.
@@ -713,8 +805,9 @@ export default function CheckoutPageClient() {
                         <button
                           key={opt.id}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => setPaymentMethod(opt.id)}
-                          className={`p-3.5 rounded-2xl border text-left flex sm:flex-col items-center sm:items-start gap-3 sm:gap-1.5 transition-colors cursor-pointer ${
+                          className={`p-3.5 rounded-2xl border text-left flex sm:flex-col items-center sm:items-start gap-3 sm:gap-1.5 transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] cursor-pointer ${
                             active
                               ? 'bg-yolk-500/20 border-yolk-500 text-forest-900 ring-1 ring-yolk-500'
                               : 'bg-cream-100 border-stone-200 text-stone-700 hover:border-forest-300'
@@ -867,7 +960,7 @@ export default function CheckoutPageClient() {
                                   Sube la captura de tu Yape o transferencia
                                 </p>
                                 <p className="text-xs text-stone-500">
-                                  Formatos JPG, PNG o WebP (máx. 5 MB)
+                                  Formatos JPG, PNG, WebP o HEIC (máx. 5 MB)
                                 </p>
                               </div>
                             </>
@@ -890,6 +983,8 @@ export default function CheckoutPageClient() {
                           <input
                             id={`${baseId}-op`}
                             type="text"
+                            inputMode="numeric"
+                            enterKeyHint="next"
                             placeholder="Ej: 849201"
                             value={operationNumber}
                             onChange={(e) => setOperationNumber(e.target.value)}
@@ -903,6 +998,7 @@ export default function CheckoutPageClient() {
                           <input
                             id={`${baseId}-note`}
                             type="text"
+                            enterKeyHint="done"
                             placeholder="Ej: Línea Brahma o fecha deseada"
                             value={clientNote}
                             onChange={(e) => setClientNote(e.target.value)}
@@ -956,34 +1052,34 @@ export default function CheckoutPageClient() {
                           <p className="text-xs text-yolk-700 truncate">{item.variantLabel}</p>
                         )}
                         <div className="flex items-center gap-2 mt-1.5">
-                          <div className="inline-flex items-center gap-1 bg-cream-100 rounded-lg border border-stone-200 p-0.5">
+                          <div className="inline-flex items-center gap-1 bg-cream-100 rounded-xl border border-stone-200 p-0.5">
                             <button
                               type="button"
                               aria-label={`Disminuir ${item.name}`}
                               onClick={() => updateQuantity(item.key, item.quantity - 1)}
-                              className="w-6 h-6 rounded-md bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center cursor-pointer"
+                              className="w-9 h-9 rounded-lg bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center cursor-pointer active:scale-95 transition-[transform,background-color,color]"
                             >
-                              <Minus size={11} />
+                              <Minus size={13} />
                             </button>
-                            <span className="w-6 text-center text-xs font-bold tabular-nums">
+                            <span className="w-7 text-center text-xs font-bold tabular-nums">
                               {item.quantity}
                             </span>
                             <button
                               type="button"
                               aria-label={`Aumentar ${item.name}`}
                               onClick={() => updateQuantity(item.key, item.quantity + 1)}
-                              className="w-6 h-6 rounded-md bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center cursor-pointer"
+                              className="w-9 h-9 rounded-lg bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center cursor-pointer active:scale-95 transition-[transform,background-color,color]"
                             >
-                              <Plus size={11} />
+                              <Plus size={13} />
                             </button>
                           </div>
                           <button
                             type="button"
                             aria-label={`Quitar ${item.name}`}
                             onClick={() => removeItem(item.key)}
-                            className="p-1 rounded-lg text-stone-400 hover:text-red-600 cursor-pointer"
+                            className="w-9 h-9 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer transition-colors"
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={15} />
                           </button>
                         </div>
                       </div>
@@ -1023,13 +1119,28 @@ export default function CheckoutPageClient() {
                 </div>
 
                 <div className="space-y-2.5">
+                  {missingRequirements.length > 0 && (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="rounded-xl bg-amber-50 border border-amber-200/90 px-3.5 py-2.5 text-xs text-amber-950 space-y-0.5"
+                    >
+                      <p className="font-bold">Falta para continuar:</p>
+                      <p className="text-amber-900">{missingRequirements.join(' · ')}</p>
+                    </div>
+                  )}
+
                   <button
                     type="submit"
                     form={`${baseId}-checkout-form`}
-                    disabled={submitting || !session}
-                    className="btn-sheen w-full min-h-[50px] bg-yolk-500 hover:bg-yolk-600 disabled:opacity-55 text-forest-900 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-vibrant"
+                    disabled={submitting || !canConfirmOrder}
+                    className="btn-sheen w-full min-h-[50px] bg-yolk-500 hover:bg-yolk-600 disabled:opacity-55 disabled:cursor-not-allowed text-forest-900 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-vibrant"
                   >
-                    <CheckCircle2 size={18} />
+                    {submitting ? (
+                      <Loader2 size={18} className="animate-spin" />
+                    ) : (
+                      <CheckCircle2 size={18} />
+                    )}
                     <span>
                       {submitting
                         ? 'Registrando pedido...'

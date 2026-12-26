@@ -383,6 +383,27 @@ h1, h2, h3, h4, .font-serif {
   animation: countBump 180ms var(--ease-out) both;
 }
 
+/* Shimmer suave para Skeleton Screens (respetuoso con reduced-motion) */
+@keyframes shimmerSlide {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #eee8dd 20%,
+    #f9f6f0 50%,
+    #eee8dd 80%
+  );
+  background-size: 200% 100%;
+  animation: shimmerSlide 1.5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -399,7 +420,8 @@ h1, h2, h3, h4, .font-serif {
   .animate-splash-bar,
   .animate-panel-reveal,
   .animate-route-dash,
-  .animate-count-bump {
+  .animate-count-bump,
+  .skeleton-shimmer {
     animation: none !important;
   }
   .link-editorial::after {

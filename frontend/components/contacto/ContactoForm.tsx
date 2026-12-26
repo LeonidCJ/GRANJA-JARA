@@ -4,6 +4,7 @@ import { useState, useId } from 'react';
 import { Send } from 'lucide-react';
 import CopyButton from '@/components/contacto/CopyButton';
 import { getWhatsAppUrl } from '@/data/site';
+import { validateFullName } from '@/lib/form-validation';
 import type { Producto } from '@/data/productos';
 
 interface ContactoFormProps {
@@ -25,6 +26,10 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
     cantidad: '',
     mensaje: '',
   });
+  const [nameTouched, setNameTouched] = useState(false);
+
+  const nameError = validateFullName(form.nombre);
+  const canSend = !nameError;
 
   const previewTexto = [
     `Hola Granja Jara, soy ${form.nombre.trim() || '...'}.`,
@@ -38,6 +43,8 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setNameTouched(true);
+    if (nameError) return;
     const url = getWhatsAppUrl(previewTexto);
     window.open(url, '_blank', 'noopener,noreferrer');
   };
@@ -66,12 +73,28 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
             name="nombre"
             type="text"
             autoComplete="name"
+            enterKeyHint="next"
             required
+            aria-invalid={Boolean(nameTouched && nameError)}
+            aria-describedby={`${baseId}-nombre-hint`}
             placeholder="Ej: María Pérez"
             value={form.nombre}
+            onBlur={() => setNameTouched(true)}
             onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-            className={inputClass}
+            className={`${inputClass} ${
+              nameTouched && nameError ? 'border-red-400 bg-red-50/40' : ''
+            }`}
           />
+          <p
+            id={`${baseId}-nombre-hint`}
+            className={`text-[11px] ${
+              nameTouched && nameError ? 'text-red-700 font-semibold' : 'text-stone-500'
+            }`}
+          >
+            {nameTouched && nameError
+              ? nameError
+              : 'Obligatorio para armar tu saludo personalizado en WhatsApp.'}
+          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -123,6 +146,7 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
             id={`${baseId}-cantidad`}
             name="cantidad"
             type="text"
+            enterKeyHint="next"
             placeholder="Ej: Brahma buff, 12 huevos"
             value={form.cantidad}
             onChange={(e) => setForm({ ...form, cantidad: e.target.value })}
@@ -138,6 +162,7 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
             id={`${baseId}-mensaje`}
             name="mensaje"
             rows={3}
+            enterKeyHint="done"
             placeholder="Cuéntanos qué necesitas..."
             value={form.mensaje}
             onChange={(e) => setForm({ ...form, mensaje: e.target.value })}
@@ -159,9 +184,16 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
           </p>
         </div>
 
+        {!canSend && (
+          <p className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200/80 rounded-xl px-3 py-2">
+            Para continuar, escribe tu nombre arriba.
+          </p>
+        )}
+
         <button
           type="submit"
-          className="btn-sheen w-full min-h-[48px] bg-forest-900 hover:bg-forest-800 text-white font-semibold py-3 px-5 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer shadow-soft"
+          disabled={!canSend}
+          className="btn-sheen w-full min-h-[48px] bg-forest-900 hover:bg-forest-800 disabled:opacity-55 disabled:cursor-not-allowed text-white font-semibold py-3 px-5 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer shadow-soft"
         >
           <Send size={15} aria-hidden="true" className="text-yolk-500" />
           <span>Enviar consulta por WhatsApp</span>

@@ -6,6 +6,7 @@ import Footer from '@/components/layout/Footer';
 import WhatsAppFloat from '@/components/layout/WhatsAppFloat';
 import ScrollToTop from '@/components/layout/ScrollToTop';
 import SplashScreen from '@/components/layout/SplashScreen';
+import OfflineBanner from '@/components/ui/OfflineBanner';
 import CartDrawer from '@/components/tienda/CartDrawer';
 import { CartProvider } from '@/lib/cart-context';
 import { CustomerAuthProvider } from '@/lib/customer-auth-context';
@@ -62,13 +63,19 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
   const isAdminRoute = pathname.startsWith('/admin');
 
   if (isAdminRoute) {
-    return <>{children}</>;
+    return (
+      <>
+        {children}
+        <OfflineBanner />
+      </>
+    );
   }
 
   return (
     <CustomerAuthProvider>
       <CartProvider>
         <PublicShellContent>{children}</PublicShellContent>
+        <OfflineBanner />
       </CartProvider>
     </CustomerAuthProvider>
   );

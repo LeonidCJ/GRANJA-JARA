@@ -458,6 +458,8 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
                 <input
                   id={`${baseId}-amount`}
                   type="number"
+                  inputMode="decimal"
+                  enterKeyHint="done"
                   step="0.10"
                   min="0.10"
                   required
@@ -487,7 +489,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
             <button
               type="submit"
               disabled={saving}
-              className="w-full min-h-[44px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.98]"
+              className="w-full min-h-[44px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.98]"
             >
               <Save size={15} className="text-yolk-500" />
               <span>{saving ? 'Guardando...' : 'Guardar movimiento'}</span>

@@ -333,6 +333,7 @@ export default function AdminCatalogoView({
                   <div className="grid grid-cols-[1fr_84px_auto] sm:contents gap-2 items-center">
                     <input
                       type="number"
+                      inputMode="decimal"
                       step="0.50"
                       min="0"
                       aria-label={`Precio en soles de ${product.nombre}`}
@@ -348,6 +349,7 @@ export default function AdminCatalogoView({
                     />
                     <input
                       type="number"
+                      inputMode="numeric"
                       min="0"
                       aria-label={`Stock de ${product.nombre}`}
                       value={d.stock}
@@ -411,7 +413,8 @@ export default function AdminCatalogoView({
               </label>
               <input
                 id={`${baseId}-yape-num`}
-                type="text"
+                type="tel"
+                inputMode="tel"
                 value={yapeNumber}
                 onChange={(e) =>
                   setSettingsDraft((prev) => ({ ...prev, yape_number: e.target.value }))
