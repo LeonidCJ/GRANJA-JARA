@@ -341,16 +341,16 @@ export default function MapaEnviosInteractivo() {
             </p>
           </div>
 
-          <ul className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 text-xs sm:text-sm text-sage-100">
+          <ul className="w-full max-w-md mx-auto grid grid-cols-1 gap-2.5 text-xs sm:text-sm text-sage-100">
             {active.puntos.map((punto) => (
               <li
                 key={punto}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/[0.07] border border-white/12"
+                className="w-full min-h-[44px] flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white/[0.08] border border-white/14 text-left"
               >
-                <span className="w-4 h-4 rounded-full bg-yolk-500 text-forest-900 flex items-center justify-center shrink-0">
-                  <Check size={11} strokeWidth={3} aria-hidden="true" />
+                <span className="w-5 h-5 rounded-full bg-yolk-500 text-forest-900 flex items-center justify-center shrink-0">
+                  <Check size={12} strokeWidth={3} aria-hidden="true" />
                 </span>
-                <span>{punto}</span>
+                <span className="leading-snug">{punto}</span>
               </li>
             ))}
           </ul>

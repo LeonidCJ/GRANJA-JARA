@@ -173,7 +173,7 @@ export function HeadingLeafAccent({
   );
 }
 
-/** Silueta orgánica suave de colinas al pie de una sección */
+/** Paisaje ilustrado de granja: montañas verdes de Amazonas, cerco de madera y silueta de gallina */
 export function SoftFarmHills({ className = '' }: { className?: string }) {
   return (
     <div
@@ -181,19 +181,73 @@ export function SoftFarmHills({ className = '' }: { className?: string }) {
       className={`pointer-events-none select-none overflow-hidden ${className}`}
     >
       <svg
-        viewBox="0 0 1440 96"
-        preserveAspectRatio="none"
-        className="w-full h-12 sm:h-16 block"
+        viewBox="0 0 1440 175"
+        preserveAspectRatio="xMidYMax slice"
+        className="w-full h-28 sm:h-36 lg:h-40 block"
       >
+        {/* Capa lejana: cerros suaves de Amazonas */}
         <path
-          d="M0 56C280 18 540 84 860 46C1100 18 1290 34 1440 54V96H0V56Z"
-          fill="#c9ebd8"
-          fillOpacity="0.45"
+          d="M0 112C150 64 290 68 430 108C590 146 760 144 920 102C1050 66 1160 44 1270 62C1345 74 1398 52 1440 38V175H0V112Z"
+          fill="#d8ecd5"
+        />
+
+        {/* Montañas verdes derecha (referencia paisaje Amazonas) */}
+        <path
+          d="M980 175C1055 124 1120 76 1198 78C1265 80 1315 112 1372 96C1404 87 1425 76 1440 68V175H980Z"
+          fill="#85bc72"
         />
         <path
-          d="M0 72C360 36 700 92 1060 54C1240 36 1350 48 1440 66V96H0V72Z"
+          d="M1155 175C1215 130 1272 94 1335 98C1380 101 1412 122 1440 110V175H1155Z"
+          fill="#4e8f4d"
+        />
+        <path
+          d="M1265 175C1315 138 1368 116 1440 124V175H1265Z"
+          fill="#2f6c3d"
+        />
+
+        {/* Colina media izquierda con arbustos */}
+        <path
+          d="M0 98C95 92 215 112 340 138C455 162 560 166 680 156V175H0V98Z"
+          fill="#a9d396"
+        />
+        <circle cx="48" cy="108" r="20" fill="#7ab369" />
+        <circle cx="80" cy="114" r="16" fill="#6aa65c" />
+        <circle cx="24" cy="118" r="18" fill="#5e9b52" />
+
+        {/* Cerco de madera sobre la ladera izquierda */}
+        <g fill="#5a9451">
+          <rect x="242" y="106" width="5" height="30" rx="2" />
+          <rect x="266" y="111" width="5" height="29" rx="2" />
+          <rect x="290" y="116" width="5" height="28" rx="2" />
+          <rect x="314" y="121" width="5" height="27" rx="2" />
+          <path d="M238 113L323 128L322 132L237 117Z" />
+          <path d="M238 124L323 139L322 143L237 128Z" />
+        </g>
+
+        {/* Silueta orgánica de gallina ornamental sobre la colina izquierda */}
+        <g transform="translate(132 56) scale(0.95)" fill="#264d32">
+          {/* Cuerpo, cola y pecho */}
+          <path d="M18 35C11 32 7 25 10 19C13 18 17 20 21 23C29 21 41 21 51 17C57 14 61 9 64 5C65 3 68 2 70 4C72 3 74 4 74 7C77 8 79 11 78 14L82 16L77 18C77 21 75 23 72 24C71 34 71 45 64 54C56 64 42 66 30 62C19 58 14 48 16 39C14 38 16 36 18 35Z" />
+          {/* Patas firmes sobre la colina */}
+          <path
+            d="M42 61L39 74M39 74L33 75M39 74L44 76M53 60L56 74M56 74L51 76M56 74L62 76"
+            stroke="#264d32"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+
+        {/* Ladera frontal en primer plano unificando izquierda y derecha */}
+        <path
+          d="M0 124C165 118 310 146 510 158C740 172 980 156 1190 144C1300 138 1380 140 1440 146V175H0V124Z"
+          fill="#5c9b53"
+          fillOpacity="0.88"
+        />
+        <path
+          d="M0 146C220 138 460 166 760 166C1040 166 1260 150 1440 158V175H0V146Z"
           fill="#264d32"
-          fillOpacity="0.08"
+          fillOpacity="0.16"
         />
       </svg>
     </div>

@@ -126,40 +126,27 @@ export default function ProductCard({ product, priority = false }: ProductCardPr
               <span>Consultar fecha</span>
             </a>
           ) : (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={justAdded ? openCart : handleAdd}
-                className={`btn-sheen flex-1 min-h-[44px] py-2.5 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer ${
-                  justAdded
-                    ? 'bg-yolk-500 text-forest-900'
-                    : 'bg-forest-900 text-white hover:bg-forest-800'
-                }`}
-              >
-                {justAdded ? (
-                  <>
-                    <Check size={16} strokeWidth={2.6} aria-hidden="true" />
-                    <span>Ver carrito</span>
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag size={16} aria-hidden="true" className="text-yolk-500" />
-                    <span>Agregar</span>
-                  </>
-                )}
-              </button>
-
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Consultar ${product.nombre} por WhatsApp`}
-                title="Consultar por WhatsApp"
-                className="w-11 h-11 rounded-xl bg-cream-100 hover:bg-[#25D366]/15 border border-stone-200 hover:border-[#25D366]/50 text-forest-900 hover:text-[#189e4b] flex items-center justify-center shrink-0 transition-[transform,background-color,border-color,color] duration-150 active:scale-95"
-              >
-                <MessageCircle size={18} aria-hidden="true" />
-              </a>
-            </div>
+            <button
+              type="button"
+              onClick={justAdded ? openCart : handleAdd}
+              className={`btn-sheen w-full min-h-[44px] py-2.5 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer ${
+                justAdded
+                  ? 'bg-yolk-500 text-forest-900'
+                  : 'bg-forest-900 text-white hover:bg-forest-800'
+              }`}
+            >
+              {justAdded ? (
+                <>
+                  <Check size={16} strokeWidth={2.6} aria-hidden="true" />
+                  <span>Agregado · Ver carrito</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingBag size={16} aria-hidden="true" className="text-yolk-500" />
+                  <span>Agregar al carrito</span>
+                </>
+              )}
+            </button>
           )}
         </div>
       </div>

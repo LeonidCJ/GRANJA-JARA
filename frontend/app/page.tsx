@@ -1,5 +1,10 @@
 import Link from 'next/link';
-import { MapPin, Truck, MessageCircle, ShoppingBag } from 'lucide-react';
+import {
+  ShoppingBag,
+  ShieldCheck,
+  MessagesSquare,
+  UserRound,
+} from 'lucide-react';
 import ProductosDestacadosLive from '@/components/tienda/ProductosDestacadosLive';
 import SectionHeading from '@/components/ui/SectionHeading';
 import HeroCarrusel from '@/components/interactivo/HeroCarrusel';
@@ -11,13 +16,8 @@ import {
   CornerBotanicalLeaves,
   SoftFarmHills,
 } from '@/components/ui/FarmDecorations';
-import { getWhatsAppUrl } from '@/data/site';
 
 export default function Home() {
-  const whatsappUrl = getWhatsAppUrl(
-    'Hola Granja Jara, quisiera consultar disponibilidad de huevos, pollos ornamentales o servicio de incubación.'
-  );
-
   return (
     <div className="bg-cream-100 min-h-screen">
       {/* 1. HERO CON FOTO REAL EN PLANO ABIERTO Y RAMAS BOTÁNICAS */}
@@ -80,8 +80,8 @@ export default function Home() {
       {/* 4. FRANJA FOTOGRÁFICA DE BORDE A BORDE */}
       <FranjaFotos />
 
-      {/* 5. CIERRE COMPACTO DE ENVÍOS Y CONTACTO DIRECTO (sin repetir el catálogo) */}
-      <section className="relative py-14 sm:py-18 lg:py-20 px-4 sm:px-6 lg:px-8 bg-cream-100 overflow-hidden">
+      {/* 5. SECCIÓN PROPIA DE CUENTA, PAGOS Y MENSAJERÍA EN LÍNEA + PAISAJE DE GRANJA */}
+      <section className="relative pt-14 sm:pt-18 lg:pt-20 pb-32 sm:pb-40 lg:pb-44 px-4 sm:px-6 lg:px-8 bg-cream-100 overflow-hidden">
         <CornerBotanicalLeaves
           side="left"
           className="hidden sm:block absolute -top-2 -left-4 w-32 lg:w-40 z-0 opacity-85"
@@ -91,58 +91,64 @@ export default function Home() {
           className="hidden sm:block absolute -top-2 -right-4 w-32 lg:w-40 z-0 opacity-85"
         />
 
-        <div className="max-w-5xl mx-auto relative z-10 text-center space-y-8 pb-4">
+        <div className="max-w-5xl mx-auto relative z-10 text-center space-y-8">
           <SectionHeading
             align="center"
-            title="Realizamos envíos a"
-            accent="Amazonas y Lima"
-            subtitle="Pide en línea con Yape o transferencia, o coordina directamente por WhatsApp."
+            title="Tu cuenta y"
+            accent="pedidos en línea"
+            subtitle="Compra desde el catálogo, sube tu comprobante de Yape o transferencia y conversa directo desde tu pedido."
           />
 
           <div className="bg-white/95 rounded-3xl border border-stone-200/90 shadow-soft grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 text-center">
             <div className="px-6 py-5 flex flex-col items-center gap-1.5">
-              <MapPin size={19} className="text-forest-700" aria-hidden="true" />
-              <p className="font-serif text-lg font-bold text-forest-900">Jumbilla</p>
-              <p className="text-xs text-stone-600">Retiro en el establecimiento</p>
+              <ShoppingBag size={20} className="text-forest-700" aria-hidden="true" />
+              <p className="font-serif text-lg font-bold text-forest-900">Carrito y precios</p>
+              <p className="text-xs text-stone-600 leading-relaxed">
+                Agrega huevos, razas ornamentales o servicio de incubación.
+              </p>
             </div>
 
             <div className="px-6 py-5 flex flex-col items-center gap-1.5">
-              <Truck size={19} className="text-forest-700" aria-hidden="true" />
-              <p className="font-serif text-lg font-bold text-forest-900">ETSA</p>
-              <p className="text-xs text-stone-600">Envíos dentro de Amazonas</p>
+              <ShieldCheck size={20} className="text-forest-700" aria-hidden="true" />
+              <p className="font-serif text-lg font-bold text-forest-900">Pago verificado</p>
+              <p className="text-xs text-stone-600 leading-relaxed">
+                Sube tu comprobante de Yape o transferencia de forma privada.
+              </p>
             </div>
 
             <div className="px-6 py-5 flex flex-col items-center gap-1.5">
-              <Truck size={19} className="text-yolk-700" aria-hidden="true" />
-              <p className="font-serif text-lg font-bold text-forest-900">Framel</p>
-              <p className="text-xs text-stone-600">Envíos hacia Lima</p>
+              <MessagesSquare size={20} className="text-yolk-700" aria-hidden="true" />
+              <p className="font-serif text-lg font-bold text-forest-900">Mensajes directos</p>
+              <p className="text-xs text-stone-600 leading-relaxed">
+                Resuelve dudas y recibe avisos de tu pedido dentro de tu cuenta.
+              </p>
             </div>
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
             <Link
-              href="/catalogo"
+              href="/cuenta"
               className="btn-sheen w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-forest-900 hover:bg-forest-800 text-white px-7 py-3 rounded-xl font-bold text-sm shadow-soft"
             >
-              <ShoppingBag size={17} className="text-yolk-500" aria-hidden="true" />
-              <span>Ir al catálogo y pedir</span>
+              <UserRound size={17} className="text-yolk-500" aria-hidden="true" />
+              <span>Abrir o crear mi cuenta</span>
             </Link>
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/catalogo"
               className="btn-sheen w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-yolk-500 hover:bg-yolk-600 text-forest-900 px-7 py-3 rounded-xl font-bold text-sm shadow-vibrant"
             >
-              <MessageCircle size={17} aria-hidden="true" />
-              <span>Consultar por WhatsApp</span>
-            </a>
+              <ShoppingBag size={17} aria-hidden="true" />
+              <span>Explorar catálogo</span>
+            </Link>
           </div>
         </div>
 
-        <SoftFarmHills className="absolute bottom-0 inset-x-0 z-0" />
-      </section>
+        {/* Paisaje ilustrado reconocible: cerco, gallina y montañas verdes */}
+        <SoftFarmHills className="absolute bottom-4 inset-x-0 z-0" />
 
-      <WaveDivider fillClass="fill-forest-900" className="bg-cream-100 -mb-px" />
+        {/* Ola verde bosque superpuesta sin cortes hacia el Footer */}
+        <WaveDivider fillClass="fill-forest-900" className="absolute bottom-0 inset-x-0 z-10 -mb-px" />
+      </section>
     </div>
   );
 }

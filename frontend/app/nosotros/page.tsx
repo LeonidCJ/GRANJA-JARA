@@ -147,8 +147,8 @@ export default function NosotrosPage() {
         </div>
       </section>
 
-      {/* 3. Cómo hacer un pedido (con decoraciones botánicas orgánicas y pasos centrados) */}
-      <section className="relative py-14 sm:py-18 lg:py-22 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-white via-[#f7fbf7] to-forest-50/60 border-b border-stone-200/70 overflow-hidden">
+      {/* 3. Cómo hacer un pedido (con paisaje ilustrado de granja y pasos centrados) */}
+      <section className="relative pt-14 sm:pt-18 lg:pt-22 pb-32 sm:pb-40 lg:pb-44 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-white via-[#f7fbf7] to-forest-50/60 border-b border-stone-200/70 overflow-hidden">
         <CornerBotanicalLeaves
           side="left"
           className="hidden sm:block absolute -top-2 -left-4 w-36 lg:w-44 z-0"
@@ -158,7 +158,7 @@ export default function NosotrosPage() {
           className="hidden sm:block absolute -top-2 -right-4 w-36 lg:w-44 z-0"
         />
 
-        <div className="max-w-7xl mx-auto relative z-10 space-y-10 pb-8">
+        <div className="max-w-7xl mx-auto relative z-10 space-y-10">
           <SectionHeading
             align="center"
             botanical
