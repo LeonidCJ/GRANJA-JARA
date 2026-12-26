@@ -32,6 +32,86 @@ interface RequestOptions {
   prefer?: string;
 }
 
+function sanitizeRestError(raw: string | undefined, status: number): string {
+  const msg = (raw ?? '').trim();
+  const lower = msg.toLowerCase();
+
+  if (lower.includes('rate_limit_orders:')) {
+    return 'Has registrado varios pedidos en poco tiempo. Espera unos minutos antes de enviar otro.';
+  }
+  if (lower.includes('rate_limit_messages:')) {
+    return 'Has enviado muchos mensajes seguidos. Espera un momento antes de volver a escribir.';
+  }
+  if (lower.includes('order_immutable_field:')) {
+    return 'No tienes permiso para modificar esos datos del pedido.';
+  }
+  if (status === 401 || lower.includes('jwt expired')) {
+    return 'Tu sesión venció. Vuelve a iniciar sesión para continuar.';
+  }
+  if (status === 403 || lower.includes('row-level security') || lower.includes('permission denied')) {
+    return 'No tienes permisos para realizar esta acción.';
+  }
+  if (status === 429 || lower.includes('too many requests')) {
+    return 'Demasiadas solicitudes en poco tiempo. Intenta nuevamente en unos segundos.';
+  }
+  if (lower.includes('check constraint') || lower.includes('invalid input')) {
+    return 'Verifica los datos ingresados e intenta nuevamente.';
+  }
+  return 'No pudimos completar la operación. Verifica tu conexión e intenta nuevamente.';
+}
+
+async function validateImageMagicBytes(file: File): Promise<string> {
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('La imagen del comprobante no debe superar los 5 MB.');
+  }
+  const buffer = await file.slice(0, 12).arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  if (bytes.length < 4) {
+    throw new Error('El archivo seleccionado no es una imagen válida.');
+  }
+
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47
+  ) {
+    return 'image/png';
+  }
+  // WebP: RIFF....WEBP
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  // HEIC / HEIF: ....ftyp
+  if (
+    bytes.length >= 8 &&
+    bytes[4] === 0x66 &&
+    bytes[5] === 0x74 &&
+    bytes[6] === 0x79 &&
+    bytes[7] === 0x70
+  ) {
+    return 'image/heic';
+  }
+
+  throw new Error('Solo se permiten imágenes reales en formato JPG, PNG, WebP o HEIC.');
+}
+
 async function restFetch<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   if (!isSupabaseConfigured()) {
     throw new Error('Supabase no está configurado en las variables de entorno.');
@@ -60,14 +140,14 @@ async function restFetch<T>(path: string, opts: RequestOptions = {}): Promise<T>
   });
 
   if (!res.ok) {
-    let message = `Error ${res.status}`;
+    let rawMessage: string | undefined;
     try {
       const errData = (await res.json()) as { message?: string; details?: string; hint?: string };
-      message = errData.message || errData.details || message;
+      rawMessage = errData.message || errData.details;
     } catch {
       // keep default
     }
-    throw new Error(message);
+    throw new Error(sanitizeRestError(rawMessage, res.status));
   }
 
   if (res.status === 204) {
@@ -303,13 +383,20 @@ async function uploadVoucherToStorage(
   file: File,
   accessToken?: string
 ): Promise<string> {
-  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const detectedMime = await validateImageMagicBytes(file);
+  const extMap: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/heic': 'heic',
+  };
+  const ext = extMap[detectedMime] ?? 'jpg';
   const safePath = `${trackingToken}/voucher-${Date.now()}.${ext}`;
 
   const headers: Record<string, string> = {
     apikey: SUPABASE_KEY,
     Authorization: `Bearer ${accessToken || SUPABASE_KEY}`,
-    'Content-Type': file.type || 'image/jpeg',
+    'Content-Type': detectedMime,
     'x-upsert': 'true',
   };
 
@@ -324,14 +411,11 @@ async function uploadVoucherToStorage(
   });
 
   if (!res.ok) {
-    let msg = 'No se pudo subir la imagen del comprobante.';
-    try {
-      const err = (await res.json()) as { message?: string; error?: string };
-      msg = err.message || err.error || msg;
-    } catch {
-      // default
-    }
-    throw new Error(msg);
+    throw new Error(
+      res.status === 413
+        ? 'La imagen supera el tamaño máximo de 5 MB.'
+        : 'No se pudo subir la imagen del comprobante. Intenta con otro archivo JPG o PNG.'
+    );
   }
 
   return safePath;
