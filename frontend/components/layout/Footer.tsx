@@ -57,7 +57,7 @@ export default function Footer() {
                 {SITE_CONFIG.nombre}
               </span>
             </Link>
-            <p className="text-sage-200/85 text-sm leading-relaxed max-w-md">
+            <p className="text-sage-200/85 text-sm leading-relaxed max-w-md text-justify">
               Crianza avícola familiar en Jumbilla, Bongará, Amazonas. Venta de huevos fértiles y de consumo, pollos ornamentales y servicio de incubación.
             </p>
             <p className="inline-flex items-start gap-2 text-xs text-sage-200/80">
