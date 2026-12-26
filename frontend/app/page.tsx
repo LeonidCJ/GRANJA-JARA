@@ -143,8 +143,8 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Paisaje ilustrado reconocible: cerco, gallina y montañas verdes */}
-        <SoftFarmHills className="absolute bottom-4 inset-x-0 z-0" />
+        {/* Paisaje ilustrado reconocible: cerco, gallina y montañas verdes sin rendija */}
+        <SoftFarmHills className="absolute bottom-0 inset-x-0 z-0" />
 
         {/* Ola verde bosque superpuesta sin cortes hacia el Footer */}
         <WaveDivider fillClass="fill-forest-900" className="absolute bottom-0 inset-x-0 z-10 -mb-px" />

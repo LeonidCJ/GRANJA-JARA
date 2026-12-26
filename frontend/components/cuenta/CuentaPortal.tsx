@@ -30,6 +30,11 @@ import {
   LayoutDashboard,
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
+import {
+  CornerBotanicalLeaves,
+  SoftFarmHills,
+} from '@/components/ui/FarmDecorations';
+import WaveDivider from '@/components/ui/WaveDivider';
 import { useCustomerAuth } from '@/lib/customer-auth-context';
 import {
   customerFetchOrders,
@@ -225,77 +230,145 @@ export default function CuentaPortal() {
   }
 
   // ==============================================================
-  // VISTA SIN SESIÓN: LOGIN / REGISTRO FULL-SCREEN (ESTILO /admin)
+  // VISTA SIN SESIÓN: ACCESO CON NAVBAR, PANEL VISUAL Y PAISAJE DE GRANJA
   // ==============================================================
   if (!session) {
     return (
-      <div className="min-h-screen bg-cream-100 flex flex-col justify-between relative overflow-hidden">
-        <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pt-10 pb-8 relative z-20">
-          <div className="w-full max-w-md mx-auto sm:bg-white sm:rounded-3xl sm:border sm:border-stone-200/90 sm:shadow-soft sm:p-8 space-y-6">
-            {/* Emblema de marca centrado */}
-            <div className="text-center space-y-2">
-              <div className="inline-flex items-center justify-center">
-                <BrandLogo
-                  size={96}
-                  priority
-                  alt="Logo Granja Jara"
-                  className="drop-shadow-sm"
-                />
-              </div>
-              <div>
-                <h1 className="font-serif text-3xl font-bold text-forest-900 leading-tight">
-                  Granja Jara
-                </h1>
-                <p className="text-xs font-semibold text-stone-500 tracking-wide mt-0.5">
-                  Acceso a tu cuenta
-                </p>
-              </div>
-            </div>
+      <div className="min-h-screen bg-cream-100 flex flex-col justify-between relative overflow-hidden pt-16 lg:pt-18">
+        {/* Ramas botánicas sutiles en esquinas superiores */}
+        <CornerBotanicalLeaves
+          side="left"
+          className="hidden sm:block absolute top-16 -left-4 w-36 lg:w-44 z-0 opacity-85"
+        />
+        <CornerBotanicalLeaves
+          side="right"
+          className="hidden sm:block absolute top-16 -right-4 w-36 lg:w-44 z-0 opacity-85"
+        />
 
-            {/* Selector Iniciar sesión / Crear cuenta */}
-            <div className="grid grid-cols-2 bg-cream-200/80 p-1 rounded-2xl border border-stone-200/80 gap-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('login');
-                  setAuthError(null);
-                  setAuthInfo(null);
-                }}
-                className={`py-2 rounded-xl text-xs font-bold transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer ${
-                  authMode === 'login'
-                    ? 'bg-forest-900 text-white shadow-2xs'
-                    : 'text-stone-600 hover:text-forest-900'
-                }`}
-              >
-                Ingresar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('register');
-                  setAuthError(null);
-                  setAuthInfo(null);
-                }}
-                className={`py-2 rounded-xl text-xs font-bold transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer ${
-                  authMode === 'register'
-                    ? 'bg-forest-900 text-white shadow-2xs'
-                    : 'text-stone-600 hover:text-forest-900'
-                }`}
-              >
-                Crear cuenta
-              </button>
-            </div>
+        <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-8 sm:py-10 relative z-20">
+          <div className="w-full max-w-4xl mx-auto bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            {/* Panel izquierdo de identidad con foto real de Granja Jara */}
+            <div className="hidden lg:flex lg:col-span-5 relative bg-forest-900 text-white p-9 flex-col justify-between overflow-hidden">
+              {/* Foto real difuminada con velo verde bosque */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/editorial/nosotros-gallinas.jpg"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover object-[center_32%] opacity-25"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-b from-forest-900/85 via-forest-900/75 to-forest-900/95"
+              />
 
-            <div className="text-center space-y-0.5">
-              <h2 className="font-serif text-2xl font-bold text-forest-900">
-                {authMode === 'login' ? 'Bienvenido' : 'Crea tu cuenta'}
-              </h2>
-              <p className="text-xs text-stone-500">
-                {authMode === 'login'
-                  ? 'Ingresa para ver tus pedidos, mensajes o panel'
-                  : 'Guarda tus datos de envío y sigue tus pedidos'}
+              <div className="relative z-10 space-y-5">
+                <div className="inline-flex items-center gap-3">
+                  <BrandLogo size={54} priority alt="Logo Granja Jara" />
+                  <div>
+                    <p className="font-serif text-xl font-bold leading-tight">Granja Jara</p>
+                    <p className="text-[11px] text-yolk-500 font-semibold">
+                      Jumbilla, Bongará, Amazonas
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-2">
+                  <h1 className="font-serif text-3xl font-bold leading-tight text-balance">
+                    Gestiona tus pedidos en un solo lugar
+                  </h1>
+                  <p className="text-sm text-sage-100/85 leading-relaxed">
+                    Guarda tus datos de envío, sube tus comprobantes de Yape o transferencia y conversa directamente con nosotros.
+                  </p>
+                </div>
+
+                <ul className="space-y-2.5 pt-2 text-xs text-sage-100">
+                  <li className="flex items-center gap-2.5">
+                    <CheckCircle2 size={15} className="text-yolk-500 shrink-0" aria-hidden="true" />
+                    <span>Historial completo de tus pedidos</span>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <CheckCircle2 size={15} className="text-yolk-500 shrink-0" aria-hidden="true" />
+                    <span>Mensajes directos con Granja Jara</span>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <CheckCircle2 size={15} className="text-yolk-500 shrink-0" aria-hidden="true" />
+                    <span>Avisos al validar tu pago y despacho</span>
+                  </li>
+                </ul>
+              </div>
+
+              <p className="relative z-10 text-[11px] text-sage-200/80 pt-6 border-t border-white/12">
+                Atención de Domingo a Viernes, de 8:00 a.m. a 8:00 p.m.
               </p>
             </div>
+
+            {/* Panel derecho: formulario limpio */}
+            <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 space-y-6">
+              {/* Emblema compacto visible en móvil/tablet */}
+              <div className="text-center space-y-2 lg:hidden">
+                <div className="inline-flex items-center justify-center">
+                  <BrandLogo
+                    size={76}
+                    priority
+                    alt="Logo Granja Jara"
+                    className="drop-shadow-sm"
+                  />
+                </div>
+                <div>
+                  <h1 className="font-serif text-2xl font-bold text-forest-900 leading-tight">
+                    Granja Jara
+                  </h1>
+                  <p className="text-xs font-semibold text-stone-500 tracking-wide mt-0.5">
+                    Acceso a tu cuenta
+                  </p>
+                </div>
+              </div>
+
+              {/* Selector Iniciar sesión / Crear cuenta */}
+              <div className="grid grid-cols-2 bg-cream-200/80 p-1 rounded-2xl border border-stone-200/80 gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('login');
+                    setAuthError(null);
+                    setAuthInfo(null);
+                  }}
+                  className={`py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer ${
+                    authMode === 'login'
+                      ? 'bg-forest-900 text-white shadow-2xs'
+                      : 'text-stone-600 hover:text-forest-900'
+                  }`}
+                >
+                  Ingresar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('register');
+                    setAuthError(null);
+                    setAuthInfo(null);
+                  }}
+                  className={`py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-[transform,background-color,color] duration-150 active:scale-[0.97] cursor-pointer ${
+                    authMode === 'register'
+                      ? 'bg-forest-900 text-white shadow-2xs'
+                      : 'text-stone-600 hover:text-forest-900'
+                  }`}
+                >
+                  Crear cuenta
+                </button>
+              </div>
+
+              <div className="text-center space-y-1">
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-forest-900">
+                  {authMode === 'login' ? 'Bienvenido' : 'Crea tu cuenta'}
+                </h2>
+                <p className="text-xs sm:text-sm text-stone-500">
+                  {authMode === 'login'
+                    ? 'Ingresa para ver tus pedidos, mensajes o panel'
+                    : 'Guarda tus datos de envío y sigue tus pedidos'}
+                </p>
+              </div>
 
             {authError && (
               <div className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
@@ -439,27 +512,15 @@ export default function CuentaPortal() {
                 <span>Volver a la tienda</span>
               </Link>
             </div>
+            </div>
           </div>
         </div>
 
-        {/* Pie curvo verde bosque idéntico al de /admin */}
-        <footer className="relative w-full mt-auto select-none">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 1440 150"
-            preserveAspectRatio="none"
-            className="w-full h-24 sm:h-28 block"
-          >
-            <path
-              d="M0,90 C280,25 560,120 920,65 C1150,30 1320,55 1440,80 L1440,150 L0,150 Z"
-              fill="#d9e8dc"
-            />
-            <path
-              d="M0,105 C360,55 720,125 1100,82 C1260,64 1360,72 1440,86 L1440,150 L0,150 Z"
-              fill="#264d32"
-            />
-          </svg>
-          <div className="bg-forest-900 pb-6 pt-1 text-center px-4">
+        {/* Paisaje ilustrado de granja + pie curvo verde bosque */}
+        <div className="relative w-full mt-auto select-none">
+          <SoftFarmHills className="relative z-0 -mb-6 sm:-mb-8" />
+          <WaveDivider fillClass="fill-forest-900" className="relative z-10 -mb-px" />
+          <div className="bg-forest-900 pb-6 pt-2 text-center px-4">
             <p className="text-sm font-medium text-white/95 tracking-wide">
               Crianza avícola familiar
             </p>
@@ -467,7 +528,7 @@ export default function CuentaPortal() {
               Granja Jara, Jumbilla, Amazonas
             </p>
           </div>
-        </footer>
+        </div>
       </div>
     );
   }

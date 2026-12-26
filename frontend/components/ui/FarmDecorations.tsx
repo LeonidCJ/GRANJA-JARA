@@ -173,7 +173,7 @@ export function HeadingLeafAccent({
   );
 }
 
-/** Paisaje ilustrado de granja: montañas verdes de Amazonas, cerco de madera y silueta de gallina */
+/** Paisaje ilustrado de granja: montañas verdes de Amazonas, arbustos orgánicos, cerco y silueta de gallina */
 export function SoftFarmHills({ className = '' }: { className?: string }) {
   return (
     <div
@@ -181,74 +181,89 @@ export function SoftFarmHills({ className = '' }: { className?: string }) {
       className={`pointer-events-none select-none overflow-hidden ${className}`}
     >
       <svg
-        viewBox="0 0 1440 175"
+        viewBox="0 0 1440 185"
         preserveAspectRatio="xMidYMax slice"
-        className="w-full h-28 sm:h-36 lg:h-40 block"
+        className="w-full h-28 sm:h-36 lg:h-44 block"
       >
         {/* Capa lejana: cerros suaves de Amazonas */}
         <path
-          d="M0 112C150 64 290 68 430 108C590 146 760 144 920 102C1050 66 1160 44 1270 62C1345 74 1398 52 1440 38V175H0V112Z"
+          d="M0 118C155 68 300 72 440 112C600 150 765 148 925 106C1055 70 1165 48 1275 66C1348 78 1400 56 1440 42V185H0V118Z"
           fill="#d8ecd5"
         />
 
-        {/* Montañas verdes derecha (referencia paisaje Amazonas) */}
+        {/* Montañas verdes derecha en capas */}
         <path
-          d="M980 175C1055 124 1120 76 1198 78C1265 80 1315 112 1372 96C1404 87 1425 76 1440 68V175H980Z"
+          d="M975 185C1052 130 1118 80 1198 82C1265 84 1316 116 1372 100C1404 91 1426 80 1440 72V185H975Z"
           fill="#85bc72"
         />
         <path
-          d="M1155 175C1215 130 1272 94 1335 98C1380 101 1412 122 1440 110V175H1155Z"
+          d="M1152 185C1214 136 1270 100 1335 104C1380 107 1412 128 1440 116V185H1152Z"
           fill="#4e8f4d"
         />
         <path
-          d="M1265 175C1315 138 1368 116 1440 124V175H1265Z"
+          d="M1262 185C1314 144 1368 122 1440 130V185H1262Z"
           fill="#2f6c3d"
         />
 
-        {/* Colina media izquierda con arbustos */}
+        {/* Colina media izquierda */}
         <path
-          d="M0 98C95 92 215 112 340 138C455 162 560 166 680 156V175H0V98Z"
+          d="M0 102C100 96 225 116 355 142C470 166 575 170 700 160V185H0V102Z"
           fill="#a9d396"
         />
-        <circle cx="48" cy="108" r="20" fill="#7ab369" />
-        <circle cx="80" cy="114" r="16" fill="#6aa65c" />
-        <circle cx="24" cy="118" r="18" fill="#5e9b52" />
 
-        {/* Cerco de madera sobre la ladera izquierda */}
-        <g fill="#5a9451">
-          <rect x="242" y="106" width="5" height="30" rx="2" />
-          <rect x="266" y="111" width="5" height="29" rx="2" />
-          <rect x="290" y="116" width="5" height="28" rx="2" />
-          <rect x="314" y="121" width="5" height="27" rx="2" />
-          <path d="M238 113L323 128L322 132L237 117Z" />
-          <path d="M238 124L323 139L322 143L237 128Z" />
+        {/* Arbusto orgánico natural ondulado (sin círculos geométricos) */}
+        <path
+          d="M-6 132C4 114 18 106 32 110C40 94 58 88 74 96C84 92 98 98 104 112C116 112 126 120 130 134L-6 140Z"
+          fill="#70aa62"
+        />
+        <path
+          d="M-6 140C8 124 24 120 38 124C50 112 68 112 80 124C92 120 104 126 110 138L-6 146Z"
+          fill="#55924d"
+        />
+
+        {/* Cerco de madera inclinado siguiendo la ladera */}
+        <g fill="#538d4c">
+          <rect x="268" y="114" width="5" height="30" rx="2" />
+          <rect x="292" y="119" width="5" height="29" rx="2" />
+          <rect x="316" y="124" width="5" height="28" rx="2" />
+          <rect x="340" y="129" width="5" height="27" rx="2" />
+          <path d="M264 121L349 136L348 140L263 125Z" />
+          <path d="M264 132L349 147L348 151L263 136Z" />
         </g>
 
-        {/* Silueta orgánica de gallina ornamental sobre la colina izquierda */}
-        <g transform="translate(132 56) scale(0.95)" fill="#264d32">
-          {/* Cuerpo, cola y pecho */}
-          <path d="M18 35C11 32 7 25 10 19C13 18 17 20 21 23C29 21 41 21 51 17C57 14 61 9 64 5C65 3 68 2 70 4C72 3 74 4 74 7C77 8 79 11 78 14L82 16L77 18C77 21 75 23 72 24C71 34 71 45 64 54C56 64 42 66 30 62C19 58 14 48 16 39C14 38 16 36 18 35Z" />
-          {/* Patas firmes sobre la colina */}
+        {/* Silueta orgánica y reconocible de gallina ornamental (cresta, pico, barbilla, cola en abanico y patas) */}
+        <g transform="translate(154 62) scale(0.86)" fill="#264d32">
+          {/* Cresta de 3 picos sobre la cabeza */}
+          <path d="M68 14C66 8 69 4 73 7C74 2 79 2 80 8C83 5 87 7 85 13Z" />
+          {/* Cuerpo completo: cola plumosa en abanico + lomo curvo + cabeza + pico + barbilla + pecho */}
+          <path d="M24 38C14 33 6 24 4 15C10 15 15 19 19 23C14 16 13 9 16 4C21 7 25 14 27 21C25 14 27 8 31 5C34 10 35 18 34 25C43 26 52 24 59 19C63 16 65 12 69 10C75 8 82 10 86 15L94 18L87 22C87 26 84 29 81 29C80 32 77 33 75 30C76 38 75 48 68 57C59 68 43 70 30 65C20 61 14 52 16 43C18 41 21 39 24 38Z" />
+          {/* Patas firmes con dedos sobre la ladera */}
           <path
-            d="M42 61L39 74M39 74L33 75M39 74L44 76M53 60L56 74M56 74L51 76M56 74L62 76"
+            d="M44 64L40 79M40 79L32 80M40 79L42 82M40 79L47 80M56 64L59 79M59 79L52 80M59 79L61 82M59 79L67 80"
             stroke="#264d32"
-            strokeWidth="3"
+            strokeWidth="3.2"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         </g>
 
-        {/* Ladera frontal en primer plano unificando izquierda y derecha */}
+        {/* Ladera frontal en primer plano que cubre hasta el borde inferior sin rendijas */}
         <path
-          d="M0 124C165 118 310 146 510 158C740 172 980 156 1190 144C1300 138 1380 140 1440 146V175H0V124Z"
+          d="M0 132C165 126 310 152 510 162C740 174 980 158 1190 148C1300 142 1380 144 1440 150V185H0V132Z"
           fill="#5c9b53"
-          fillOpacity="0.88"
         />
         <path
-          d="M0 146C220 138 460 166 760 166C1040 166 1260 150 1440 158V175H0V146Z"
+          d="M0 154C220 146 460 170 760 170C1040 170 1260 156 1440 162V185H0V154Z"
           fill="#264d32"
-          fillOpacity="0.16"
+          fillOpacity="0.2"
         />
+
+        {/* Hojitas nítidas en el primer plano izquierdo */}
+        <g fill="#2f6c3d">
+          <path d="M22 178C12 160 16 142 32 132C40 148 36 168 22 178Z" />
+          <path d="M28 180C32 162 46 150 64 148C60 166 46 178 28 180Z" fill="#3f8048" />
+          <path d="M12 182C0 170 -2 154 6 140C18 152 20 168 12 182Z" fill="#264d32" />
+        </g>
       </svg>
     </div>
   );

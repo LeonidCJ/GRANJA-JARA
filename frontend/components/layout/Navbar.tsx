@@ -265,20 +265,20 @@ export default function Navbar() {
               </span>
             </Link>
 
-            {/* Carrito */}
+            {/* Carrito (solo ícono limpio con contador flotante) */}
             <button
               type="button"
               onClick={() => {
                 setNotifOpen(false);
                 openCart();
               }}
+              title="Carrito"
               aria-label={`Abrir carrito (${totalItems} productos)`}
-              className="btn-sheen relative min-h-[40px] min-w-[40px] px-3 py-2 rounded-lg bg-yolk-500 hover:bg-yolk-600 text-forest-900 inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+              className="btn-sheen relative w-10 h-10 rounded-lg bg-yolk-500 hover:bg-yolk-600 text-forest-900 inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
-              <ShoppingBag size={17} aria-hidden="true" />
-              <span className="hidden lg:inline">Carrito</span>
+              <ShoppingBag size={18} strokeWidth={2.1} aria-hidden="true" />
               {totalItems > 0 && (
-                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-forest-900 text-yolk-500 text-[11px] font-extrabold inline-flex items-center justify-center tabular-nums">
+                <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-white text-forest-900 text-[10px] font-extrabold inline-flex items-center justify-center tabular-nums ring-2 ring-forest-900 shadow-xs">
                   {totalItems}
                 </span>
               )}

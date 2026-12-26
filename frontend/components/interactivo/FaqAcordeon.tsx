@@ -51,7 +51,7 @@ export default function FaqAcordeon() {
         return (
           <div
             key={item.pregunta}
-            className={`bg-white rounded-2xl border overflow-hidden transition-all duration-200 ${
+            className={`bg-white rounded-2xl border overflow-hidden transition-[border-color,box-shadow] duration-200 ${
               isOpen
                 ? 'border-forest-900 shadow-soft'
                 : 'border-stone-200/90 hover:border-forest-300'
@@ -89,7 +89,7 @@ export default function FaqAcordeon() {
               }`}
             >
               <div className="overflow-hidden">
-                <p className="px-5 sm:px-6 py-4 text-sm sm:text-base text-stone-600 leading-relaxed">
+                <p className="px-5 sm:px-6 py-4 text-sm sm:text-base text-stone-600 leading-relaxed text-justify">
                   {item.respuesta}
                 </p>
               </div>

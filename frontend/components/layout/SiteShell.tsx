@@ -14,17 +14,19 @@ function PublicShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { session } = useCustomerAuth();
 
-  // En /cuenta sin sesión mostramos la pantalla de acceso limpia (estilo /admin),
-  // sin el Navbar/Footer gigante ni botones flotantes encima.
+  // En /cuenta sin sesión mostramos el Navbar público para no dejar la vista vacía,
+  // manteniendo un cierre compacto de acceso sin Footer gigante.
   const isStandaloneAuthView = pathname === '/cuenta' && !session;
 
   if (isStandaloneAuthView) {
     return (
       <>
+        <Navbar />
         <main id="contenido-principal" tabIndex={-1} className="flex-1 overflow-x-clip outline-none">
           {children}
         </main>
         <CartDrawer />
+        <WhatsAppFloat />
       </>
     );
   }
