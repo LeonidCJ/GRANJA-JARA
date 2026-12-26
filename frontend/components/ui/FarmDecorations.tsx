@@ -180,7 +180,7 @@ export function SoftFarmHills({ className = '' }: { className?: string }) {
       aria-hidden="true"
       className={`pointer-events-none select-none overflow-hidden h-28 sm:h-36 lg:h-44 ${className}`}
     >
-      {/* Capa base fluida de colinas suaves (se adapta a cualquier ancho sin distorsionar figuras) */}
+      {/* Capa base lejana fluida */}
       <svg
         viewBox="0 0 1440 160"
         preserveAspectRatio="none"
@@ -194,6 +194,34 @@ export function SoftFarmHills({ className = '' }: { className?: string }) {
           d="M0 106C280 96 520 136 860 132C1120 129 1290 114 1440 120V160H0V106Z"
           fill="#8cc278"
         />
+      </svg>
+
+      {/* Montañas suaves de Amazonas a la derecha (detrás de la ladera frontal para fusión sin costuras) */}
+      <svg
+        viewBox="0 0 560 175"
+        preserveAspectRatio="xMaxYMax meet"
+        className="hidden sm:block absolute bottom-0 right-0 h-full w-auto block"
+      >
+        <path
+          d="M30 175 C115 112 185 68 275 74 C355 80 430 42 510 56 C535 60 550 66 560 72 V175 H30 Z"
+          fill="#c4e2be"
+        />
+        <path
+          d="M150 175 C225 118 295 82 375 88 C445 94 505 74 560 92 V175 H150 Z"
+          fill="#7bb56c"
+        />
+        <path
+          d="M295 175 C360 126 430 100 505 110 C530 113 548 118 560 124 V175 H295 Z"
+          fill="#4b8c4c"
+        />
+      </svg>
+
+      {/* Ladera frontal continua a todo el ancho (funde sin cortes con las montañas) */}
+      <svg
+        viewBox="0 0 1440 160"
+        preserveAspectRatio="none"
+        className="absolute inset-0 w-full h-full block"
+      >
         <path
           d="M0 124C300 116 620 146 980 142C1190 140 1330 132 1440 138V160H0V124Z"
           fill="#5c9b53"
@@ -216,9 +244,9 @@ export function SoftFarmHills({ className = '' }: { className?: string }) {
           fill="#59974f"
         />
 
-        {/* Silueta natural y fiel de gallina erguida mirando a la derecha */}
+        {/* Silueta natural y esbelta de gallina erguida mirando a la derecha (sin joroba en el cuello) */}
         <path
-          d="M196 36 C198 31 203 31 205 35 C208 32 213 33 214 38 C216 38 219 40 218 44 L224 47 L218 49 C218 53 215 56 211 56 C209 58 206 58 205 55 C204 64 205 76 203 87 C199 103 189 117 174 124 C170 126 167 129 164 132 L170 147 C173 148 176 149 178 151 L167 151 L164 149 L158 135 C154 135 151 134 148 132 L152 145 C155 146 157 147 159 149 L147 148 L145 146 L142 131 C138 128 136 125 134 122 C118 117 107 107 102 95 C96 92 92 86 92 79 C87 77 85 72 87 67 C85 62 88 57 94 56 C100 54 107 56 113 60 C123 64 136 63 148 59 C161 55 172 47 180 39 C185 35 190 34 196 36 Z"
+          d="M198 37 C200 32 204 32 206 36 C209 33 213 34 214 39 C216 39 218 41 217 45 L223 47 L217 49 C217 53 214 55 210 55 C208 57 206 57 205 54 C204 63 205 75 203 86 C199 102 189 116 174 123 C170 125 166 128 163 131 L168 147 C171 148 174 149 176 151 L165 150 L163 148 L158 134 C154 134 150 133 147 131 L150 145 C153 146 155 147 157 149 L146 148 L144 146 L142 130 C138 127 136 124 134 121 C118 116 107 106 102 94 C96 91 92 85 92 78 C87 76 85 71 87 66 C85 61 88 56 94 55 C100 53 107 55 113 59 C125 64 141 64 154 60 C169 55 182 47 192 38 C194 36 196 36 198 37 Z"
           fill="#264d32"
         />
 
@@ -243,26 +271,6 @@ export function SoftFarmHills({ className = '' }: { className?: string }) {
           <path d="M20 175 C22 156 36 142 54 138 C52 158 38 172 20 175 Z" fill="#2f6c3d" />
           <path d="M28 175 C38 162 52 156 68 158 C58 172 42 176 28 175 Z" fill="#3f8048" />
         </g>
-      </svg>
-
-      {/* Montañas verdes derecha con proporción fija (no se estiran ni aplastan) */}
-      <svg
-        viewBox="0 0 380 165"
-        preserveAspectRatio="xMaxYMax meet"
-        className="hidden sm:block absolute bottom-0 right-0 h-full w-auto block"
-      >
-        <path
-          d="M15 165 C85 112 142 62 214 64 C272 66 312 100 356 84 C368 80 375 74 380 70 V165 H15 Z"
-          fill="#85bc72"
-        />
-        <path
-          d="M132 165 C190 116 242 82 298 86 C336 89 360 108 380 98 V165 H132 Z"
-          fill="#4e8f4d"
-        />
-        <path
-          d="M225 165 C272 126 320 104 380 114 V165 H225 Z"
-          fill="#2f6c3d"
-        />
       </svg>
     </div>
   );
