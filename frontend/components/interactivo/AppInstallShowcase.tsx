@@ -391,18 +391,18 @@ export default function AppInstallShowcase() {
                     {[
                       {
                         name: 'Huevos fértiles',
-                        sub: 'Por docena · Disponibles',
-                        price: 'S/ 180.00',
+                        sub: 'Por unidad · Disponibles',
+                        price: 'S/ 15.00',
                       },
                       {
                         name: 'Pollos Brahma',
-                        sub: '5 líneas ornamentales',
+                        sub: 'Por unidad · 5 líneas',
                         price: 'S/ 85.00',
                       },
                       {
                         name: 'Servicio de incubación',
-                        sub: 'Brinsea Ova-Easy',
-                        price: 'S/ 42.00',
+                        sub: 'Por huevo · Brinsea',
+                        price: 'S/ 3.50',
                       },
                     ].map((prod) => (
                       <div

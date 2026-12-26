@@ -28,6 +28,7 @@ interface CartContextValue {
   addItem: (input: AddToCartInput) => void;
   updateQuantity: (key: string, quantity: number) => void;
   removeItem: (key: string) => void;
+  syncPrices: (priceByProductId: Record<string, number | null>) => void;
   clearCart: () => void;
   saveGuestOrderRef: (ref: SavedGuestOrderRef) => void;
 }
@@ -118,6 +119,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setItems((prev) => prev.filter((i) => i.key !== key));
   }, []);
 
+  const syncPrices = useCallback((priceByProductId: Record<string, number | null>) => {
+    setItems((prev) => {
+      let changed = false;
+      const next = prev.map((item) => {
+        if (!(item.productId in priceByProductId)) return item;
+        const livePrice = priceByProductId[item.productId];
+        if (item.unitPrice === livePrice) return item;
+        changed = true;
+        return { ...item, unitPrice: livePrice };
+      });
+      return changed ? next : prev;
+    });
+  }, []);
+
   const clearCart = useCallback(() => {
     setItems([]);
   }, []);
@@ -155,6 +170,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         addItem,
         updateQuantity,
         removeItem,
+        syncPrices,
         clearCart,
         saveGuestOrderRef,
       }}

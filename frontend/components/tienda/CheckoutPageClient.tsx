@@ -42,6 +42,7 @@ import {
   authResendSignupConfirmation,
   customerCreateOrder,
   fetchBusinessSettings,
+  fetchProducts,
   isSupabaseConfigured,
 } from '@/lib/supabase';
 import {
@@ -136,6 +137,7 @@ export default function CheckoutPageClient() {
     estimatedTotal,
     updateQuantity,
     removeItem,
+    syncPrices,
     clearCart,
   } = useCart();
   const { session, profile, signIn, completeMfaSignIn, signUp, refreshCustomerData } =
@@ -181,7 +183,17 @@ export default function CheckoutPageClient() {
         if (res) setSettings(res);
       })
       .catch(() => {});
-  }, []);
+    fetchProducts()
+      .then((rows) => {
+        if (rows.length === 0) return;
+        const map: Record<string, number | null> = {};
+        for (const r of rows) {
+          map[r.id] = r.precio_referencial !== null ? Number(r.precio_referencial) : null;
+        }
+        syncPrices(map);
+      })
+      .catch(() => {});
+  }, [syncPrices]);
 
   useEffect(() => {
     return () => {

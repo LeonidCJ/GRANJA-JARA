@@ -118,7 +118,10 @@ export default function CatalogoGrid({ productos: initialProductos }: CatalogoGr
               Pollos Brahma
             </h2>
           </div>
-          <SelectorBrahma brahmaPrice={brahmaRecord?.precioReferencial ?? null} />
+          <SelectorBrahma
+            brahmaPrice={brahmaRecord?.precioReferencial ?? null}
+            brahmaDisponibilidad={brahmaRecord?.disponibilidad ?? 'BAJO_PEDIDO'}
+          />
         </div>
       )}
 

@@ -15,8 +15,10 @@ import {
   RefreshCw,
   FileCheck,
   Store,
+  Loader2,
 } from 'lucide-react';
 import CopyButton from '@/components/contacto/CopyButton';
+import { Skeleton } from '@/components/ui/Skeleton';
 import {
   fetchBusinessSettings,
   fetchGuestOrder,
@@ -135,13 +137,42 @@ export default function PedidoTrackingPage({
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!order || !msgBody.trim()) return;
+    const trimmed = msgBody.trim();
+    if (!order || !trimmed) return;
+
+    const optimisticId = `optimistic-${Date.now()}`;
+    const optimisticMsg = {
+      id: optimisticId,
+      order_id: order.id,
+      sender: 'client' as const,
+      body: trimmed,
+      read_by_admin: false,
+      created_at: new Date().toISOString(),
+    };
+
+    setMsgBody('');
     setSendingMsg(true);
+    setOrder((prev) =>
+      prev
+        ? { ...prev, order_messages: [...(prev.order_messages ?? []), optimisticMsg] }
+        : prev
+    );
+
     try {
-      await sendGuestMessage(order.id, token, msgBody);
-      setMsgBody('');
+      await sendGuestMessage(order.id, token, trimmed);
       await loadOrder(true);
     } catch (err) {
+      setOrder((prev) =>
+        prev
+          ? {
+              ...prev,
+              order_messages: (prev.order_messages ?? []).filter(
+                (m) => m.id !== optimisticId
+              ),
+            }
+          : prev
+      );
+      setMsgBody(trimmed);
       setError(err instanceof Error ? err.message : 'No se pudo enviar tu mensaje.');
     } finally {
       setSendingMsg(false);
@@ -150,8 +181,39 @@ export default function PedidoTrackingPage({
 
   if (loading) {
     return (
-      <div className="min-h-[70vh] bg-cream-100 pt-28 pb-16 px-4 flex items-center justify-center">
-        <p className="text-sm font-medium text-forest-900">Cargando seguimiento del pedido...</p>
+      <div
+        aria-busy="true"
+        aria-label="Cargando seguimiento del pedido"
+        className="min-h-screen bg-cream-100 pt-24 sm:pt-28 pb-24 px-4 sm:px-6 lg:px-8"
+      >
+        <div className="max-w-5xl mx-auto space-y-6">
+          <div className="bg-white rounded-3xl border border-stone-200/80 p-6 sm:p-8 space-y-5">
+            <div className="flex flex-wrap justify-between gap-4">
+              <div className="space-y-2">
+                <Skeleton className="h-3.5 w-44 rounded-md" />
+                <Skeleton className="h-9 w-48 rounded-lg" />
+                <Skeleton className="h-4 w-64 rounded-md" />
+              </div>
+              <div className="flex gap-2">
+                <Skeleton className="h-7 w-24 rounded-full" />
+                <Skeleton className="h-7 w-20 rounded-full" />
+              </div>
+            </div>
+            <Skeleton className="h-24 w-full rounded-2xl" />
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-6 bg-white rounded-3xl border border-stone-200/80 p-6 space-y-3">
+              <Skeleton className="h-6 w-40 rounded-lg" />
+              <Skeleton className="h-12 w-full rounded-xl" />
+              <Skeleton className="h-12 w-full rounded-xl" />
+            </div>
+            <div className="lg:col-span-6 bg-white rounded-3xl border border-stone-200/80 p-6 space-y-3">
+              <Skeleton className="h-6 w-44 rounded-lg" />
+              <Skeleton className="h-44 w-full rounded-2xl" />
+              <Skeleton className="h-11 w-full rounded-xl" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -193,7 +255,7 @@ export default function PedidoTrackingPage({
   );
 
   return (
-    <div className="min-h-screen bg-cream-100 pt-24 sm:pt-28 pb-16 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-cream-100 pt-24 sm:pt-28 pb-24 sm:pb-16 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Cabecera del pedido */}
         <div className="bg-forest-900 text-white rounded-3xl p-6 sm:p-8 shadow-soft space-y-5">
@@ -484,10 +546,12 @@ export default function PedidoTrackingPage({
 
                   <input
                     type="text"
+                    inputMode="numeric"
+                    enterKeyHint="done"
                     placeholder="N.º de operación (opcional)"
                     value={opNumber}
                     onChange={(e) => setOpNumber(e.target.value)}
-                    className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm"
+                    className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm font-mono"
                   />
 
                   <label className="flex flex-col items-center justify-center gap-1.5 p-4 rounded-xl border-2 border-dashed border-forest-300 bg-forest-50/40 hover:bg-forest-50 cursor-pointer text-center">
@@ -507,9 +571,12 @@ export default function PedidoTrackingPage({
                   <button
                     type="submit"
                     disabled={!file || uploading}
-                    className="btn-sheen w-full min-h-[44px] bg-yolk-500 hover:bg-yolk-600 disabled:opacity-60 text-forest-900 rounded-xl font-bold text-sm cursor-pointer"
+                    className="btn-sheen w-full min-h-[44px] bg-yolk-500 hover:bg-yolk-600 disabled:opacity-60 disabled:cursor-not-allowed text-forest-900 rounded-xl font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    {uploading ? 'Subiendo comprobante...' : 'Enviar comprobante para revisión'}
+                    {uploading && <Loader2 size={15} className="animate-spin" />}
+                    <span>
+                      {uploading ? 'Subiendo comprobante...' : 'Enviar comprobante para revisión'}
+                    </span>
                   </button>
 
                   {uploadSuccess && (
@@ -552,17 +619,18 @@ export default function PedidoTrackingPage({
               ) : (
                 (order.order_messages ?? []).map((msg) => {
                   const isAdmin = msg.sender === 'admin';
+                  const isOptimistic = msg.id.startsWith('optimistic-');
                   return (
                     <div
                       key={msg.id}
                       className={`flex flex-col ${isAdmin ? 'items-start' : 'items-end'}`}
                     >
                       <div
-                        className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                        className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed transition-opacity ${
                           isAdmin
                             ? 'bg-white border border-stone-200 text-forest-900 rounded-tl-sm'
                             : 'bg-forest-900 text-white rounded-tr-sm'
-                        }`}
+                        } ${isOptimistic ? 'opacity-75' : ''}`}
                       >
                         <p className="text-[10px] font-bold uppercase tracking-wider opacity-75 mb-0.5">
                           {isAdmin ? 'Granja Jara' : 'Tú'}
@@ -572,7 +640,7 @@ export default function PedidoTrackingPage({
                         </p>
                       </div>
                       <span className="text-[10px] text-stone-400 mt-1 px-1">
-                        {formatRelativeTime(msg.created_at)}
+                        {isOptimistic ? 'Enviando...' : formatRelativeTime(msg.created_at)}
                       </span>
                     </div>
                   );
@@ -586,6 +654,7 @@ export default function PedidoTrackingPage({
             >
               <input
                 type="text"
+                enterKeyHint="send"
                 value={msgBody}
                 onChange={(e) => setMsgBody(e.target.value)}
                 placeholder="Escribe un mensaje sobre tu pedido..."
@@ -595,9 +664,13 @@ export default function PedidoTrackingPage({
                 type="submit"
                 disabled={sendingMsg || !msgBody.trim()}
                 aria-label="Enviar mensaje"
-                className="w-11 h-11 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-50 text-yolk-500 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                className="w-11 h-11 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-50 disabled:cursor-not-allowed text-yolk-500 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
               >
-                <Send size={17} />
+                {sendingMsg ? (
+                  <Loader2 size={17} className="animate-spin" />
+                ) : (
+                  <Send size={17} />
+                )}
               </button>
             </form>
           </div>
