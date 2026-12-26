@@ -145,7 +145,7 @@ export default function AdminPedidosView({
   };
 
   useEffect(() => {
-    if (!activeOrder) return;
+    if (!activeOrder || activeOrder.id.startsWith('demo-')) return;
     const hasUnread =
       activeOrder.unread_admin ||
       (activeOrder.order_messages ?? []).some((m) => m.sender === 'client' && !m.read_by_admin);
@@ -159,6 +159,10 @@ export default function AdminPedidosView({
 
   const handleSaveQuote = async () => {
     if (!activeOrder) return;
+    if (activeOrder.id.startsWith('demo-')) {
+      setFeedback('Simulación: el monto confirmado se notificaría al cliente.');
+      return;
+    }
     const numeric = Number(quoteInput);
     if (Number.isNaN(numeric) || numeric < 0) return;
     setBusy(true);
@@ -193,6 +197,10 @@ export default function AdminPedidosView({
   const handleMarkDispatched = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeOrder) return;
+    if (activeOrder.id.startsWith('demo-')) {
+      setFeedback(`Simulación: pedido #${activeOrder.code} marcado como enviado por ${agency}.`);
+      return;
+    }
     setBusy(true);
     setFeedback(null);
     try {
@@ -231,6 +239,11 @@ export default function AdminPedidosView({
   const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeOrder || !replyText.trim()) return;
+    if (activeOrder.id.startsWith('demo-')) {
+      setReplyText('');
+      setFeedback('Simulación: tu respuesta aparecería en el chat del cliente.');
+      return;
+    }
     setBusy(true);
     try {
       const text = replyText.trim();

@@ -150,10 +150,10 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <div className="xl:col-span-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4 min-w-0">
           <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 space-y-4 min-w-0">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-stone-500">{metricLabel}</p>
-                <p className="font-serif text-3xl font-bold text-forest-900 tabular-nums mt-0.5 truncate">
+                <p className="font-serif text-2xl sm:text-3xl font-bold text-forest-900 tabular-nums mt-0.5 whitespace-nowrap">
                   {formatPEN(metricAmount)}
                 </p>
               </div>

@@ -265,24 +265,29 @@ export default function Navbar() {
               </span>
             </Link>
 
-            {/* Carrito (solo ícono limpio con contador flotante) */}
-            <button
-              type="button"
-              onClick={() => {
-                setNotifOpen(false);
-                openCart();
-              }}
-              title="Carrito"
-              aria-label={`Abrir carrito (${totalItems} productos)`}
-              className="btn-sheen relative w-10 h-10 rounded-lg bg-yolk-500 hover:bg-yolk-600 text-forest-900 inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-            >
-              <ShoppingBag size={18} strokeWidth={2.1} aria-hidden="true" />
+            {/* Carrito (solo ícono limpio con contador flotante fuera del overflow-hidden) */}
+            <div className="relative inline-flex shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen(false);
+                  openCart();
+                }}
+                title="Carrito"
+                aria-label={`Abrir carrito (${totalItems} productos)`}
+                className="btn-sheen w-10 h-10 rounded-lg bg-yolk-500 hover:bg-yolk-600 text-forest-900 inline-flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ShoppingBag size={18} strokeWidth={2.1} aria-hidden="true" />
+              </button>
               {totalItems > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-white text-forest-900 text-[10px] font-extrabold inline-flex items-center justify-center tabular-nums ring-2 ring-forest-900 shadow-xs">
-                  {totalItems}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-white text-forest-900 text-[10px] font-extrabold inline-flex items-center justify-center leading-none tabular-nums ring-2 ring-forest-900 shadow-xs z-10"
+                >
+                  {totalItems > 99 ? '99+' : totalItems}
                 </span>
               )}
-            </button>
+            </div>
 
             <button
               type="button"

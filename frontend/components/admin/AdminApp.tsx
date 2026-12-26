@@ -15,6 +15,7 @@ import {
   Bell,
   Menu,
   X,
+  Eye,
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import AdminLogin from '@/components/admin/AdminLogin';
@@ -23,6 +24,12 @@ import AdminPedidosView from '@/components/admin/AdminPedidosView';
 import AdminPagosView from '@/components/admin/AdminPagosView';
 import AdminCatalogoView from '@/components/admin/AdminCatalogoView';
 import AdminFinanzasView from '@/components/admin/AdminFinanzasView';
+import {
+  DEMO_BUSINESS_SETTINGS,
+  DEMO_LEDGER,
+  DEMO_ORDERS,
+  DEMO_PRODUCTS,
+} from '@/lib/demo-data';
 import {
   adminFetchLedger,
   adminFetchOrders,
@@ -65,6 +72,7 @@ const NAV_ITEMS: Array<{
 
 export default function AdminApp() {
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [activeTab, setActiveTab] = useState<AdminTab>('inicio');
   const [focusedOrderId, setFocusedOrderId] = useState<string | null>(null);
@@ -172,6 +180,11 @@ export default function AdminApp() {
   }, [session, refreshAll]);
 
   const handleLogout = async () => {
+    if (demoMode && !session) {
+      setDemoMode(false);
+      setMobileMenuOpen(false);
+      return;
+    }
     const customerStored = getStoredCustomerSession();
     if (
       customerStored &&
@@ -182,12 +195,13 @@ export default function AdminApp() {
     }
     await signOutSession(session?.access_token);
     setSession(null);
+    setDemoMode(false);
     setOrders([]);
     setLedger([]);
     setMobileMenuOpen(false);
   };
 
-  if (checkingAuth) {
+  if (checkingAuth && !demoMode) {
     return (
       <div className="min-h-screen bg-forest-900 flex flex-col items-center justify-center gap-3 text-white">
         <BrandLogo size={74} priority alt="" className="drop-shadow-md" />
@@ -198,20 +212,29 @@ export default function AdminApp() {
     );
   }
 
-  if (!session) {
+  if (!session && !demoMode) {
     return (
       <AdminLogin
         onSuccess={(s) => setSession(s)}
         canInstallPwa={Boolean(installPrompt)}
         onInstallPwa={handleInstallPwa}
+        onEnterDemo={() => setDemoMode(true)}
       />
     );
   }
 
-  const pendingPaymentsCount = orders.filter(
+  const effectiveOrders = demoMode ? DEMO_ORDERS : orders;
+  const effectiveProducts = demoMode ? DEMO_PRODUCTS : products;
+  const effectiveLedger = demoMode ? DEMO_LEDGER : ledger;
+  const effectiveSettings = demoMode ? DEMO_BUSINESS_SETTINGS : settings;
+  const displayEmail = demoMode
+    ? 'Vista demo · datos simulados'
+    : session?.user.email ?? '';
+
+  const pendingPaymentsCount = effectiveOrders.filter(
     (o) => o.payment_status === 'pending' && Boolean(o.voucher_path)
   ).length;
-  const unreadInboxCount = orders.filter(
+  const unreadInboxCount = effectiveOrders.filter(
     (o) =>
       o.unread_admin ||
       (o.order_messages ?? []).some((m) => m.sender === 'client' && !m.read_by_admin)
@@ -323,7 +346,7 @@ export default function AdminApp() {
           </Link>
           <div className="flex items-center justify-center lg:justify-between gap-2 pt-1.5 px-1">
             <span className="hidden lg:inline text-[11px] text-sage-200/80 truncate">
-              {session.user.email}
+              {displayEmail}
             </span>
             <button
               type="button"
@@ -405,7 +428,7 @@ export default function AdminApp() {
                   <div>
                     <p className="font-serif text-lg font-bold leading-tight">Granja Jara</p>
                     <p className="text-[11px] text-yolk-500 truncate max-w-[140px]">
-                      {session.user.email}
+                      {displayEmail}
                     </p>
                   </div>
                 </div>
@@ -420,6 +443,18 @@ export default function AdminApp() {
               </div>
 
               <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDemoMode((v) => !v);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/10 text-left text-sm font-semibold flex items-center gap-2.5 cursor-pointer"
+                >
+                  <Eye size={16} className="text-yolk-500" />
+                  <span>{demoMode ? 'Salir de datos simulados' : 'Ver con datos simulados'}</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -484,6 +519,18 @@ export default function AdminApp() {
             </span>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDemoMode((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+                demoMode
+                  ? 'bg-yolk-500 border-yolk-500 text-forest-900'
+                  : 'bg-cream-100 hover:bg-cream-200 border-stone-200 text-forest-900'
+              }`}
+            >
+              <Eye size={13} />
+              <span>{demoMode ? 'Modo demo activo' : 'Datos simulados'}</span>
+            </button>
             {totalAlerts > 0 && (
               <button
                 type="button"
@@ -496,32 +543,49 @@ export default function AdminApp() {
                 <span>{totalAlerts} pendientes</span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => void refreshAll(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-xs font-semibold text-forest-900 cursor-pointer transition-colors"
-            >
-              <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
-              <span>{refreshing ? 'Actualizando...' : 'Actualizar'}</span>
-            </button>
+            {!demoMode && (
+              <button
+                type="button"
+                onClick={() => void refreshAll(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-xs font-semibold text-forest-900 cursor-pointer transition-colors"
+              >
+                <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+                <span>{refreshing ? 'Actualizando...' : 'Actualizar'}</span>
+              </button>
+            )}
           </div>
         </div>
 
         <main className="flex-1 px-4 sm:px-6 lg:px-7 xl:px-8 py-5 sm:py-6 pb-24 md:pb-10 max-w-[1440px] w-full mx-auto min-w-0">
+          {demoMode && (
+            <div className="mb-5 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-amber-950">
+              <p className="font-medium">
+                <strong>Vista con datos simulados:</strong> estás previsualizando pedidos, comprobantes y finanzas de muestra (no afecta tu base de datos real).
+              </p>
+              <button
+                type="button"
+                onClick={() => setDemoMode(false)}
+                className="px-3 py-1.5 rounded-xl bg-white border border-amber-300 text-xs font-bold text-amber-950 hover:bg-amber-100 cursor-pointer"
+              >
+                {session ? 'Volver a datos reales' : 'Salir e iniciar sesión'}
+              </button>
+            </div>
+          )}
+
           {activeTab === 'inicio' && (
             <AdminInicioView
-              orders={orders}
-              products={products}
-              ledger={ledger}
+              orders={effectiveOrders}
+              products={effectiveProducts}
+              ledger={effectiveLedger}
               onNavigateTab={(tab, orderId, mode) => openTab(tab, orderId, mode)}
             />
           )}
 
           {activeTab === 'pedidos' && (
             <AdminPedidosView
-              key={`${focusedOrderId ?? 'pedidos'}-${pedidosInitialMode}`}
-              orders={orders}
-              products={products}
+              key={`${focusedOrderId ?? 'pedidos'}-${pedidosInitialMode}-${demoMode ? 'demo' : 'real'}`}
+              orders={effectiveOrders}
+              products={effectiveProducts}
               initialOrderId={focusedOrderId}
               initialMode={pedidosInitialMode}
               onRefresh={refreshAll}
@@ -531,8 +595,8 @@ export default function AdminApp() {
 
           {activeTab === 'pagos' && (
             <AdminPagosView
-              key={focusedOrderId ?? 'pagos'}
-              orders={orders}
+              key={`${focusedOrderId ?? 'pagos'}-${demoMode ? 'demo' : 'real'}`}
+              orders={effectiveOrders}
               initialOrderId={focusedOrderId}
               onRefresh={refreshAll}
             />
@@ -540,14 +604,14 @@ export default function AdminApp() {
 
           {activeTab === 'catalogo' && (
             <AdminCatalogoView
-              products={products}
-              settings={settings}
+              products={effectiveProducts}
+              settings={effectiveSettings}
               onRefresh={refreshAll}
             />
           )}
 
           {activeTab === 'finanzas' && (
-            <AdminFinanzasView ledger={ledger} onRefresh={refreshAll} />
+            <AdminFinanzasView ledger={effectiveLedger} onRefresh={refreshAll} />
           )}
         </main>
       </div>
