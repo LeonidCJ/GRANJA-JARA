@@ -852,7 +852,7 @@ export default function CheckoutPageClient() {
                           <CopyButton value={settings.yape_number} label="Copiar número Yape" />
                         </div>
 
-                        <p className="text-[11px] text-stone-500 leading-relaxed">
+                        <p className="text-[11px] text-stone-500 leading-relaxed text-justify">
                           {settings.payment_notes}
                         </p>
                       </div>
@@ -903,7 +903,7 @@ export default function CheckoutPageClient() {
                   )}
 
                   {paymentMethod === 'POR_DEFINIR' && (
-                    <div className="rounded-2xl bg-forest-50 border border-forest-100 p-4 text-xs sm:text-sm text-forest-900 leading-relaxed">
+                    <div className="rounded-2xl bg-forest-50 border border-forest-100 p-4 text-xs sm:text-sm text-forest-900 leading-relaxed text-justify">
                       Recibiremos tu pedido para confirmar disponibilidad y el monto total exacto. Te notificaremos en tu perfil apenas esté listo para yapear o transferir.
                     </div>
                   )}

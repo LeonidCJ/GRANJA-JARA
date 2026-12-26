@@ -409,7 +409,9 @@ export default function AdminPedidosView({
                         : 'bg-white border border-stone-200 text-forest-900 rounded-tl-sm'
                     }`}
                   >
-                    <p className="whitespace-pre-wrap break-words">{msg.body}</p>
+                    <p className="whitespace-pre-wrap break-words text-justify leading-relaxed">
+                      {msg.body}
+                    </p>
                   </div>
                   <span className="text-[10px] text-stone-400 mt-0.5 px-1">
                     {isAdmin ? 'Tú' : activeOrder.client_name} ·{' '}
@@ -423,7 +425,9 @@ export default function AdminPedidosView({
               .map((msg) => (
                 <div key={msg.id} className="flex flex-col items-end">
                   <div className="max-w-[85%] rounded-2xl px-3.5 py-2 text-sm bg-forest-900 text-white rounded-tr-sm opacity-75">
-                    <p className="whitespace-pre-wrap break-words">{msg.body}</p>
+                    <p className="whitespace-pre-wrap break-words text-justify leading-relaxed">
+                      {msg.body}
+                    </p>
                   </div>
                   <span className="text-[10px] text-stone-400 mt-0.5 px-1">Enviando...</span>
                 </div>

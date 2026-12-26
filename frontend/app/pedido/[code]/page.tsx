@@ -182,13 +182,6 @@ export default function PedidoTrackingPage({
       !order.voucher_path ||
       order.payment_status === 'quote_requested');
 
-  const stepIndex =
-    order.order_status === 'dispatched'
-      ? 3
-      : order.payment_status === 'approved' || order.order_status === 'to_dispatch'
-      ? 2
-      : 1;
-
   const payBadge = PAYMENT_STATUS_META[order.payment_status];
   const orderBadge = ORDER_STATUS_META[order.order_status];
 
@@ -244,32 +237,115 @@ export default function PedidoTrackingPage({
             </div>
           </div>
 
-          {/* Pasos visuales */}
-          <div className="grid grid-cols-3 gap-2 pt-2">
-            {[
-              { n: 1, label: 'Pedido recibido', icon: Clock },
-              { n: 2, label: 'Pago aprobado', icon: CheckCircle2 },
-              { n: 3, label: order.delivery_method === 'ESTABLECIMIENTO' ? 'Listo para retiro' : 'Enviado', icon: order.delivery_method === 'ESTABLECIMIENTO' ? Store : Truck },
-            ].map((s) => {
-              const Icon = s.icon;
-              const done = stepIndex >= s.n;
-              return (
+          {/* Pasos visuales con barra conectora y estados claros */}
+          <div className="rounded-2xl bg-white/[0.07] border border-white/12 p-4 sm:p-5">
+            <div className="relative">
+              <div
+                aria-hidden="true"
+                className="absolute top-4 left-[16%] right-[16%] h-1 rounded-full bg-white/15 overflow-hidden"
+              >
                 <div
-                  key={s.n}
-                  className={`rounded-2xl p-3 text-center border transition-colors ${
-                    done
-                      ? 'bg-yolk-500/18 border-yolk-500/60 text-white'
-                      : 'bg-white/5 border-white/10 text-sage-200/70'
+                  style={{
+                    width: `${
+                      order.order_status === 'dispatched'
+                        ? 100
+                        : order.payment_status === 'approved'
+                        ? 50
+                        : 12
+                    }%`,
+                  }}
+                  className={`h-full rounded-full transition-[width] duration-300 ${
+                    order.payment_status === 'observed' ? 'bg-red-400' : 'bg-yolk-500'
                   }`}
-                >
-                  <Icon
-                    size={18}
-                    className={`mx-auto mb-1 ${done ? 'text-yolk-500' : 'text-sage-300/60'}`}
-                  />
-                  <p className="text-[11px] sm:text-xs font-semibold leading-tight">{s.label}</p>
-                </div>
-              );
-            })}
+                />
+              </div>
+
+              <ol className="relative grid grid-cols-3 gap-2">
+                {[
+                  {
+                    n: 1,
+                    label: 'Pedido recibido',
+                    sub: 'Registrado',
+                    icon: Clock,
+                    status: 'done' as const,
+                  },
+                  {
+                    n: 2,
+                    label: 'Pago validado',
+                    sub:
+                      order.payment_status === 'observed'
+                        ? 'Nueva captura'
+                        : order.payment_status === 'approved'
+                        ? 'Aprobado'
+                        : 'En revisión',
+                    icon: CheckCircle2,
+                    status:
+                      order.payment_status === 'observed'
+                        ? ('error' as const)
+                        : order.payment_status === 'approved'
+                        ? ('done' as const)
+                        : ('current' as const),
+                  },
+                  {
+                    n: 3,
+                    label:
+                      order.delivery_method === 'ESTABLECIMIENTO'
+                        ? 'Listo en local'
+                        : 'Envío',
+                    sub:
+                      order.order_status === 'dispatched'
+                        ? order.delivery_method === 'ESTABLECIMIENTO'
+                          ? 'Listo para retiro'
+                          : 'Despachado'
+                        : order.payment_status === 'approved'
+                        ? 'Preparando'
+                        : 'Pendiente',
+                    icon: order.delivery_method === 'ESTABLECIMIENTO' ? Store : Truck,
+                    status:
+                      order.order_status === 'dispatched'
+                        ? ('done' as const)
+                        : order.payment_status === 'approved'
+                        ? ('current' as const)
+                        : ('upcoming' as const),
+                  },
+                ].map((s) => {
+                  const Icon = s.icon;
+                  return (
+                    <li key={s.n} className="flex flex-col items-center text-center gap-1.5">
+                      <span
+                        className={`w-9 h-9 rounded-full border-2 flex items-center justify-center transition-colors ${
+                          s.status === 'done'
+                            ? 'bg-yolk-500 text-forest-900 border-yolk-500 shadow-sm'
+                            : s.status === 'error'
+                            ? 'bg-red-500 text-white border-red-400 ring-4 ring-red-500/25'
+                            : s.status === 'current'
+                            ? 'bg-white text-forest-900 border-yolk-500 ring-4 ring-yolk-500/25'
+                            : 'bg-forest-800 text-sage-300/70 border-white/20'
+                        }`}
+                      >
+                        <Icon size={17} />
+                      </span>
+                      <div className="space-y-0.5">
+                        <p className="text-[11px] sm:text-xs font-bold text-white leading-tight">
+                          {s.label}
+                        </p>
+                        <p
+                          className={`text-[10px] font-semibold ${
+                            s.status === 'error'
+                              ? 'text-red-200'
+                              : s.status === 'done' || s.status === 'current'
+                              ? 'text-yolk-500'
+                              : 'text-sage-200/70'
+                          }`}
+                        >
+                          {s.sub}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
           </div>
 
           {shareUrl && (
@@ -286,7 +362,7 @@ export default function PedidoTrackingPage({
             <AlertTriangle size={22} className="text-amber-600 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="font-bold text-sm">Tu comprobante necesita una nueva captura</p>
-              <p className="text-sm">
+              <p className="text-sm text-justify leading-relaxed">
                 {order.observation_reason ||
                   'Por favor verifica el pago y sube una foto más nítida del comprobante.'}
               </p>
@@ -306,7 +382,9 @@ export default function PedidoTrackingPage({
                   <strong className="font-mono">{order.agency_guide}</strong>
                 </p>
               )}
-              {order.agency_note && <p className="text-stone-700">{order.agency_note}</p>}
+              {order.agency_note && (
+                <p className="text-stone-700 text-justify leading-relaxed">{order.agency_note}</p>
+              )}
             </div>
           </div>
         )}
@@ -489,7 +567,9 @@ export default function PedidoTrackingPage({
                         <p className="text-[10px] font-bold uppercase tracking-wider opacity-75 mb-0.5">
                           {isAdmin ? 'Granja Jara' : 'Tú'}
                         </p>
-                        <p className="whitespace-pre-wrap break-words">{msg.body}</p>
+                        <p className="whitespace-pre-wrap break-words text-justify leading-relaxed">
+                          {msg.body}
+                        </p>
                       </div>
                       <span className="text-[10px] text-stone-400 mt-1 px-1">
                         {formatRelativeTime(msg.created_at)}

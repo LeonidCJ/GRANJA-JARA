@@ -225,7 +225,7 @@ export default function CartDrawer() {
 
               <div className="rounded-2xl bg-forest-50 border border-forest-100 p-3.5 flex items-start gap-2.5 text-xs text-forest-900">
                 <ShieldCheck size={16} className="text-forest-800 shrink-0 mt-0.5" />
-                <p className="leading-relaxed">
+                <p className="leading-relaxed text-justify">
                   En el siguiente paso podrás elegir <strong>Yape (QR o número)</strong> o{' '}
                   <strong>Transferencia bancaria / CCI</strong> y subir la captura de tu recibo.
                 </p>

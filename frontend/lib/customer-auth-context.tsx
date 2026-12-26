@@ -20,6 +20,7 @@ import {
   customerSignOut,
   customerSignUp,
   customerUpsertProfile,
+  flushPendingCustomerProfile,
   getStoredCustomerSession,
   getStoredSession,
   isSupabaseConfigured,
@@ -180,6 +181,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const finalizeSession = useCallback(
     async (next: AuthSession) => {
       saveStoredCustomerSession(next);
+      await flushPendingCustomerProfile(next).catch(() => {});
       const adminRole = await verifyIsAdmin(next.access_token).catch(() => false);
       if (adminRole) {
         saveStoredSession(next);

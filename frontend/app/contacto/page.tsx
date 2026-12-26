@@ -148,7 +148,7 @@ export default function ContactoPage() {
                   <MapPin size={14} />
                   <span>{SITE_CONFIG.ubicacion}</span>
                 </p>
-                <p className="text-xs sm:text-sm text-sage-200/90 leading-relaxed text-balance">
+                <p className="text-xs sm:text-sm text-sage-200/90 leading-relaxed text-justify">
                   Al coordinar tu retiro o visita por WhatsApp te enviamos la dirección exacta del establecimiento y fotos reales de nuestros ejemplares.
                 </p>
                 <div className="pt-1">

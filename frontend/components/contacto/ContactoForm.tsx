@@ -179,7 +179,7 @@ export default function ContactoForm({ productos }: ContactoFormProps) {
             <p className="text-xs font-bold text-forest-800">Vista previa del mensaje</p>
             <CopyButton value={previewTexto} label="Copiar" />
           </div>
-          <p className="text-xs sm:text-sm text-stone-700 leading-relaxed break-words">
+          <p className="text-xs sm:text-sm text-stone-700 leading-relaxed break-words text-justify">
             {previewTexto}
           </p>
         </div>

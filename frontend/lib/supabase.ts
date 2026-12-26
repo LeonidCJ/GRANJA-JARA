@@ -191,10 +191,10 @@ function translateAuthError(raw: string | undefined, fallback: string): string {
   if (!raw) return fallback;
   const lower = raw.toLowerCase();
   if (lower.includes('email not confirmed')) {
-    return 'Tu correo aún no está confirmado. Abre el enlace de confirmación que Supabase envió a tu bandeja (revisa también Spam) y vuelve a intentar.';
+    return 'Tu correo aún no está confirmado. Abre el enlace que enviamos a tu bandeja (o Spam) antes de iniciar sesión, o usa "Reenviar confirmación".';
   }
   if (lower.includes('invalid login credentials')) {
-    return 'Correo o contraseña incorrectos.';
+    return 'Correo o contraseña incorrectos. Si acabas de crear la cuenta, confirma primero el enlace enviado a tu correo.';
   }
   if (lower.includes('user already registered')) {
     return 'Este correo ya fue registrado. Usa la pestaña "Ingresar".';
@@ -963,6 +963,10 @@ export async function customerSignUp(input: {
     body: JSON.stringify({
       email: normalizedEmail,
       password: input.password,
+      data: {
+        full_name: input.fullName.trim(),
+        phone: input.phone.trim(),
+      },
     }),
   });
 
@@ -1012,6 +1016,59 @@ export async function customerSignUp(input: {
   }
 
   return { session: null, needsEmailConfirmation: true };
+}
+
+export async function flushPendingCustomerProfile(session: AuthSession): Promise<void> {
+  if (typeof window === 'undefined') return;
+  const pendingRaw = window.localStorage.getItem(PENDING_PROFILE_STORAGE_KEY);
+  if (!pendingRaw) return;
+  try {
+    const pending = JSON.parse(pendingRaw) as {
+      email?: string;
+      full_name?: string;
+      phone?: string;
+      preferred_delivery?: DeliveryMethod;
+      address?: string;
+    };
+    if (pending.email?.toLowerCase() === session.user.email.toLowerCase()) {
+      await customerUpsertProfile({
+        full_name: pending.full_name ?? '',
+        phone: pending.phone ?? '',
+        preferred_delivery: pending.preferred_delivery ?? 'ESTABLECIMIENTO',
+        address: pending.address ?? '',
+      });
+      window.localStorage.removeItem(PENDING_PROFILE_STORAGE_KEY);
+    }
+  } catch {
+    window.localStorage.removeItem(PENDING_PROFILE_STORAGE_KEY);
+  }
+}
+
+export async function authResendSignupConfirmation(email: string): Promise<void> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/resend`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      type: 'signup',
+      email: email.trim().toLowerCase(),
+    }),
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as {
+      msg?: string;
+      message?: string;
+      error_description?: string;
+    };
+    throw new Error(
+      translateAuthError(
+        data.error_description || data.msg || data.message,
+        'No se pudo reenviar el correo de confirmación. Espera un minuto e intenta nuevamente.'
+      )
+    );
+  }
 }
 
 export async function customerSignOut(accessToken?: string): Promise<void> {

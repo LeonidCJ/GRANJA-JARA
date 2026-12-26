@@ -36,6 +36,7 @@ import {
   Clock,
   MessageCircle,
   Loader2,
+  Check,
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import AlertDialog from '@/components/ui/AlertDialog';
@@ -57,6 +58,7 @@ import { useCustomerAuth } from '@/lib/customer-auth-context';
 import {
   authEnrollTotp,
   authListMfaFactors,
+  authResendSignupConfirmation,
   authUnenrollFactor,
   authUpdateEmail,
   authUpdatePassword,
@@ -96,41 +98,123 @@ function toSafeQrImageSrc(qrCode: string): string {
 }
 
 function OrderProgressSteps({ order }: { order: OrderRecord }) {
-  const step1Done = true;
-  const step2Done = order.payment_status === 'approved';
-  const step3Done = order.order_status === 'dispatched';
+  const isLocal = order.delivery_method === 'ESTABLECIMIENTO';
+  const isObserved = order.payment_status === 'observed';
+  const isPaid = order.payment_status === 'approved';
+  const isDispatched = order.order_status === 'dispatched';
+
+  const progressPct = isDispatched ? 100 : isPaid ? 50 : 12;
 
   const steps = [
-    { label: 'Recibido', done: step1Done },
-    { label: 'Pago validado', done: step2Done },
     {
-      label: order.delivery_method === 'ESTABLECIMIENTO' ? 'Listo en local' : 'Enviado',
-      done: step3Done,
+      label: 'Recibido',
+      sub: 'Registrado',
+      state: 'done' as const,
+      Icon: Clock,
+    },
+    {
+      label: 'Pago',
+      sub: isObserved ? 'Observado' : isPaid ? 'Validado' : 'En revisión',
+      state: isObserved
+        ? ('error' as const)
+        : isPaid
+        ? ('done' as const)
+        : ('current' as const),
+      Icon: CreditCard,
+    },
+    {
+      label: isLocal ? 'Retiro' : 'Envío',
+      sub: isDispatched
+        ? isLocal
+          ? 'Listo en local'
+          : 'Despachado'
+        : isPaid
+        ? 'Preparando'
+        : 'Pendiente',
+      state: isDispatched
+        ? ('done' as const)
+        : isPaid
+        ? ('current' as const)
+        : ('upcoming' as const),
+      Icon: isLocal ? Store : Truck,
     },
   ];
 
   return (
-    <div className="grid grid-cols-3 gap-2 pt-1">
-      {steps.map((s, idx) => (
-        <div key={s.label} className="space-y-1">
+    <div
+      aria-label="Progreso del pedido"
+      className="rounded-2xl bg-cream-100/90 border border-stone-200/80 px-3.5 py-3.5"
+    >
+      <div className="relative">
+        {/* Línea conectora de fondo + progreso real */}
+        <div
+          aria-hidden="true"
+          className="absolute top-3.5 left-[16%] right-[16%] h-1 rounded-full bg-stone-200 overflow-hidden"
+        >
           <div
-            className={`h-1.5 rounded-full transition-colors ${
-              s.done
-                ? 'bg-forest-900'
-                : idx === 1 && order.payment_status === 'observed'
-                ? 'bg-red-400'
-                : 'bg-stone-200'
+            style={{ width: `${progressPct}%` }}
+            className={`h-full rounded-full transition-[width] duration-300 ${
+              isObserved ? 'bg-red-500' : 'bg-forest-900'
             }`}
           />
-          <p
-            className={`text-[10px] font-bold truncate ${
-              s.done ? 'text-forest-900' : 'text-stone-400'
-            }`}
-          >
-            {s.label}
-          </p>
         </div>
-      ))}
+
+        <ol className="relative grid grid-cols-3 gap-1.5">
+          {steps.map((s) => {
+            const StepIcon = s.Icon;
+            const circleClass =
+              s.state === 'done'
+                ? 'bg-forest-900 text-yolk-500 border-forest-900 shadow-2xs'
+                : s.state === 'error'
+                ? 'bg-red-600 text-white border-red-600 ring-4 ring-red-500/20'
+                : s.state === 'current'
+                ? 'bg-yolk-500 text-forest-900 border-yolk-500 ring-4 ring-yolk-500/25 shadow-2xs'
+                : 'bg-white text-stone-400 border-stone-300';
+
+            return (
+              <li key={s.label} className="flex flex-col items-center text-center gap-1.5">
+                <span
+                  className={`w-7 h-7 rounded-full border-2 flex items-center justify-center transition-colors ${circleClass}`}
+                >
+                  {s.state === 'done' ? (
+                    <Check size={14} strokeWidth={3} aria-hidden="true" />
+                  ) : s.state === 'error' ? (
+                    <AlertCircle size={14} strokeWidth={2.6} aria-hidden="true" />
+                  ) : (
+                    <StepIcon size={13} strokeWidth={2.4} aria-hidden="true" />
+                  )}
+                </span>
+                <div className="space-y-0.5 min-w-0">
+                  <p
+                    className={`text-[11px] font-bold leading-none ${
+                      s.state === 'error'
+                        ? 'text-red-700'
+                        : s.state === 'upcoming'
+                        ? 'text-stone-500'
+                        : 'text-forest-900'
+                    }`}
+                  >
+                    {s.label}
+                  </p>
+                  <p
+                    className={`text-[10px] font-semibold leading-tight truncate ${
+                      s.state === 'done'
+                        ? 'text-forest-700'
+                        : s.state === 'error'
+                        ? 'text-red-600'
+                        : s.state === 'current'
+                        ? 'text-yolk-700'
+                        : 'text-stone-400'
+                    }`}
+                  >
+                    {s.sub}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </div>
   );
 }
@@ -170,6 +254,8 @@ export default function CuentaPortal() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authInfo, setAuthInfo] = useState<string | null>(null);
+  const [pendingConfirmEmail, setPendingConfirmEmail] = useState<string | null>(null);
+  const [resendingConfirm, setResendingConfirm] = useState(false);
   const [mfaChallenge, setMfaChallenge] = useState<{
     pendingSession: AuthSession;
     factorId: string;
@@ -360,16 +446,43 @@ export default function CuentaPortal() {
         if (res.isAdmin) {
           router.push('/admin');
         } else if (res.needsEmailConfirmation) {
+          const cleanMail = email.trim().toLowerCase();
+          setPendingConfirmEmail(cleanMail);
           setAuthInfo(
-            '¡Cuenta creada! Revisa tu bandeja de entrada (o Spam), confirma el enlace y luego inicia sesión aquí.'
+            `¡Cuenta creada para ${cleanMail}! Falta un paso: abre el enlace de confirmación que enviamos a tu correo (revisa también Spam) y luego inicia sesión aquí.`
           );
           setAuthMode('login');
         }
       }
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'No pudimos iniciar sesión.');
+      const msg = err instanceof Error ? err.message : 'No pudimos iniciar sesión.';
+      setAuthError(msg);
+      if (msg.toLowerCase().includes('confirmado') && email.trim().includes('@')) {
+        setPendingConfirmEmail(email.trim().toLowerCase());
+      }
     } finally {
       setAuthBusy(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    const targetEmail = pendingConfirmEmail || email.trim().toLowerCase();
+    if (!targetEmail) return;
+    setResendingConfirm(true);
+    setAuthError(null);
+    try {
+      await authResendSignupConfirmation(targetEmail);
+      setAuthInfo(
+        `Reenviamos el enlace de confirmación a ${targetEmail}. Revisa tu bandeja de entrada o carpeta de Spam.`
+      );
+    } catch (err) {
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : 'No pudimos reenviar el correo de confirmación.'
+      );
+    } finally {
+      setResendingConfirm(false);
     }
   };
 
@@ -810,9 +923,30 @@ export default function CuentaPortal() {
                 )}
 
                 {authInfo && (
-                  <div className="rounded-2xl bg-forest-50 border border-forest-200 p-3 text-xs text-forest-900 flex items-start gap-2">
-                    <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-forest-800" />
-                    <span>{authInfo}</span>
+                  <div className="rounded-2xl bg-forest-50 border border-forest-200 p-3.5 text-xs text-forest-900 space-y-2.5">
+                    <div className="flex items-start gap-2">
+                      <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-forest-800" />
+                      <span className="text-justify leading-relaxed">{authInfo}</span>
+                    </div>
+                    {pendingConfirmEmail && (
+                      <button
+                        type="button"
+                        disabled={resendingConfirm}
+                        onClick={() => void handleResendConfirmation()}
+                        className="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-cream-100 border border-forest-200 text-forest-900 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                      >
+                        {resendingConfirm ? (
+                          <Loader2 size={13} className="animate-spin" />
+                        ) : (
+                          <Mail size={13} />
+                        )}
+                        <span>
+                          {resendingConfirm
+                            ? 'Reenviando...'
+                            : 'Reenviar correo de confirmación'}
+                        </span>
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -1628,7 +1762,9 @@ export default function CuentaPortal() {
                                         : 'bg-white border border-stone-200 text-forest-900 rounded-tl-sm'
                                     } ${isOptimistic ? 'opacity-75' : ''}`}
                                   >
-                                    <p className="whitespace-pre-wrap break-words">{msg.body}</p>
+                                    <p className="whitespace-pre-wrap break-words text-justify leading-relaxed">
+                                      {msg.body}
+                                    </p>
                                   </div>
                                   <span className="text-[10px] text-stone-400 mt-0.5 px-1">
                                     {isOptimistic
@@ -2278,9 +2414,16 @@ export default function CuentaPortal() {
                               type="button"
                               disabled={mfaBusy}
                               onClick={() => {
+                                const factorToCleanup = enrollingTotp?.id;
                                 setEnrollingTotp(null);
                                 setTotpVerifyCode('');
                                 setMfaError(null);
+                                if (factorToCleanup && session) {
+                                  void authUnenrollFactor(
+                                    session.access_token,
+                                    factorToCleanup
+                                  ).catch(() => {});
+                                }
                               }}
                               className="min-h-[42px] px-4 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-stone-600 text-xs font-bold cursor-pointer"
                             >

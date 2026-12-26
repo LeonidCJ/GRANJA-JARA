@@ -195,7 +195,7 @@ export default function AdminPagosView({
         <span className="w-6 h-6 rounded-full bg-forest-900 text-white flex items-center justify-center shrink-0">
           <Info size={14} />
         </span>
-        <span>
+        <span className="text-justify leading-relaxed">
           Verifica que el abono figure en tu Yape o banco antes de aprobar o pedir otra captura.
         </span>
       </div>
@@ -223,7 +223,7 @@ export default function AdminPagosView({
           <p className="font-serif text-xl font-bold text-forest-900">
             No hay comprobantes pendientes
           </p>
-          <p className="text-xs sm:text-sm text-stone-500 max-w-sm mx-auto">
+          <p className="text-xs sm:text-sm text-stone-500 max-w-sm mx-auto text-justify sm:text-center leading-relaxed">
             Cuando un cliente suba una captura de Yape o transferencia, aparecerá aquí lista para aprobar u observar.
           </p>
         </div>
