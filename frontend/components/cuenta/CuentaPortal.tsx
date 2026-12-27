@@ -15,6 +15,7 @@ import {
   EyeOff,
   Phone,
   MapPin,
+  LocateFixed,
   Store,
   Truck,
   CheckCircle2,
@@ -41,6 +42,7 @@ import BrandLogo from '@/components/ui/BrandLogo';
 import AlertDialog from '@/components/ui/AlertDialog';
 import FeedbackModal from '@/components/ui/FeedbackModal';
 import { openWebChat } from '@/components/layout/ChatFloatWidget';
+import { detectDeliveryFromBrowser } from '@/lib/geo-delivery';
 import { AccountPortalSkeleton, OrdersListSkeleton } from '@/components/ui/Skeleton';
 import CopyButton from '@/components/contacto/CopyButton';
 import {
@@ -300,6 +302,10 @@ export default function CuentaPortal() {
   const [profileTouched, setProfileTouched] = useState<Record<string, boolean>>({});
   const [savingProfile, setSavingProfile] = useState(false);
   const [savedProfileMsg, setSavedProfileMsg] = useState(false);
+  const [geoLoading, setGeoLoading] = useState(false);
+  const [geoNotice, setGeoNotice] = useState<{ tone: 'ok' | 'info' | 'error'; text: string } | null>(
+    null
+  );
   const [profileError, setProfileError] = useState<string | null>(null);
 
   // Seguridad: 2FA TOTP, dispositivos confiables, cambio de correo y cambio de contraseña
@@ -530,6 +536,36 @@ export default function CuentaPortal() {
       );
     } finally {
       setAuthBusy(false);
+    }
+  };
+
+  const handleDetectProfileLocation = async () => {
+    setGeoLoading(true);
+    setGeoNotice(null);
+    try {
+      const res = await detectDeliveryFromBrowser();
+      if (res.suggestedMethod) {
+        setProfileDraft((p) => ({
+          ...p,
+          preferred_delivery: res.suggestedMethod!,
+          ...(res.suggestedAddressHint && !address.trim()
+            ? { address: res.suggestedAddressHint }
+            : {}),
+        }));
+        setGeoNotice({ tone: 'ok', text: res.message });
+      } else {
+        setGeoNotice({ tone: 'info', text: res.message });
+      }
+    } catch (err) {
+      setGeoNotice({
+        tone: 'error',
+        text:
+          err instanceof Error
+            ? err.message
+            : 'No pudimos detectar tu ubicación. Elige tu modalidad manualmente.',
+      });
+    } finally {
+      setGeoLoading(false);
     }
   };
 
@@ -1931,14 +1967,45 @@ export default function CuentaPortal() {
 
                 {/* Bloque 2: Preferencias de entrega */}
                 <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-5">
-                  <div className="space-y-0.5 pb-4 border-b border-stone-100">
-                    <h2 className="font-serif text-xl font-bold text-forest-900">
-                      Entrega predeterminada
-                    </h2>
-                    <p className="text-xs sm:text-sm text-stone-500 text-justify leading-relaxed">
-                      Estos datos se autocompletan en el checkout para que confirmes tus pedidos sin volver a escribirlos.
-                    </p>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-100">
+                    <div className="space-y-0.5">
+                      <h2 className="font-serif text-xl font-bold text-forest-900">
+                        Entrega predeterminada
+                      </h2>
+                      <p className="text-xs sm:text-sm text-stone-500 text-justify leading-relaxed">
+                        Estos datos se autocompletan en tus pedidos para no volver a escribirlos.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={geoLoading}
+                      onClick={() => void handleDetectProfileLocation()}
+                      className="self-start sm:self-auto inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-cream-100 hover:bg-forest-50 border border-stone-200 hover:border-forest-300 text-forest-900 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 transition-colors"
+                    >
+                      {geoLoading ? (
+                        <Loader2 size={14} className="animate-spin text-forest-800" />
+                      ) : (
+                        <LocateFixed size={14} className="text-forest-800" />
+                      )}
+                      <span>{geoLoading ? 'Ubicando...' : 'Usar mi ubicación'}</span>
+                    </button>
                   </div>
+
+                  {geoNotice && (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className={`rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed text-justify ${
+                        geoNotice.tone === 'ok'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                          : geoNotice.tone === 'error'
+                          ? 'bg-amber-50 border-amber-200 text-amber-950'
+                          : 'bg-forest-50 border-forest-200 text-forest-900'
+                      }`}
+                    >
+                      {geoNotice.text}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {(['ESTABLECIMIENTO', 'ETSA', 'FRAMEL'] as DeliveryMethod[]).map((m) => {
@@ -2055,10 +2122,10 @@ export default function CuentaPortal() {
             ==================================================== */}
             {activeTab === 'seguridad' && (
               <div className="space-y-5">
-                {/* 1. Doble autenticación (2FA TOTP real) */}
-                <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-5">
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                    <div className="flex items-start gap-3.5 min-w-0">
+                {/* 1. Doble autenticación (2FA TOTP real — filas limpias alineadas) */}
+                <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-start sm:items-center gap-3.5 min-w-0">
                       <span
                         className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
                           verifiedTotpFactor
@@ -2068,52 +2135,48 @@ export default function CuentaPortal() {
                       >
                         {verifiedTotpFactor ? <ShieldCheck size={21} /> : <Shield size={21} />}
                       </span>
-                      <div className="min-w-0 space-y-1">
+                      <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h2 className="font-serif text-xl font-bold text-forest-900">
                             Doble autenticación (2FA)
                           </h2>
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                               verifiedTotpFactor
                                 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                                 : 'bg-amber-50 text-amber-800 border border-amber-200'
                             }`}
                           >
-                            {loadingMfa
-                              ? 'Revisando...'
-                              : verifiedTotpFactor
-                              ? 'Activada'
-                              : 'Desactivada'}
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                verifiedTotpFactor ? 'bg-emerald-600' : 'bg-amber-500'
+                              }`}
+                            />
+                            <span>
+                              {loadingMfa
+                                ? 'Revisando...'
+                                : verifiedTotpFactor
+                                ? 'Activada'
+                                : 'Desactivada'}
+                            </span>
                           </span>
                         </div>
-                        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed text-justify max-w-2xl">
-                          Protege tu cuenta con un código temporal de 6 dígitos generado en tu celular mediante Google Authenticator, Authy o Microsoft Authenticator cada vez que inicies sesión.
+                        <p className="text-xs sm:text-sm text-stone-500 leading-relaxed">
+                          Código temporal de 6 dígitos al ingresar desde dispositivos nuevos.
                         </p>
                       </div>
                     </div>
 
-                    {!loadingMfa && !enrollingTotp && (
-                      verifiedTotpFactor ? (
-                        <button
-                          type="button"
-                          disabled={mfaBusy}
-                          onClick={() => setDisableMfaDialog(verifiedTotpFactor)}
-                          className="w-full sm:w-auto min-h-[42px] px-4 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold inline-flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
-                        >
-                          Desactivar 2FA
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={mfaBusy}
-                          onClick={handleStartEnrollTotp}
-                          className="btn-sheen w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-2xs"
-                        >
-                          <Smartphone size={15} className="text-yolk-500 shrink-0" />
-                          <span>{mfaBusy ? 'Preparando QR...' : 'Activar 2FA'}</span>
-                        </button>
-                      )
+                    {!loadingMfa && !enrollingTotp && !verifiedTotpFactor && (
+                      <button
+                        type="button"
+                        disabled={mfaBusy}
+                        onClick={handleStartEnrollTotp}
+                        className="btn-sheen w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-2xs"
+                      >
+                        <Smartphone size={15} className="text-yolk-500 shrink-0" />
+                        <span>{mfaBusy ? 'Preparando QR...' : 'Activar 2FA'}</span>
+                      </button>
                     )}
                   </div>
 
@@ -2158,62 +2221,75 @@ export default function CuentaPortal() {
                     </div>
                   )}
 
-                  {/* Tarjetas equilibradas en 2 columnas (tablet/PC) con lenguaje claro para el usuario */}
+                  {/* Filas limpias de configuración cuando 2FA está activa (sin cajas anidadas ni botón flotante) */}
                   {!loadingMfa && verifiedTotpFactor && !enrollingTotp && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
-                      <div className="rounded-2xl bg-emerald-50/75 border border-emerald-200/90 p-4 flex flex-col justify-between gap-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 text-xs font-bold text-emerald-950">
-                            <CheckCircle2 size={16} className="text-emerald-700 shrink-0" />
-                            <span>Verificación activa</span>
+                    <div className="divide-y divide-stone-100 border-t border-stone-100 -mb-1">
+                      {/* Fila 1: Método activo */}
+                      <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+                            <CheckCircle2 size={17} />
                           </span>
-                          <span className="px-2.5 py-0.5 rounded-full bg-white/90 border border-emerald-200 text-[11px] text-emerald-900 font-semibold shrink-0">
-                            {verifiedTotpFactor.friendly_name || 'App autenticadora'}
-                          </span>
+                          <div className="min-w-0 space-y-0.5">
+                            <p className="text-sm font-bold text-forest-900">
+                              {verifiedTotpFactor.friendly_name || 'App autenticadora'}
+                            </p>
+                            <p className="text-xs text-stone-500 leading-relaxed">
+                              Google Authenticator, Authy o Microsoft Authenticator conectada a tu cuenta.
+                            </p>
+                          </div>
                         </div>
-                        <p className="text-xs text-emerald-950/90 leading-relaxed text-justify">
-                          Tu cuenta está protegida: te pediremos un código de 6 dígitos cada vez que ingreses desde un dispositivo nuevo.
-                        </p>
+
+                        <button
+                          type="button"
+                          disabled={mfaBusy}
+                          onClick={() => setDisableMfaDialog(verifiedTotpFactor)}
+                          className="w-full sm:w-auto sm:min-w-[116px] min-h-[38px] px-4 rounded-xl bg-white hover:bg-red-50 border border-stone-200 hover:border-red-200 text-stone-700 hover:text-red-700 text-xs font-bold inline-flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                        >
+                          Desactivar
+                        </button>
                       </div>
 
-                      <div className="rounded-2xl bg-cream-100/90 border border-stone-200/80 p-4 flex flex-col justify-between gap-3">
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-xs font-bold text-forest-900">
+                      {/* Fila 2: Dispositivos confiables */}
+                      <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <span className="w-9 h-9 rounded-xl bg-cream-100 text-forest-900 flex items-center justify-center shrink-0 mt-0.5">
+                            <Smartphone size={17} />
+                          </span>
+                          <div className="min-w-0 space-y-0.5">
+                            <p className="text-sm font-bold text-forest-900">
                               Dispositivos confiables ({trustedDevices.length})
                             </p>
-                            <span className="text-[11px] font-medium text-stone-500">
-                              Hasta {TRUSTED_MFA_DAYS} días
-                            </span>
+                            <p className="text-xs text-stone-500 leading-relaxed">
+                              {trustedDevices.length > 0
+                                ? (() => {
+                                    const counts = new Map<string, number>();
+                                    for (const d of trustedDevices) {
+                                      counts.set(
+                                        d.device_label,
+                                        (counts.get(d.device_label) ?? 0) + 1
+                                      );
+                                    }
+                                    const summary = Array.from(counts.entries())
+                                      .map(([label, qty]) =>
+                                        qty > 1 ? `${label} (×${qty})` : label
+                                      )
+                                      .join(' · ');
+                                    return `${summary} · recordados hasta por ${TRUSTED_MFA_DAYS} días.`;
+                                  })()
+                                : `Puedes marcar "Confiar en este dispositivo" al iniciar sesión para recordarlo ${TRUSTED_MFA_DAYS} días.`}
+                            </p>
                           </div>
-                          <p className="text-xs text-stone-600 text-justify leading-relaxed">
-                            {trustedDevices.length > 0
-                              ? (() => {
-                                  const counts = new Map<string, number>();
-                                  for (const d of trustedDevices) {
-                                    counts.set(
-                                      d.device_label,
-                                      (counts.get(d.device_label) ?? 0) + 1
-                                    );
-                                  }
-                                  const summary = Array.from(counts.entries())
-                                    .map(([label, qty]) =>
-                                      qty > 1 ? `${label} (×${qty})` : label
-                                    )
-                                    .join(' · ');
-                                  return `Activos ahora: ${summary}.`;
-                                })()
-                              : `Al iniciar sesión puedes recordar este equipo para no pedir el código durante ${TRUSTED_MFA_DAYS} días.`}
-                          </p>
                         </div>
+
                         {trustedDevices.length > 0 && (
                           <button
                             type="button"
                             disabled={revokingDevices}
                             onClick={() => setRevokeDevicesDialogOpen(true)}
-                            className="w-full sm:w-fit min-h-[36px] px-3.5 rounded-xl bg-white hover:bg-red-50 border border-stone-200 hover:border-red-200 text-stone-700 hover:text-red-700 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
+                            className="w-full sm:w-auto sm:min-w-[116px] min-h-[38px] px-4 rounded-xl bg-white hover:bg-red-50 border border-stone-200 hover:border-red-200 text-stone-700 hover:text-red-700 text-xs font-bold inline-flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                           >
-                            Revocar dispositivos confiables
+                            Revocar
                           </button>
                         )}
                       </div>
