@@ -524,22 +524,6 @@ export default function AdminApp() {
           <div className="flex items-center gap-0.5 shrink-0">
             <button
               type="button"
-              onClick={() => openTab('mensajes')}
-              aria-label={`Mensajes (${unreadMessagesCount} sin leer)`}
-              className={`relative w-9 h-9 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-[transform,background-color] ${
-                activeTab === 'mensajes' ? 'bg-yolk-500 text-forest-900' : 'hover:bg-white/10'
-              }`}
-            >
-              <MessageSquare size={18} />
-              {unreadMessagesCount > 0 && activeTab !== 'mensajes' && (
-                <span className="absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-forest-900">
-                  {unreadMessagesCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
               onClick={() =>
                 activeTab === 'pagos'
                   ? void refreshAll(true)
@@ -825,6 +809,7 @@ export default function AdminApp() {
                     onRefresh={refreshAll}
                     onOpenPayment={(orderId) => openTab('pagos', orderId)}
                     onOpenMessages={(orderId) => openTab('mensajes', orderId)}
+                    onOpenOrder={(orderId) => openTab('pedidos', orderId)}
                   />
                 )}
               </div>
@@ -853,6 +838,26 @@ export default function AdminApp() {
           </div>
         </main>
       </div>
+
+      {/* =======================================================
+          BOTÓN FLOTANTE DE MENSAJES MÓVIL (< md)
+      ======================================================= */}
+      {activeTab !== 'mensajes' && (
+        <button
+          type="button"
+          onClick={() => openTab('mensajes')}
+          aria-label={`Abrir mensajes (${unreadMessagesCount} sin leer)`}
+          className="md:hidden fixed bottom-[5rem] right-3.5 z-30 min-h-[46px] pl-3.5 pr-4 rounded-full bg-forest-900 hover:bg-forest-800 text-white border border-yolk-500/45 shadow-lg inline-flex items-center gap-2 cursor-pointer active:scale-95 transition-transform"
+        >
+          <MessageSquare size={18} className="text-yolk-500 shrink-0" />
+          <span className="text-xs font-bold">Mensajes</span>
+          {unreadMessagesCount > 0 && (
+            <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center tabular-nums">
+              {unreadMessagesCount}
+            </span>
+          )}
+        </button>
+      )}
 
       {/* =======================================================
           BARRA INFERIOR FIJA MÓVIL (< md) — 5 pestañas principales

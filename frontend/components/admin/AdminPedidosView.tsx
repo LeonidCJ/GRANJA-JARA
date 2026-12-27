@@ -49,6 +49,7 @@ interface AdminPedidosViewProps {
   onRefresh: () => Promise<void>;
   onOpenPayment: (orderId: string) => void;
   onOpenMessages?: (orderId: string) => void;
+  onOpenOrder?: (orderId: string) => void;
 }
 
 type LogisticsFilter = 'nuevos' | 'proceso' | 'enviados';
@@ -75,6 +76,7 @@ export default function AdminPedidosView({
   onRefresh,
   onOpenPayment,
   onOpenMessages,
+  onOpenOrder,
 }: AdminPedidosViewProps) {
   const isMessagesSection = sectionMode === 'mensajes';
 
@@ -152,7 +154,7 @@ export default function AdminPedidosView({
       if (!matchesQuery) return false;
 
       if (isMessagesSection) {
-        return (o.order_messages?.length ?? 0) > 0;
+        return (o.order_messages?.length ?? 0) > 0 || o.id === initialOrderId;
       }
       if (filter === 'nuevos') return o.order_status === 'new';
       if (filter === 'proceso') return o.order_status === 'to_dispatch';
@@ -176,7 +178,7 @@ export default function AdminPedidosView({
     }
 
     return list;
-  }, [orders, query, filter, isMessagesSection]);
+  }, [orders, query, filter, isMessagesSection, initialOrderId]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -451,15 +453,25 @@ export default function AdminPedidosView({
 
   const chatCard = activeOrder ? (
     <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft overflow-hidden">
-      <div className="px-5 py-3.5 bg-forest-900 text-white flex items-center justify-between gap-2">
+      <div className="px-5 py-3.5 bg-forest-900 text-white flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <MessageSquare size={16} className="text-yolk-500 shrink-0" />
           <h3 className="font-serif text-base font-bold truncate">
             Chat con {activeOrder.client_name}
           </h3>
         </div>
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <span className="text-[11px] font-mono text-sage-200">#{activeOrder.code}</span>
+          {onOpenOrder && (
+            <button
+              type="button"
+              onClick={() => onOpenOrder(activeOrder.id)}
+              className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold text-white inline-flex items-center gap-1 cursor-pointer transition-colors"
+            >
+              <ShoppingBag size={11} className="text-yolk-500" />
+              <span>Ver pedido</span>
+            </button>
+          )}
           {whatsappClientUrl && (
             <a
               href={whatsappClientUrl}
@@ -474,10 +486,20 @@ export default function AdminPedidosView({
         </div>
       </div>
 
+      {/* Resumen compacto de 1 línea del pedido para no duplicar toda la tarjeta de pedido */}
+      <div className="px-5 py-2.5 bg-cream-100 border-b border-stone-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600">
+        <span className="truncate">
+          <strong className="text-forest-900">{formatPEN(activeOrder.total_amount)}</strong> ·{' '}
+          {PAYMENT_STATUS_META[activeOrder.payment_status].label} ·{' '}
+          {DELIVERY_LABELS[activeOrder.delivery_method].short}
+        </span>
+        <span className="px-2 py-0.5 rounded-full bg-white border border-stone-200 text-[11px] font-bold text-forest-900 shrink-0">
+          {ORDER_STATUS_META[activeOrder.order_status].label}
+        </span>
+      </div>
+
       <div
-        className={`p-4 space-y-2.5 overflow-y-auto bg-cream-100/60 ${
-          isMessagesSection ? 'max-h-[400px] min-h-[240px]' : 'max-h-64 lg:max-h-72'
-        }`}
+        className="p-4 sm:p-5 space-y-2.5 overflow-y-auto bg-cream-100/60 min-h-[300px] max-h-[500px]"
       >
         {(activeOrder.order_messages ?? []).length === 0 &&
         optimisticMsgs.filter((m) => m.order_id === activeOrder.id).length === 0 ? (
@@ -616,6 +638,40 @@ export default function AdminPedidosView({
           </a>
         )}
       </div>
+
+      {/* Acceso directo a Mensajes del pedido (en lugar de duplicar el chat debajo) */}
+      {onOpenMessages && (
+        <div className="rounded-2xl bg-forest-50/75 border border-forest-200/80 px-4 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-white border border-forest-200 text-forest-900 flex items-center justify-center shrink-0">
+              <MessageSquare size={16} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-forest-900 flex items-center gap-1.5">
+                <span>Mensajes del pedido</span>
+                {(activeOrder.order_messages ?? []).some(
+                  (m) => m.sender === 'client' && !m.read_by_admin
+                ) && <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />}
+              </p>
+              <p className="text-[11px] text-stone-600 truncate">
+                {(activeOrder.order_messages?.length ?? 0) > 0
+                  ? `${activeOrder.order_messages?.length} ${
+                      activeOrder.order_messages?.length === 1 ? 'mensaje' : 'mensajes'
+                    } en este pedido`
+                  : 'Sin mensajes aún · abre el chat para escribirle'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onOpenMessages(activeOrder.id)}
+            className="min-h-[36px] px-3.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          >
+            <span>Abrir chat</span>
+            <ChevronRight size={14} className="text-yolk-500" />
+          </button>
+        </div>
+      )}
 
       {/* Lista de productos con precio personalizado por ítem (solo para este cliente) */}
       <div className="space-y-3">
@@ -1289,17 +1345,7 @@ export default function AdminPedidosView({
                 </div>
               )}
 
-              {isMessagesSection ? (
-                <>
-                  {chatCard}
-                  {detailCard}
-                </>
-              ) : (
-                <>
-                  {detailCard}
-                  {chatCard}
-                </>
-              )}
+              {isMessagesSection ? chatCard : detailCard}
             </div>
           )}
         </div>
