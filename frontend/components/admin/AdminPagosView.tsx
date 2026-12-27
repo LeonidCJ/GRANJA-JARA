@@ -29,7 +29,14 @@ import {
   formatPEN,
   formatRelativeTime,
   type OrderRecord,
+  type PaymentMethod,
 } from '@/lib/types';
+
+function formatPaymentMethodLabel(method: PaymentMethod): string {
+  if (method === 'YAPE') return 'Yape';
+  if (method === 'TRANSFERENCIA') return 'Transferencia';
+  return 'Cotización';
+}
 
 interface AdminPagosViewProps {
   orders: OrderRecord[];
@@ -235,8 +242,8 @@ export default function AdminPagosView({
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Lista lateral sticky en PC / Grid 2 col en tablet / Scroll horizontal en móvil */}
-          <div className="lg:col-span-5 xl:col-span-4 flex sm:grid sm:grid-cols-2 lg:flex lg:flex-col gap-2.5 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-108px)] lg:overflow-y-auto lg:pr-1 min-w-0">
+          {/* Lista vertical limpia en móvil (sin scroll horizontal ni recortes), 2 col en tablet, sticky en PC */}
+          <div className="lg:col-span-5 xl:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5 max-h-[260px] sm:max-h-none overflow-y-auto lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-108px)] lg:overflow-y-auto pr-0.5 min-w-0">
             {queue.map((order) => {
               const active = order.id === activeOrder?.id;
               const badge = PAYMENT_STATUS_META[order.payment_status];
@@ -251,15 +258,15 @@ export default function AdminPagosView({
                     setFeedback(null);
                     setErrorMsg(null);
                   }}
-                  className={`min-w-[230px] sm:min-w-0 sm:w-full rounded-[22px] border p-3.5 text-left transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] cursor-pointer shrink-0 ${
+                  className={`w-full rounded-[20px] border p-3.5 text-left transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] cursor-pointer ${
                     active
                       ? 'bg-forest-900 text-white border-forest-900 shadow-soft'
                       : 'bg-white text-forest-900 border-stone-200/90 hover:border-forest-300'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-baseline justify-between gap-3">
                     <span className="font-mono text-xs font-bold truncate">
-                      #{order.code} · {order.payment_method}
+                      #{order.code} · {formatPaymentMethodLabel(order.payment_method)}
                     </span>
                     <span className="font-serif text-base font-bold tabular-nums shrink-0">
                       {formatPEN(order.total_amount)}
@@ -296,7 +303,7 @@ export default function AdminPagosView({
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
                   <div className="min-w-0">
                     <p className="text-xs font-bold uppercase tracking-wider text-stone-400">
-                      Pedido #{activeOrder.code} · {activeOrder.payment_method}
+                      Pedido #{activeOrder.code} · {formatPaymentMethodLabel(activeOrder.payment_method)}
                     </p>
                     <p className="text-sm sm:text-base font-bold text-forest-900 truncate">
                       {activeOrder.client_name} · {activeOrder.client_phone}
@@ -539,7 +546,10 @@ export default function AdminPagosView({
                 Cliente: <strong className="text-forest-900">{activeOrder.client_name}</strong>
               </p>
               <p className="text-stone-600">
-                Medio: <strong className="text-forest-900">{activeOrder.payment_method}</strong>
+                Medio:{' '}
+                <strong className="text-forest-900">
+                  {formatPaymentMethodLabel(activeOrder.payment_method)}
+                </strong>
                 {activeOrder.operation_number
                   ? ` · Op. ${activeOrder.operation_number}`
                   : ''}
