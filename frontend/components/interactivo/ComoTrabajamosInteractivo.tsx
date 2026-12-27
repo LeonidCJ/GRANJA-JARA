@@ -41,10 +41,10 @@ const PILARES: PilarItem[] = [
   },
   {
     id: 'incubadora',
-    titulo: 'Incubadora Brinsea Ova-Easy aparte',
+    titulo: 'Incubación en equipo Brinsea Ova-Easy',
     descripcion:
-      'Incubamos nuestras tandas y brindamos el servicio de incubación en un ambiente dedicado.',
-    datoReal: 'Equipo Brinsea Ova-Easy',
+      'Controlamos temperatura y humedad en un ambiente exclusivo para nuestras tandas y para quienes nos confían sus huevos.',
+    datoReal: 'Ambiente separado',
     imagen: '/images/editorial/nosotros-incubacion.jpg',
     alt: 'Pollitos nacidos en Granja Jara, Jumbilla, Amazonas',
     objectPosition: 'object-[center_28%]',
@@ -67,9 +67,9 @@ const PILARES: PilarItem[] = [
   },
   {
     id: 'ubicacion',
-    titulo: 'Jumbilla, envíos a Amazonas y Lima',
+    titulo: 'Retiro local y envíos',
     descripcion:
-      'Retiro en Jumbilla, despachos en Amazonas por ETSA y envíos a Lima mediante Framel.',
+      'Entregamos en Jumbilla, despachamos dentro de Amazonas por ETSA y enviamos a Lima mediante Framel.',
     datoReal: 'Dom a Vie · 8:00 a.m. – 8:00 p.m.',
     imagen: '/images/jumbilla-amazonas.jpg',
     alt: 'Vista real de Jumbilla, Bongará, Amazonas, Perú',

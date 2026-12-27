@@ -102,7 +102,7 @@ export default function CatalogoGrid({ productos: initialProductos }: CatalogoGr
 
         <p aria-live="polite" className="text-sm text-stone-600">
           {filter === 'POLLOS'
-            ? `6 razas disponibles (Brahma en 5 líneas + 5 razas más)`
+            ? '6 variedades ornamentales: Brahma (5 líneas) y 5 más'
             : `${totalCount} ${totalCount === 1 ? 'opción' : 'opciones'} disponibles`}
         </p>
       </div>
@@ -131,10 +131,10 @@ export default function CatalogoGrid({ productos: initialProductos }: CatalogoGr
           {showBrahmaShowcase && (
             <div className="text-center space-y-1 pt-2">
               <p className="text-xs sm:text-sm font-semibold uppercase tracking-widest text-yolk-700">
-                {filter === 'POLLOS' ? 'Más razas' : 'Más razas, huevos y servicio'}
+                {filter === 'POLLOS' ? 'Otras variedades' : 'Catálogo completo'}
               </p>
               <h2 className="text-2xl sm:text-3xl font-serif text-forest-900">
-                {filter === 'POLLOS' ? 'Otras razas disponibles' : 'Explora el resto del catálogo'}
+                {filter === 'POLLOS' ? 'Más aves ornamentales' : 'Huevos, incubación y otras aves'}
               </h2>
             </div>
           )}

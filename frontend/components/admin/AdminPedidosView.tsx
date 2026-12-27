@@ -25,6 +25,7 @@ import {
   adminNotifyCustomer,
   adminSendMessage,
   adminUpdateOrder,
+  adminUpdateOrderItemPrice,
 } from '@/lib/supabase';
 import {
   DELIVERY_LABELS,
@@ -85,7 +86,14 @@ export default function AdminPedidosView({
   const [orderEdits, setOrderEdits] = useState<
     Record<
       string,
-      { quoteInput?: string; agency?: DeliveryMethod; guide?: string; agencyNote?: string }
+      {
+        quoteInput?: string;
+        quoteNote?: string;
+        itemPrices?: Record<string, string>;
+        agency?: DeliveryMethod;
+        guide?: string;
+        agencyNote?: string;
+      }
     >
   >({});
   const [replyText, setReplyText] = useState('');
@@ -183,9 +191,15 @@ export default function AdminPedidosView({
   );
 
   const currentEdit = activeOrder ? orderEdits[activeOrder.id] ?? {} : {};
+  const itemPrices = currentEdit.itemPrices ?? {};
+  const getItemUnitPriceStr = (item: { id: string; unit_price: number | null }) => {
+    if (item.id in itemPrices) return itemPrices[item.id];
+    return item.unit_price !== null ? String(item.unit_price) : '';
+  };
   const quoteInput =
     currentEdit.quoteInput ??
     (activeOrder && activeOrder.total_amount !== null ? String(activeOrder.total_amount) : '');
+  const quoteNote = currentEdit.quoteNote ?? '';
   const agency: DeliveryMethod =
     currentEdit.agency ?? activeOrder?.delivery_method ?? 'ESTABLECIMIENTO';
   const guide = currentEdit.guide ?? activeOrder?.agency_guide ?? '';
@@ -194,6 +208,8 @@ export default function AdminPedidosView({
   const patchCurrentEdit = (
     patch: Partial<{
       quoteInput: string;
+      quoteNote: string;
+      itemPrices: Record<string, string>;
       agency: DeliveryMethod;
       guide: string;
       agencyNote: string;
@@ -204,6 +220,30 @@ export default function AdminPedidosView({
       ...prev,
       [activeOrder.id]: { ...(prev[activeOrder.id] ?? {}), ...patch },
     }));
+  };
+
+  const handleItemPriceChange = (itemId: string, rawVal: string) => {
+    if (!activeOrder) return;
+    const nextMap = { ...itemPrices, [itemId]: rawVal };
+    let sum = 0;
+    let hasAnyValid = false;
+    for (const it of activeOrder.order_items ?? []) {
+      const str =
+        it.id in nextMap
+          ? nextMap[it.id]
+          : it.unit_price !== null
+          ? String(it.unit_price)
+          : '';
+      const num = Number(str);
+      if (str.trim() !== '' && !Number.isNaN(num) && num >= 0) {
+        sum += num * it.quantity;
+        hasAnyValid = true;
+      }
+    }
+    patchCurrentEdit({
+      itemPrices: nextMap,
+      quoteInput: hasAnyValid ? sum.toFixed(2) : '',
+    });
   };
 
   useEffect(() => {
@@ -222,40 +262,71 @@ export default function AdminPedidosView({
   const handleSaveQuote = async () => {
     if (!activeOrder) return;
     const numeric = Number(quoteInput);
-    if (Number.isNaN(numeric) || numeric < 0) {
-      setErrorMsg('Ingresa un monto válido mayor o igual a 0.');
+    if (quoteInput.trim() === '' || Number.isNaN(numeric) || numeric < 0) {
+      setErrorMsg('Ingresa un monto total válido mayor o igual a 0.');
       return;
     }
     setBusy(true);
     setFeedback(null);
     setErrorMsg(null);
     try {
+      // Actualiza precios unitarios personalizados únicamente en los ítems de este pedido
+      const itemsToUpdate = (activeOrder.order_items ?? []).filter((it) => {
+        if (!(it.id in itemPrices)) return false;
+        const val = itemPrices[it.id].trim();
+        if (val === '') return false;
+        const parsed = Number(val);
+        return !Number.isNaN(parsed) && parsed >= 0;
+      });
+
+      if (itemsToUpdate.length > 0) {
+        await Promise.all(
+          itemsToUpdate.map((it) =>
+            adminUpdateOrderItemPrice(it.id, Number(itemPrices[it.id]))
+          )
+        );
+      }
+
+      const wasQuoteRequested =
+        activeOrder.payment_status === 'quote_requested' ||
+        activeOrder.total_amount === null;
+
       await adminUpdateOrder(activeOrder.id, {
         total_amount: numeric,
-        payment_status:
-          activeOrder.payment_status === 'quote_requested'
-            ? 'pending'
-            : activeOrder.payment_status,
+        payment_status: wasQuoteRequested ? 'pending' : activeOrder.payment_status,
       });
-      await adminSendMessage(
-        activeOrder.id,
-        `El monto total confirmado de tu pedido #${activeOrder.code} es ${formatPEN(numeric)}. Ya puedes subir tu comprobante de Yape o transferencia aquí.`
-      ).catch(() => {});
+
+      const cleanNote = quoteNote.trim();
+      const chatText = [
+        `El precio personalizado confirmado para tu pedido #${activeOrder.code} es ${formatPEN(numeric)}.`,
+        cleanNote ? `Detalle: ${cleanNote}` : null,
+        'Ya tienes habilitado Yape en tu pedido para pagar y subir la captura de tu recibo.',
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+      await adminSendMessage(activeOrder.id, chatText).catch(() => {});
       await adminNotifyCustomer({
         userId: activeOrder.customer_user_id,
         orderId: activeOrder.id,
         orderCode: activeOrder.code,
         kind: 'quote_ready',
-        title: `Monto confirmado para #${activeOrder.code}`,
-        body: `El total de tu pedido es ${formatPEN(numeric)}. Ya puedes subir tu comprobante de Yape o transferencia.`,
+        title: `Precio confirmado para #${activeOrder.code}`,
+        body: `Tu total personalizado es ${formatPEN(numeric)}. Ya puedes pagar por Yape y subir tu comprobante.`,
       }).catch(() => {});
-      setFeedback('Monto guardado y notificado al cliente en el chat.');
+
+      patchCurrentEdit({ quoteNote: '' });
+      setFeedback(
+        wasQuoteRequested
+          ? 'Precio personalizado enviado. Se habilitó Yape en el pedido del cliente y le avisamos en el chat.'
+          : 'Precio personalizado actualizado y notificado al cliente.'
+      );
       await onRefresh();
     } catch (err) {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : 'No pudimos guardar el monto. Revisa tu conexión e intenta de nuevo.'
+          : 'No pudimos guardar el precio personalizado. Revisa tu conexión e intenta de nuevo.'
       );
     } finally {
       setBusy(false);
@@ -526,16 +597,38 @@ export default function AdminPedidosView({
         )}
       </div>
 
-      {/* Lista de productos */}
-      <div className="space-y-2.5">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500">
-          Productos
-        </h3>
+      {/* Lista de productos con precio personalizado por ítem (solo para este cliente) */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500">
+            Productos y precio personalizado
+          </h3>
+          <span className="text-[11px] text-stone-500">
+            Solo aplica a este pedido · no cambia el catálogo
+          </span>
+        </div>
+
+        {(activeOrder.payment_status === 'quote_requested' ||
+          activeOrder.total_amount === null) && (
+          <div className="rounded-2xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-950 leading-relaxed text-justify">
+            <strong>Cotización pendiente:</strong> ingresa el precio unitario de cada producto (o el total final) y pulsa{' '}
+            <strong>Confirmar precio y habilitar Yape</strong> para que el cliente pueda pagar.
+          </div>
+        )}
+
         <ul className="divide-y divide-stone-100 border-y border-stone-100">
           {(activeOrder.order_items ?? []).map((item) => {
             const thumb = getItemThumb(item.product_id, item.product_name);
+            const priceStr = getItemUnitPriceStr(item);
+            const parsedUnit =
+              priceStr.trim() !== '' && !Number.isNaN(Number(priceStr))
+                ? Number(priceStr)
+                : null;
             return (
-              <li key={item.id} className="py-3 flex items-center justify-between gap-3">
+              <li
+                key={item.id}
+                className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-12 h-12 rounded-xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0 flex items-center justify-center">
                     {thumb ? (
@@ -558,46 +651,100 @@ export default function AdminPedidosView({
                     )}
                   </div>
                 </div>
-                <span className="font-mono text-sm font-bold text-forest-900 shrink-0 tabular-nums">
-                  {item.unit_price !== null
-                    ? formatPEN(Number(item.unit_price) * item.quantity)
-                    : 'A cotizar'}
-                </span>
+
+                <div className="flex items-center justify-between sm:justify-end gap-2.5 pl-15 sm:pl-0 shrink-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-semibold text-stone-400">c/u S/</span>
+                    <input
+                      type="number"
+                      step="0.50"
+                      min="0"
+                      inputMode="decimal"
+                      aria-label={`Precio unitario personalizado para ${item.product_name}`}
+                      value={priceStr}
+                      onChange={(e) => handleItemPriceChange(item.id, e.target.value)}
+                      placeholder="Cotizar"
+                      className="w-24 min-h-[36px] bg-cream-100 border border-stone-200 px-2.5 py-1 rounded-lg text-xs font-mono font-bold text-forest-900 outline-none focus:border-forest-900 focus:bg-white"
+                    />
+                  </div>
+                  <span className="font-mono text-xs sm:text-sm font-bold text-forest-900 min-w-[74px] text-right tabular-nums">
+                    {parsedUnit !== null
+                      ? formatPEN(parsedUnit * item.quantity)
+                      : 'A cotizar'}
+                  </span>
+                </div>
               </li>
             );
           })}
         </ul>
       </div>
 
-      {/* Total + edición de monto */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold text-stone-500">Total:</p>
-          <p className="font-serif text-3xl font-bold text-forest-900 tabular-nums">
-            {formatPEN(activeOrder.total_amount)}
+      {/* Total personalizado + nota opcional + habilitación automática de Yape */}
+      <div className="rounded-2xl bg-cream-100/85 border border-stone-200/90 p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-bold text-forest-900">
+              Total personalizado para {activeOrder.client_name.split(' ')[0]}
+            </p>
+            <p className="text-[11px] text-stone-500">
+              Se calcula con los ítems de arriba (o puedes ajustar el total final).
+            </p>
+          </div>
+          <p className="font-serif text-2xl sm:text-3xl font-bold text-forest-900 tabular-nums">
+            {quoteInput.trim() !== '' && !Number.isNaN(Number(quoteInput))
+              ? formatPEN(Number(quoteInput))
+              : formatPEN(activeOrder.total_amount)}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <input
-            type="number"
-            step="0.50"
-            min="0"
-            aria-label="Monto total en soles"
-            value={quoteInput}
-            onChange={(e) => patchCurrentEdit({ quoteInput: e.target.value })}
-            placeholder="S/ monto"
-            className="w-28 min-h-[40px] bg-cream-100 border border-stone-200 px-3 py-1.5 rounded-xl text-sm font-mono font-bold text-forest-900 outline-none focus:border-forest-900 focus:bg-white"
-          />
-          <button
-            type="button"
-            disabled={busy || !quoteInput}
-            onClick={handleSaveQuote}
-            className="min-h-[40px] px-3.5 rounded-xl bg-forest-50 hover:bg-forest-100 border border-forest-200 text-forest-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
-          >
-            <Save size={14} />
-            <span>Guardar monto</span>
-          </button>
+
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div className="sm:col-span-4 relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-500">
+              S/
+            </span>
+            <input
+              type="number"
+              step="0.50"
+              min="0"
+              inputMode="decimal"
+              aria-label="Monto total personalizado en soles"
+              value={quoteInput}
+              onChange={(e) => patchCurrentEdit({ quoteInput: e.target.value })}
+              placeholder="0.00"
+              className="w-full min-h-[42px] bg-white border border-stone-200 pl-8 pr-3 py-2 rounded-xl text-sm font-mono font-bold text-forest-900 outline-none focus:border-forest-900"
+            />
+          </div>
+          <div className="sm:col-span-8">
+            <input
+              type="text"
+              aria-label="Detalle opcional de la cotización para el cliente"
+              value={quoteNote}
+              onChange={(e) => patchCurrentEdit({ quoteNote: e.target.value })}
+              placeholder="Nota opcional (ej: Pollito de 2 meses + caja de envío)"
+              className="w-full min-h-[42px] bg-white border border-stone-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm outline-none focus:border-forest-900"
+            />
+          </div>
         </div>
+
+        <button
+          type="button"
+          disabled={busy || !quoteInput.trim()}
+          onClick={handleSaveQuote}
+          className={`w-full min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-[transform,background-color] duration-150 active:scale-[0.98] ${
+            activeOrder.payment_status === 'quote_requested' ||
+            activeOrder.total_amount === null
+              ? 'bg-yolk-500 hover:bg-yolk-600 text-forest-900 shadow-xs'
+              : 'bg-forest-900 hover:bg-forest-800 text-white'
+          }`}
+        >
+          <Save size={15} />
+          <span>
+            {activeOrder.payment_status === 'quote_requested' ||
+            activeOrder.total_amount === null
+              ? 'Confirmar precio y habilitar Yape'
+              : 'Actualizar precio personalizado'}
+          </span>
+        </button>
       </div>
 
       {/* Estado de pago + Formulario de despacho */}

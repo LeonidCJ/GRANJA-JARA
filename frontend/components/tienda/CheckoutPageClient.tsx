@@ -18,6 +18,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Lock,
+  Eye,
+  EyeOff,
   Mail,
   User,
   Phone,
@@ -29,6 +31,7 @@ import {
   X,
   Loader2,
 } from 'lucide-react';
+import BrandLogo from '@/components/ui/BrandLogo';
 import CopyButton from '@/components/contacto/CopyButton';
 import { useCart } from '@/lib/cart-context';
 import { useCustomerAuth } from '@/lib/customer-auth-context';
@@ -104,6 +107,7 @@ export default function CheckoutPageClient() {
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [showAuthPassword, setShowAuthPassword] = useState(false);
   const [authName, setAuthName] = useState('');
   const [authPhone, setAuthPhone] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
@@ -392,17 +396,22 @@ export default function CheckoutPageClient() {
             ===================================================== */}
             <div className="lg:col-span-7 space-y-5 min-w-0">
               {!session && (
-                <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 sm:p-6 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-yolk-700">
-                        Paso requerido para confirmar
-                      </p>
-                      <h2 className="font-serif text-xl font-bold text-forest-900">
-                        Inicia sesión o crea tu cuenta
-                      </h2>
+                <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft overflow-hidden">
+                  {/* Cabecera verde bosque consistente con el login de /admin y /cuenta */}
+                  <div className="bg-forest-900 text-white px-5 py-4 sm:px-6 sm:py-5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <BrandLogo size={38} alt="" />
+                      <div className="min-w-0">
+                        <h2 className="font-serif text-lg sm:text-xl font-bold leading-tight">
+                          {authMode === 'login' ? 'Ingresa a tu cuenta' : 'Crea tu cuenta gratis'}
+                        </h2>
+                        <p className="text-xs text-sage-200 mt-0.5">
+                          Necesario para guardar tu pedido y avisarte cada cambio.
+                        </p>
+                      </div>
                     </div>
-                    <div className="inline-grid grid-cols-2 bg-cream-100 p-1 rounded-xl border border-stone-200 gap-1">
+
+                    <div className="inline-grid grid-cols-2 bg-white/10 p-1 rounded-xl border border-white/15 gap-1 shrink-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -410,8 +419,10 @@ export default function CheckoutPageClient() {
                           setAuthError(null);
                           setAuthInfo(null);
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                          authMode === 'login' ? 'bg-forest-900 text-white' : 'text-stone-600'
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                          authMode === 'login'
+                            ? 'bg-yolk-500 text-forest-900'
+                            : 'text-white/85 hover:text-white'
                         }`}
                       >
                         Ingresar
@@ -423,8 +434,10 @@ export default function CheckoutPageClient() {
                           setAuthError(null);
                           setAuthInfo(null);
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                          authMode === 'register' ? 'bg-forest-900 text-white' : 'text-stone-600'
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                          authMode === 'register'
+                            ? 'bg-yolk-500 text-forest-900'
+                            : 'text-white/85 hover:text-white'
                         }`}
                       >
                         Crear cuenta
@@ -432,211 +445,259 @@ export default function CheckoutPageClient() {
                     </div>
                   </div>
 
-                  {authError && (
-                    <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
-                      <AlertCircle size={14} className="shrink-0 mt-0.5" />
-                      <span>{authError}</span>
-                    </div>
-                  )}
-                  {authInfo && (
-                    <div
-                      role="status"
-                      aria-live="polite"
-                      className="rounded-2xl bg-amber-50 border border-amber-300/90 p-3.5 text-xs text-amber-950 space-y-2.5"
-                    >
-                      <div className="flex items-start gap-2">
-                        <Mail size={15} className="shrink-0 mt-0.5 text-amber-700" />
-                        <div className="space-y-0.5">
-                          {pendingConfirmEmail && (
-                            <p className="font-bold text-forest-900">
-                              Paso pendiente: confirma tu correo
-                            </p>
-                          )}
-                          <p className="text-justify leading-relaxed">{authInfo}</p>
+                  <div className="p-5 sm:p-6 space-y-4">
+                    {authError && (
+                      <div className="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-red-800 flex items-start gap-2 leading-relaxed">
+                        <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                        <span>{authError}</span>
+                      </div>
+                    )}
+                    {authInfo && (
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="rounded-2xl bg-amber-50 border border-amber-300/90 p-3.5 text-xs text-amber-950 space-y-2.5"
+                      >
+                        <div className="flex items-start gap-2">
+                          <Mail size={15} className="shrink-0 mt-0.5 text-amber-700" />
+                          <div className="space-y-0.5">
+                            {pendingConfirmEmail && (
+                              <p className="font-bold text-forest-900">
+                                Paso pendiente: confirma tu correo
+                              </p>
+                            )}
+                            <p className="text-justify leading-relaxed">{authInfo}</p>
+                          </div>
                         </div>
+                        {pendingConfirmEmail && (
+                          <button
+                            type="button"
+                            disabled={resendingConfirm}
+                            onClick={() => void handleResendConfirmation()}
+                            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-cream-100 border border-amber-300 text-forest-900 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                          >
+                            {resendingConfirm ? (
+                              <Loader2 size={13} className="animate-spin" />
+                            ) : (
+                              <Mail size={13} />
+                            )}
+                            <span>
+                              {resendingConfirm
+                                ? 'Reenviando...'
+                                : 'Reenviar correo de confirmación'}
+                            </span>
+                          </button>
+                        )}
                       </div>
-                      {pendingConfirmEmail && (
-                        <button
-                          type="button"
-                          disabled={resendingConfirm}
-                          onClick={() => void handleResendConfirmation()}
-                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-cream-100 border border-amber-300 text-forest-900 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-                        >
-                          {resendingConfirm ? (
-                            <Loader2 size={13} className="animate-spin" />
-                          ) : (
-                            <Mail size={13} />
-                          )}
-                          <span>
-                            {resendingConfirm
-                              ? 'Reenviando...'
-                              : 'Reenviar correo de confirmación'}
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  )}
+                    )}
 
-                  {mfaChallenge ? (
-                    <form onSubmit={handleInlineMfaVerify} className="space-y-3">
-                      <p className="text-xs text-stone-600 text-justify leading-relaxed">
-                        Tu cuenta tiene doble autenticación activa. Ingresa el código de 6 dígitos de tu app autenticadora:
-                      </p>
-                      <div className="flex flex-col sm:flex-row gap-2.5">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          autoComplete="one-time-code"
-                          required
-                          maxLength={6}
-                          pattern="[0-9]{6}"
-                          value={mfaCode}
-                          onChange={(e) =>
-                            setMfaCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))
-                          }
-                          placeholder="000000"
-                          className="sm:w-44 min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl font-mono text-lg font-bold tracking-[0.25em] text-center text-forest-900 outline-none focus:border-forest-900 focus:bg-white"
-                        />
-                        <button
-                          type="submit"
-                          disabled={authBusy || mfaCode.length !== 6}
-                          className="flex-1 min-h-[44px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
-                        >
-                          <ShieldCheck size={16} className="text-yolk-500" />
-                          <span>{authBusy ? 'Verificando...' : 'Verificar código'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMfaChallenge(null);
-                            setMfaCode('');
-                            setAuthError(null);
-                          }}
-                          className="min-h-[44px] px-3.5 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-xs font-bold text-stone-700 cursor-pointer"
-                        >
-                          Volver
-                        </button>
-                      </div>
-                      <label className="flex items-center gap-2 text-xs text-stone-600 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={trustMfaDevice}
-                          onChange={(e) => setTrustMfaDevice(e.target.checked)}
-                          className="w-4 h-4 rounded border-stone-300 accent-forest-900 cursor-pointer shrink-0"
-                        />
-                        <span>
-                          Confiar en este dispositivo por{' '}
-                          <strong className="text-forest-900">{TRUSTED_MFA_DAYS} días</strong>
-                        </span>
-                      </label>
-                    </form>
-                  ) : (
-                    <form onSubmit={handleInlineAuth} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {authMode === 'register' && (
-                      <>
-                        <div className="relative">
-                          <User
-                            size={15}
-                            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
-                          />
+                    {mfaChallenge ? (
+                      <form onSubmit={handleInlineMfaVerify} className="space-y-3.5">
+                        <p className="text-xs text-stone-600 text-justify leading-relaxed">
+                          Tu cuenta tiene doble autenticación activa. Ingresa el código de 6 dígitos de tu app autenticadora:
+                        </p>
+                        <div className="flex flex-col sm:flex-row gap-2.5">
                           <input
                             type="text"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
                             required
-                            minLength={2}
-                            autoComplete="name"
-                            enterKeyHint="next"
-                            value={authName}
-                            onChange={(e) => setAuthName(e.target.value)}
-                            placeholder="Nombre completo *"
-                            className={`${inputClass} pl-10`}
+                            maxLength={6}
+                            pattern="[0-9]{6}"
+                            value={mfaCode}
+                            onChange={(e) =>
+                              setMfaCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))
+                            }
+                            placeholder="000000"
+                            className="sm:w-44 min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl font-mono text-lg font-bold tracking-[0.25em] text-center text-forest-900 outline-none focus:border-forest-900 focus:bg-white"
                           />
+                          <button
+                            type="submit"
+                            disabled={authBusy || mfaCode.length !== 6}
+                            className="flex-1 min-h-[44px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                          >
+                            <ShieldCheck size={16} className="text-yolk-500" />
+                            <span>{authBusy ? 'Verificando...' : 'Verificar código'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMfaChallenge(null);
+                              setMfaCode('');
+                              setAuthError(null);
+                            }}
+                            className="min-h-[44px] px-3.5 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-xs font-bold text-stone-700 cursor-pointer"
+                          >
+                            Volver
+                          </button>
                         </div>
-                        <div className="relative">
-                          <Phone
-                            size={15}
-                            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
-                          />
+                        <label className="flex items-center gap-2 text-xs text-stone-600 cursor-pointer select-none">
                           <input
-                            type="tel"
-                            inputMode="tel"
-                            autoComplete="tel"
-                            enterKeyHint="next"
-                            required
-                            minLength={9}
-                            value={authPhone}
-                            onChange={(e) => setAuthPhone(e.target.value)}
-                            placeholder="Celular / WhatsApp (9 dígitos) *"
-                            className={`${inputClass} pl-10`}
+                            type="checkbox"
+                            checked={trustMfaDevice}
+                            onChange={(e) => setTrustMfaDevice(e.target.checked)}
+                            className="w-4 h-4 rounded border-stone-300 accent-forest-900 cursor-pointer shrink-0"
                           />
+                          <span>
+                            Confiar en este dispositivo por{' '}
+                            <strong className="text-forest-900">{TRUSTED_MFA_DAYS} días</strong>
+                          </span>
+                        </label>
+                      </form>
+                    ) : (
+                      <form onSubmit={handleInlineAuth} className="space-y-3.5">
+                        {authMode === 'register' && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div className="space-y-1">
+                              <label htmlFor={`${baseId}-auth-name`} className="block text-xs font-bold text-forest-900">
+                                Nombre completo *
+                              </label>
+                              <div className="relative">
+                                <User
+                                  size={15}
+                                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
+                                />
+                                <input
+                                  id={`${baseId}-auth-name`}
+                                  type="text"
+                                  required
+                                  minLength={2}
+                                  autoComplete="name"
+                                  enterKeyHint="next"
+                                  value={authName}
+                                  onChange={(e) => setAuthName(e.target.value)}
+                                  placeholder="Ej: Carlos Mendoza"
+                                  className={`${inputClass} pl-10`}
+                                />
+                              </div>
+                            </div>
+                            <div className="space-y-1">
+                              <label htmlFor={`${baseId}-auth-phone`} className="block text-xs font-bold text-forest-900">
+                                Celular / WhatsApp *
+                              </label>
+                              <div className="relative">
+                                <Phone
+                                  size={15}
+                                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
+                                />
+                                <input
+                                  id={`${baseId}-auth-phone`}
+                                  type="tel"
+                                  inputMode="tel"
+                                  autoComplete="tel"
+                                  enterKeyHint="next"
+                                  required
+                                  minLength={9}
+                                  value={authPhone}
+                                  onChange={(e) => setAuthPhone(e.target.value)}
+                                  placeholder="9 dígitos"
+                                  className={`${inputClass} pl-10`}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="space-y-1">
+                          <label htmlFor={`${baseId}-auth-email`} className="block text-xs font-bold text-forest-900">
+                            Correo electrónico *
+                          </label>
+                          <div className="relative">
+                            <Mail
+                              size={15}
+                              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
+                            />
+                            <input
+                              id={`${baseId}-auth-email`}
+                              type="email"
+                              inputMode="email"
+                              autoComplete="email"
+                              enterKeyHint="next"
+                              required
+                              value={authEmail}
+                              onChange={(e) => setAuthEmail(e.target.value)}
+                              placeholder="tucorreo@ejemplo.com"
+                              className={`${inputClass} pl-10`}
+                            />
+                          </div>
                         </div>
-                      </>
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <label htmlFor={`${baseId}-auth-pass`} className="block text-xs font-bold text-forest-900">
+                              Contraseña *
+                            </label>
+                            {authMode === 'login' && (
+                              <Link
+                                href="/cuenta"
+                                className="text-[11px] font-semibold text-forest-800 hover:underline"
+                              >
+                                ¿Olvidaste tu contraseña?
+                              </Link>
+                            )}
+                          </div>
+                          <div className="relative">
+                            <Lock
+                              size={15}
+                              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
+                            />
+                            <input
+                              id={`${baseId}-auth-pass`}
+                              type={showAuthPassword ? 'text' : 'password'}
+                              autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
+                              enterKeyHint="done"
+                              required
+                              minLength={6}
+                              value={authPassword}
+                              onChange={(e) => setAuthPassword(e.target.value)}
+                              placeholder={
+                                authMode === 'login' ? 'Tu contraseña' : 'Mínimo 6 caracteres'
+                              }
+                              className={`${inputClass} pl-10 pr-11`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowAuthPassword((v) => !v)}
+                              aria-label={showAuthPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-stone-400 hover:text-forest-900 flex items-center justify-center cursor-pointer transition-colors"
+                            >
+                              {showAuthPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                            </button>
+                          </div>
+                        </div>
+
+                        {authMode === 'register' && (
+                          <div className="rounded-xl bg-cream-100 border border-stone-200/90 px-3.5 py-2.5 flex items-start gap-2 text-[11px] text-stone-600">
+                            <Mail size={14} className="text-forest-800 shrink-0 mt-0.5" />
+                            <p className="text-justify leading-relaxed">
+                              Usa un <strong className="text-forest-900">correo real</strong> al que tengas acceso: al registrarte te enviaremos un enlace de confirmación antes de poder iniciar sesión.
+                            </p>
+                          </div>
+                        )}
+
+                        <button
+                          type="submit"
+                          disabled={authBusy}
+                          className="w-full btn-sheen min-h-[46px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                        >
+                          {authBusy ? (
+                            <Loader2 size={16} className="animate-spin text-yolk-500" />
+                          ) : authMode === 'login' ? (
+                            <LogIn size={16} className="text-yolk-500" />
+                          ) : (
+                            <UserPlus size={16} className="text-yolk-500" />
+                          )}
+                          <span>
+                            {authBusy
+                              ? 'Verificando...'
+                              : authMode === 'login'
+                              ? 'Ingresar y continuar pedido'
+                              : 'Crear cuenta gratis'}
+                          </span>
+                        </button>
+                      </form>
                     )}
-                    <div className="relative">
-                      <Mail
-                        size={15}
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
-                      />
-                      <input
-                        type="email"
-                        inputMode="email"
-                        autoComplete="email"
-                        enterKeyHint="next"
-                        required
-                        value={authEmail}
-                        onChange={(e) => setAuthEmail(e.target.value)}
-                        placeholder="Correo electrónico *"
-                        className={`${inputClass} pl-10`}
-                      />
-                    </div>
-                    <div className="relative">
-                      <Lock
-                        size={15}
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
-                      />
-                      <input
-                        type="password"
-                        autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
-                        enterKeyHint="done"
-                        required
-                        minLength={6}
-                        value={authPassword}
-                        onChange={(e) => setAuthPassword(e.target.value)}
-                        placeholder={
-                          authMode === 'login' ? 'Contraseña *' : 'Contraseña (mín. 6 caracteres) *'
-                        }
-                        className={`${inputClass} pl-10`}
-                      />
-                    </div>
-                    {authMode === 'register' && (
-                      <div className="sm:col-span-2 rounded-xl bg-cream-100 border border-stone-200/90 px-3.5 py-2.5 flex items-start gap-2 text-[11px] text-stone-600">
-                        <Mail size={14} className="text-forest-800 shrink-0 mt-0.5" />
-                        <p className="text-justify leading-relaxed">
-                          Usa un <strong className="text-forest-900">correo real</strong> al que tengas acceso: al registrarte te enviaremos un enlace de confirmación antes de poder iniciar sesión.
-                        </p>
-                      </div>
-                    )}
-                    <button
-                      type="submit"
-                      disabled={authBusy}
-                      className="sm:col-span-2 btn-sheen min-h-[44px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      {authBusy ? (
-                        <Loader2 size={16} className="animate-spin text-yolk-500" />
-                      ) : authMode === 'login' ? (
-                        <LogIn size={16} className="text-yolk-500" />
-                      ) : (
-                        <UserPlus size={16} className="text-yolk-500" />
-                      )}
-                      <span>
-                        {authBusy
-                          ? 'Verificando...'
-                          : authMode === 'login'
-                          ? 'Ingresar a mi cuenta'
-                          : 'Crear cuenta gratis'}
-                      </span>
-                    </button>
-                  </form>
-                  )}
+                  </div>
                 </div>
               )}
 

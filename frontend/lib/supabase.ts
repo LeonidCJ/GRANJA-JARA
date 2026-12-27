@@ -1819,3 +1819,16 @@ export async function adminDeleteSiteFeedback(id: string): Promise<void> {
     prefer: 'return=minimal',
   });
 }
+
+export async function adminUpdateOrderItemPrice(
+  itemId: string,
+  unitPrice: number
+): Promise<void> {
+  const accessToken = await getValidAdminToken();
+  await restFetch(`order_items?id=eq.${encodeURIComponent(itemId)}`, {
+    method: 'PATCH',
+    accessToken,
+    prefer: 'return=minimal',
+    body: { unit_price: unitPrice },
+  });
+}

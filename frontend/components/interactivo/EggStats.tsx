@@ -6,8 +6,8 @@ import { BurstStrokes } from '@/components/ui/SectionHeading';
 const CIFRAS = [
   {
     valor: 6,
-    etiqueta: 'Razas de aves',
-    detalle: 'Brahma y 5 razas más',
+    etiqueta: 'Razas ornamentales',
+    detalle: 'Brahma, Silkie, Orpington y más',
   },
   {
     valor: 5,
