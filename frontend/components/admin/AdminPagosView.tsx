@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   Search,
@@ -83,11 +84,16 @@ export default function AdminPagosView({
 
   useEffect(() => {
     if (!zoomOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setZoomOpen(false);
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [zoomOpen]);
 
   const handleApprove = async () => {
@@ -483,32 +489,36 @@ export default function AdminPagosView({
         </div>
       )}
 
-      {/* Lightbox de ampliación con cierre por Escape y transición suave */}
-      {zoomOpen && voucherUrl && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Comprobante ampliado"
-          onClick={() => setZoomOpen(false)}
-          className="fixed inset-0 z-[100] bg-black/85 p-4 flex items-center justify-center animate-backdrop-in"
-        >
-          <button
-            type="button"
+      {/* Lightbox renderizado en document.body vía portal para evitar recorte por transform */}
+      {zoomOpen &&
+        voucherUrl &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Comprobante ampliado"
             onClick={() => setZoomOpen(false)}
-            aria-label="Cerrar ampliación"
-            className="fixed top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+            className="fixed inset-0 z-[120] bg-black/88 backdrop-blur-xs p-4 sm:p-8 flex items-center justify-center animate-backdrop-in"
           >
-            <X size={22} />
-          </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={voucherUrl}
-            alt="Comprobante ampliado"
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] max-w-[94vw] object-contain rounded-2xl shadow-2xl animate-popover"
-          />
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => setZoomOpen(false)}
+              aria-label="Cerrar ampliación"
+              className="fixed top-4 right-4 sm:top-6 sm:right-6 z-[130] w-11 h-11 rounded-full bg-white hover:bg-cream-100 text-forest-900 shadow-xl flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+            >
+              <X size={22} />
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={voucherUrl}
+              alt="Comprobante ampliado"
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[86vh] max-w-[92vw] w-auto h-auto object-contain rounded-2xl shadow-2xl animate-popover"
+            />
+          </div>,
+          document.body
+        )}
       <AlertDialog
         open={approveDialogOpen && Boolean(activeOrder)}
         tone="primary"

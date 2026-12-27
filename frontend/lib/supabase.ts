@@ -20,6 +20,7 @@ import type {
   SiteFeedbackStatus,
   TrustedMfaDevice,
 } from '@/lib/types';
+import { getPeruTodayIso } from '@/lib/types';
 
 const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/+$/, '');
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
@@ -856,6 +857,7 @@ export async function adminCreateLedgerEntry(input: {
   concept: string;
   payment_method: string;
   amount: number;
+  entry_date?: string;
   order_id?: string | null;
   notes?: string;
 }): Promise<LedgerEntryRecord> {
@@ -869,6 +871,7 @@ export async function adminCreateLedgerEntry(input: {
       concept: input.concept.trim(),
       payment_method: input.payment_method,
       amount: input.amount,
+      entry_date: input.entry_date ?? getPeruTodayIso(),
       order_id: input.order_id ?? null,
       notes: input.notes?.trim() ?? '',
     },

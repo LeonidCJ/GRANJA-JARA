@@ -803,21 +803,35 @@ export default function AdminPedidosView({
           })}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <input
-            type="text"
-            aria-label="Número de boleta o guía"
-            value={guide}
-            onChange={(e) => patchCurrentEdit({ guide: e.target.value })}
-            placeholder="N.º de boleta / guía (ej: ETSA-00948)"
-            className="w-full min-h-[40px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-mono outline-none focus:border-forest-900 focus:bg-white"
-          />
+        <div
+          className={`grid grid-cols-1 gap-2.5 ${
+            agency === 'ESTABLECIMIENTO' ? '' : 'sm:grid-cols-2'
+          }`}
+        >
+          {agency !== 'ESTABLECIMIENTO' && (
+            <input
+              type="text"
+              aria-label="Número de boleta o guía"
+              value={guide}
+              onChange={(e) => patchCurrentEdit({ guide: e.target.value })}
+              placeholder={
+                agency === 'FRAMEL'
+                  ? 'N.º de boleta / guía (ej: FRAMEL-00412)'
+                  : 'N.º de boleta / guía (ej: ETSA-00948)'
+              }
+              className="w-full min-h-[40px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-mono outline-none focus:border-forest-900 focus:bg-white"
+            />
+          )}
           <input
             type="text"
             aria-label="Nota de entrega"
             value={agencyNote}
             onChange={(e) => patchCurrentEdit({ agencyNote: e.target.value })}
-            placeholder="Nota de entrega (opcional)"
+            placeholder={
+              agency === 'ESTABLECIMIENTO'
+                ? 'Nota para retiro en local (ej: Listo hoy desde las 4:00 p.m.)'
+                : 'Nota de entrega (opcional)'
+            }
             className="w-full min-h-[40px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm outline-none focus:border-forest-900 focus:bg-white"
           />
         </div>
@@ -827,11 +841,19 @@ export default function AdminPedidosView({
           disabled={busy}
           className="w-full min-h-[48px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-soft transition-[transform,background-color] duration-150 active:scale-[0.98]"
         >
-          <Truck size={18} className="text-yolk-500" />
+          {agency === 'ESTABLECIMIENTO' ? (
+            <Store size={18} className="text-yolk-500" />
+          ) : (
+            <Truck size={18} className="text-yolk-500" />
+          )}
           <span>
-            {activeOrder.order_status === 'dispatched'
+            {agency === 'ESTABLECIMIENTO'
+              ? activeOrder.order_status === 'dispatched'
+                ? 'Actualizar retiro en local'
+                : 'Marcar listo para retiro'
+              : activeOrder.order_status === 'dispatched'
               ? 'Actualizar datos de envío'
-              : 'Marcar como enviado'}
+              : `Marcar como enviado (${agency})`}
           </span>
         </button>
       </form>

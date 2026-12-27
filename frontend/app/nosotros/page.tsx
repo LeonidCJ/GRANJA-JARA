@@ -184,11 +184,11 @@ export default function NosotrosPage() {
           <FaqAcordeon />
 
           <div className="max-w-5xl mx-auto bg-forest-900 text-white rounded-3xl p-7 sm:p-9 shadow-soft flex flex-col md:flex-row items-start md:items-center justify-between gap-6 text-left">
-            <div className="space-y-1 max-w-lg">
+            <div className="space-y-1.5 max-w-lg">
               <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white leading-tight">
                 ¿Quieres consultar disponibilidad o fechas?
               </h3>
-              <p className="text-sm sm:text-base text-sage-200/90 leading-relaxed">
+              <p className="text-sm sm:text-base text-sage-200/90 leading-relaxed text-justify">
                 Te respondemos directo desde Jumbilla o puedes armar tu solicitud en el catálogo.
               </p>
             </div>

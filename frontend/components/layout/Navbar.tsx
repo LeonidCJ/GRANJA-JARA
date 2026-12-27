@@ -7,6 +7,7 @@ import {
   Menu,
   X,
   MessageCircle,
+  MessageSquare,
   ShoppingBag,
   User,
   Bell,
@@ -141,10 +142,39 @@ export default function Navbar() {
                 </Link>
               );
             })}
+            {session && isAdmin && (
+              <Link
+                href="/admin"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  setNotifOpen(false);
+                }}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-yolk-500 hover:text-white transition-colors py-1.5"
+              >
+                <LayoutDashboard size={14} aria-hidden="true" />
+                <span>Admin</span>
+              </Link>
+            )}
           </nav>
 
-          {/* Actions: Notificaciones + Mi cuenta + Carrito + Menú móvil/tablet */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {/* Actions: Mensajes + Notificaciones + Mi cuenta + Carrito + Menú móvil/tablet */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Acceso directo a Mensajes del cliente */}
+            {session && (
+              <Link
+                href="/cuenta?tab=mensajes"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  setNotifOpen(false);
+                }}
+                aria-label="Ir a mis mensajes"
+                title="Mensajes"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-white/90 hover:text-white hover:bg-white/12 flex items-center justify-center transition-[transform,background-color,color] duration-150 active:scale-95"
+              >
+                <MessageSquare size={17} aria-hidden="true" />
+              </Link>
+            )}
+
             {/* Campanita de notificaciones (visible cuando el cliente inició sesión) */}
             {session && (
               <div className="relative">
@@ -153,11 +183,12 @@ export default function Navbar() {
                   onClick={() => setNotifOpen((prev) => !prev)}
                   aria-label={`Notificaciones (${unreadCount} sin leer)`}
                   aria-expanded={notifOpen}
-                  className="relative min-h-[40px] min-w-[40px] rounded-lg bg-white/10 hover:bg-white/18 border border-white/15 text-white flex items-center justify-center transition-[transform,background-color] duration-150 active:scale-95 cursor-pointer"
+                  title="Notificaciones"
+                  className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-white/90 hover:text-white hover:bg-white/12 flex items-center justify-center transition-[transform,background-color,color] duration-150 active:scale-95 cursor-pointer"
                 >
                   <Bell size={17} aria-hidden="true" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-forest-900">
+                    <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-forest-900">
                       {unreadCount}
                     </span>
                   )}
@@ -227,21 +258,6 @@ export default function Navbar() {
               </div>
             )}
 
-            {/* Acceso directo al Panel Admin (visible en lg+ para no apretar tablet) */}
-            {session && isAdmin && (
-              <Link
-                href="/admin"
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  setNotifOpen(false);
-                }}
-                className="hidden lg:inline-flex min-h-[40px] px-3 py-2 rounded-lg bg-white text-forest-900 hover:bg-cream-100 items-center justify-center gap-1.5 text-xs font-bold whitespace-nowrap shadow-2xs transition-colors"
-              >
-                <LayoutDashboard size={15} aria-hidden="true" className="text-forest-800 shrink-0" />
-                <span>Panel Admin</span>
-              </Link>
-            )}
-
             {/* Mi cuenta (login unificado con RBAC) */}
             <Link
               href="/cuenta"
@@ -250,7 +266,7 @@ export default function Navbar() {
                 setNotifOpen(false);
               }}
               aria-current={isActive('/cuenta') ? 'page' : undefined}
-              className={`min-h-[40px] px-2.5 sm:px-3.5 py-2 rounded-lg border inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold transition-[transform,background-color,border-color,color] duration-150 active:scale-95 ${
+              className={`min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-xl border inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold transition-[transform,background-color,border-color,color] duration-150 active:scale-95 ${
                 isActive('/cuenta')
                   ? 'bg-yolk-500 text-forest-900 border-yolk-500'
                   : 'bg-white/10 hover:bg-white/18 border-white/15 text-white'
@@ -348,6 +364,15 @@ export default function Navbar() {
                 className="block min-h-[44px] leading-6 px-3.5 py-2.5 rounded-lg text-sm font-bold text-center bg-white text-forest-900 transition-colors"
               >
                 Ir al Panel Administrativo (/admin)
+              </Link>
+            )}
+            {session && (
+              <Link
+                href="/cuenta?tab=mensajes"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="block min-h-[44px] leading-6 px-3.5 py-2.5 rounded-lg text-sm font-semibold text-center text-white/90 hover:bg-white/5 transition-colors"
+              >
+                Mensajes
               </Link>
             )}
             <Link

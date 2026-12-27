@@ -39,12 +39,14 @@ export default function SectionHeading({
   return (
     <div
       className={`relative space-y-2.5 pt-1 pb-1 ${
-        isLeft ? 'text-left max-w-2xl' : 'text-center max-w-3xl mx-auto'
+        isLeft
+          ? 'text-center sm:text-left max-w-2xl mx-auto sm:mx-0'
+          : 'text-center max-w-3xl mx-auto'
       }`}
     >
       <div
         className={`flex items-center gap-2.5 sm:gap-3.5 ${
-          isLeft ? 'justify-start' : 'justify-center'
+          isLeft ? 'justify-center sm:justify-start' : 'justify-center'
         }`}
       >
         {botanical && !isLeft && <HeadingLeafAccent side="left" />}
@@ -60,7 +62,7 @@ export default function SectionHeading({
       {subtitle && (
         <p
           className={`text-sm sm:text-base text-stone-600 leading-relaxed text-balance ${
-            isLeft ? 'max-w-xl' : 'max-w-xl mx-auto'
+            isLeft ? 'max-w-xl mx-auto sm:mx-0' : 'max-w-xl mx-auto'
           }`}
         >
           {subtitle}

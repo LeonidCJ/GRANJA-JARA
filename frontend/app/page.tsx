@@ -32,7 +32,7 @@ export default function Home() {
         />
 
         <div className="max-w-7xl mx-auto relative z-10 space-y-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="flex flex-col items-center sm:flex-row sm:items-end justify-between gap-4">
             <SectionHeading
               align="left"
               title="Qué ofrecemos"
@@ -58,7 +58,7 @@ export default function Home() {
         />
 
         <div className="max-w-7xl mx-auto relative z-10 space-y-12 lg:space-y-14">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="flex flex-col items-center sm:flex-row sm:items-end justify-between gap-4">
             <SectionHeading
               align="left"
               title="Cómo trabajamos"

@@ -264,7 +264,7 @@ export default function ComoTrabajamosInteractivo() {
               >
                 <div className="overflow-hidden">
                   <div className="pl-[4.25rem] pr-4 pb-5 space-y-2.5">
-                    <p className="text-sm sm:text-[15px] text-stone-600 leading-relaxed">
+                    <p className="text-sm sm:text-[15px] text-stone-600 leading-relaxed text-justify">
                       {pilar.descripcion}
                     </p>
                     <Link

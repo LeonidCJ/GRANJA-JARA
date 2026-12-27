@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import {
   ShoppingBag,
   Receipt,
@@ -63,15 +63,18 @@ function getPreviousMonthPrefix(todayIso: string): string {
 
 export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasViewProps) {
   const baseId = useId();
+  const conceptInputRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<FinanceTab>('ventas');
   const [period, setPeriod] = useState<PeriodFilter>('mes_actual');
   const [page, setPage] = useState(1);
 
   const [formOpen, setFormOpen] = useState(false);
+  const [activeQuickKind, setActiveQuickKind] = useState<'compra' | 'gasto' | 'venta'>('venta');
   const [entryType, setEntryType] = useState<LedgerType>('venta');
   const [concept, setConcept] = useState('');
   const [amount, setAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('YAPE');
+  const [entryDate, setEntryDate] = useState<string>(() => getPeruTodayIso());
   const [saving, setSaving] = useState(false);
   const [pendingDeleteEntry, setPendingDeleteEntry] = useState<LedgerEntryRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -151,7 +154,12 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
     [filtered, safePage]
   );
 
-  const openQuickForm = (type: LedgerType, presetPrefix = '') => {
+  const openQuickForm = (
+    kind: 'compra' | 'gasto' | 'venta',
+    type: LedgerType,
+    presetPrefix = ''
+  ) => {
+    setActiveQuickKind(kind);
     setEntryType(type);
     setErrorMsg(null);
     setConcept((prev) => {
@@ -161,6 +169,9 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
       return prev.startsWith('Compra de alimento') ? '' : prev;
     });
     setFormOpen(true);
+    window.setTimeout(() => {
+      conceptInputRef.current?.focus();
+    }, 40);
   };
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -178,9 +189,11 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
         concept: concept.trim(),
         payment_method: paymentMethod,
         amount: numeric,
+        entry_date: entryDate || todayIso,
       });
       setConcept('');
       setAmount('');
+      setEntryDate(getPeruTodayIso());
       setFormOpen(false);
       await onRefresh();
     } catch (err) {
@@ -321,24 +334,38 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
                 </span>
               </div>
               <div aria-label="Resumen últimos 7 días" className="grid grid-cols-7 gap-2 pt-1">
-                {last7Days.map((day, idx) => (
-                  <div key={day.iso} className="flex flex-col items-center gap-1.5">
-                    <div className="w-full max-w-[26px] h-16 flex items-end">
-                      <div
-                        title={`${day.iso}: ${formatPEN(day.total)}`}
-                        style={{ transform: `scaleY(${day.scale})` }}
-                        className={`w-full h-full origin-bottom rounded-t-md transition-[transform,background-color] duration-200 ease-out ${
-                          idx === last7Days.length - 1
-                            ? 'bg-forest-900'
-                            : day.total > 0
-                            ? 'bg-forest-700/75'
-                            : 'bg-forest-100'
+                {last7Days.map((day, idx) => {
+                  const isToday = idx === last7Days.length - 1;
+                  return (
+                    <div key={day.iso} className="flex flex-col items-center gap-1">
+                      <span className="text-[9px] font-mono font-bold text-stone-500 tabular-nums h-3">
+                        {day.total > 0 ? Math.round(day.total) : ''}
+                      </span>
+                      <div className="w-full max-w-[26px] h-16 flex items-end">
+                        <div
+                          title={`${day.iso}: ${formatPEN(day.total)}`}
+                          style={{ transform: `scaleY(${day.scale})` }}
+                          className={`w-full h-full origin-bottom rounded-t-md transition-[transform,background-color] duration-200 ease-out ${
+                            isToday
+                              ? day.total > 0
+                                ? 'bg-forest-900'
+                                : 'bg-forest-900/35'
+                              : day.total > 0
+                              ? 'bg-forest-700/80'
+                              : 'bg-forest-100'
+                          }`}
+                        />
+                      </div>
+                      <span
+                        className={`text-[10px] font-bold ${
+                          isToday ? 'text-forest-900' : 'text-stone-400'
                         }`}
-                      />
+                      >
+                        {isToday ? 'Hoy' : day.label}
+                      </span>
                     </div>
-                    <span className="text-[10px] font-bold text-stone-400">{day.label}</span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -348,8 +375,12 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
               <div className="grid grid-cols-3 gap-2.5">
                 <button
                   type="button"
-                  onClick={() => openQuickForm('gasto', 'Compra de alimento: ')}
-                  className="rounded-2xl bg-forest-50 hover:bg-forest-100 border border-forest-100 p-3 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
+                  onClick={() => openQuickForm('compra', 'gasto', 'Compra de alimento: ')}
+                  className={`rounded-2xl bg-forest-50 hover:bg-forest-100 border p-3 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-[transform,background-color,border-color] duration-150 active:scale-[0.97] ${
+                    activeQuickKind === 'compra'
+                      ? 'border-forest-900 ring-1 ring-forest-900'
+                      : 'border-forest-100'
+                  }`}
                 >
                   <span className="w-9 h-9 rounded-xl bg-forest-900 text-yolk-500 flex items-center justify-center">
                     <ShoppingBag size={16} />
@@ -359,8 +390,12 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
 
                 <button
                   type="button"
-                  onClick={() => openQuickForm('gasto', '')}
-                  className="rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-100 p-3 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
+                  onClick={() => openQuickForm('gasto', 'gasto', '')}
+                  className={`rounded-2xl bg-sky-50 hover:bg-sky-100 border p-3 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-[transform,background-color,border-color] duration-150 active:scale-[0.97] ${
+                    activeQuickKind === 'gasto'
+                      ? 'border-sky-700 ring-1 ring-sky-700'
+                      : 'border-sky-100'
+                  }`}
                 >
                   <span className="w-9 h-9 rounded-xl bg-sky-700 text-white flex items-center justify-center">
                     <Receipt size={16} />
@@ -370,8 +405,12 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
 
                 <button
                   type="button"
-                  onClick={() => openQuickForm('venta', '')}
-                  className="rounded-2xl bg-yolk-500/20 hover:bg-yolk-500/30 border border-yolk-500/30 p-3 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.97]"
+                  onClick={() => openQuickForm('venta', 'venta', '')}
+                  className={`rounded-2xl bg-yolk-500/20 hover:bg-yolk-500/30 border p-3 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-[transform,background-color,border-color] duration-150 active:scale-[0.97] ${
+                    activeQuickKind === 'venta'
+                      ? 'border-yolk-600 ring-1 ring-yolk-600'
+                      : 'border-yolk-500/30'
+                  }`}
                 >
                   <span className="w-9 h-9 rounded-xl bg-yolk-500 text-forest-900 flex items-center justify-center">
                     <TrendingUp size={16} />
@@ -391,7 +430,11 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
           >
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-lg font-bold text-forest-900">
-                {entryType === 'venta' ? 'Nueva venta manual' : 'Nueva compra o gasto'}
+                {entryType === 'venta'
+                  ? 'Nueva venta manual'
+                  : activeQuickKind === 'compra'
+                  ? 'Nueva compra de insumos'
+                  : 'Nuevo gasto operativo'}
               </h2>
               <button
                 type="button"
@@ -408,6 +451,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
                 type="button"
                 onClick={() => {
                   setEntryType('venta');
+                  setActiveQuickKind('venta');
                   if (concept.startsWith('Compra de alimento')) setConcept('');
                 }}
                 className={`min-h-[38px] rounded-xl text-xs font-bold border cursor-pointer transition-[transform,background-color,color] duration-150 active:scale-[0.97] ${
@@ -420,7 +464,10 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
               </button>
               <button
                 type="button"
-                onClick={() => setEntryType('gasto')}
+                onClick={() => {
+                  setEntryType('gasto');
+                  if (activeQuickKind === 'venta') setActiveQuickKind('gasto');
+                }}
                 className={`min-h-[38px] rounded-xl text-xs font-bold border cursor-pointer transition-[transform,background-color,color] duration-150 active:scale-[0.97] ${
                   entryType === 'gasto'
                     ? 'bg-red-700 text-white border-red-700'
@@ -436,6 +483,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
                 Concepto
               </label>
               <input
+                ref={conceptInputRef}
                 id={`${baseId}-concept`}
                 type="text"
                 required
@@ -450,7 +498,7 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div className="space-y-1">
                 <label htmlFor={`${baseId}-amount`} className="block text-xs font-bold text-forest-900">
                   Monto (S/)
@@ -483,6 +531,19 @@ export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasVi
                   <option value="EFECTIVO">Efectivo</option>
                   <option value="TRANSFERENCIA">Transferencia</option>
                 </select>
+              </div>
+              <div className="space-y-1">
+                <label htmlFor={`${baseId}-date`} className="block text-xs font-bold text-forest-900">
+                  Fecha
+                </label>
+                <input
+                  id={`${baseId}-date`}
+                  type="date"
+                  required
+                  value={entryDate}
+                  onChange={(e) => setEntryDate(e.target.value)}
+                  className="w-full min-h-[42px] bg-cream-100 border border-stone-200 px-3 py-2 rounded-xl text-xs sm:text-sm font-mono outline-none focus:border-forest-900 focus:bg-white"
+                />
               </div>
             </div>
 

@@ -466,9 +466,9 @@ export default function PedidoTrackingPage({
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Izquierda: Detalle + Pago / Comprobante */}
-          <div className="lg:col-span-6 space-y-6">
+          <div className="lg:col-span-6 flex flex-col gap-6">
             {/* Productos */}
             <div className="bg-white rounded-3xl border border-stone-200/90 p-6 shadow-soft space-y-4">
               <div className="flex items-center justify-between">
@@ -506,7 +506,7 @@ export default function PedidoTrackingPage({
             </div>
 
             {/* Comprobante actual o estado de cotización */}
-            <div className="bg-white rounded-3xl border border-stone-200/90 p-5 sm:p-6 shadow-soft space-y-4">
+            <div className="flex-1 bg-white rounded-3xl border border-stone-200/90 p-5 sm:p-6 shadow-soft flex flex-col space-y-4">
               <h2 className="font-serif text-xl font-bold text-forest-900 flex items-center gap-2">
                 {isQuotePending ? (
                   <Clock size={20} className="text-yolk-700" />
@@ -628,9 +628,9 @@ export default function PedidoTrackingPage({
             </div>
           </div>
 
-          {/* Derecha: Chat en vivo del pedido */}
-          <div className="lg:col-span-6 bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden flex flex-col min-h-[460px]">
-            <div className="px-6 py-4 bg-cream-200 border-b border-stone-200/80 flex items-center justify-between gap-2">
+          {/* Derecha: Chat en vivo del pedido (altura simétrica con la columna izquierda) */}
+          <div className="lg:col-span-6 bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden flex flex-col h-full min-h-[460px]">
+            <div className="px-6 py-4 bg-cream-200 border-b border-stone-200/80 flex items-center justify-between gap-2 shrink-0">
               <div>
                 <h2 className="font-serif text-lg font-bold text-forest-900">
                   Mensajes del pedido
@@ -643,14 +643,14 @@ export default function PedidoTrackingPage({
                 href={whatsappHelp}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-stone-200 text-xs font-semibold text-forest-900 hover:border-forest-400"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-stone-200 text-xs font-semibold text-forest-900 hover:border-forest-400 shrink-0"
               >
                 <MessageCircle size={14} className="text-[#189e4b]" />
                 <span>WhatsApp</span>
               </a>
             </div>
 
-            <div className="flex-1 p-5 space-y-3 overflow-y-auto max-h-[400px] bg-cream-100/50">
+            <div className="flex-1 p-5 space-y-3 overflow-y-auto max-h-[420px] lg:max-h-[540px] bg-cream-100/50">
               {(order.order_messages ?? []).length === 0 ? (
                 <p className="text-xs text-stone-500 text-center py-10">
                   ¿Tienes alguna duda sobre tu pedido o la entrega? Escribe un mensaje abajo y te responderemos aquí mismo.

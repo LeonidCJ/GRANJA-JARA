@@ -64,7 +64,7 @@ export default function Footer() {
             </p>
             <p className="inline-flex items-start gap-2 text-xs text-sage-200/80">
               <MapPin size={15} className="text-yolk-500 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>Retiro en Jumbilla, envíos en Amazonas por ETSA y envíos a Lima por Framel.</span>
+              <span>Retiro en Jumbilla · ETSA (Amazonas) y Framel (Lima).</span>
             </p>
           </div>
 
@@ -89,13 +89,6 @@ export default function Footer() {
               >
                 Mi cuenta
               </Link>
-              <button
-                type="button"
-                onClick={() => setFeedbackOpen(true)}
-                className="link-editorial link-editorial-subtle text-sm font-medium text-white/85 hover:text-yolk-500 w-fit text-left cursor-pointer"
-              >
-                Reportar problema o sugerencia
-              </button>
             </nav>
           </div>
 
@@ -171,16 +164,16 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Barra inferior con redes reales (Facebook y TikTok) */}
+        {/* Barra inferior con redes reales (Facebook, TikTok) y botón centrado de reporte */}
         <div className="pt-6 border-t border-white/12 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-sage-300/85">
-          <p>© {currentYear} Granja Jara. Todos los derechos reservados.</p>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <p className="text-center sm:text-left">© {currentYear} Granja Jara. Todos los derechos reservados.</p>
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2">
             <a
               href={SITE_CONFIG.redes.facebook}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Seguir a Granja Jara en Facebook"
-              className="btn-sheen inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-sage-100 hover:text-forest-900 font-medium"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-white/90 hover:text-forest-900 font-semibold transition-colors"
             >
               <FacebookIcon className="w-3.5 h-3.5 shrink-0" />
               <span>Facebook</span>
@@ -190,25 +183,15 @@ export default function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Seguir a Granja Jara en TikTok"
-              className="btn-sheen inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-sage-100 hover:text-forest-900 font-medium"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-white/90 hover:text-forest-900 font-semibold transition-colors"
             >
               <TikTokIcon className="w-3.5 h-3.5 shrink-0" />
               <span>TikTok</span>
             </a>
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Escribir a Granja Jara por WhatsApp"
-              className="btn-sheen inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-yolk-500 border border-white/12 hover:border-yolk-500 text-sage-100 hover:text-forest-900 font-medium"
-            >
-              <MessageCircle size={14} aria-hidden="true" className="shrink-0" />
-              <span>WhatsApp</span>
-            </a>
             <button
               type="button"
               onClick={() => setFeedbackOpen(true)}
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-white/16 border border-white/15 text-sage-100 font-medium cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-white/16 border border-white/15 text-white/90 font-semibold cursor-pointer transition-colors"
             >
               <MessageSquarePlus size={14} aria-hidden="true" className="text-yolk-500 shrink-0" />
               <span>Reportar fallo</span>

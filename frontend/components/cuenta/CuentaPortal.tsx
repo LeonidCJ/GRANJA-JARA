@@ -2394,30 +2394,42 @@ export default function CuentaPortal() {
 
                   {/* Banner de confirmación cuando ya está activa */}
                   {!loadingMfa && verifiedTotpFactor && !enrollingTotp && (
-                    <div className="space-y-2.5">
-                      <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/90 px-4 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950">
-                        <span className="inline-flex items-center gap-2 font-semibold">
-                          <CheckCircle2 size={16} className="text-emerald-700 shrink-0" />
+                    <div className="space-y-3">
+                      <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/90 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-emerald-950">
+                        <span className="inline-flex items-start sm:items-center gap-2 font-semibold leading-relaxed">
+                          <CheckCircle2 size={16} className="text-emerald-700 shrink-0 mt-0.5 sm:mt-0" />
                           <span>
                             Tu acceso en {isAdmin ? '/cuenta, /checkout y /admin' : '/cuenta y /checkout'} solicita código de 6 dígitos en dispositivos nuevos.
                           </span>
                         </span>
-                        <span className="text-[11px] text-emerald-800/80 font-medium">
+                        <span className="px-2.5 py-0.5 rounded-full bg-white/80 border border-emerald-200 text-[11px] text-emerald-900 font-semibold w-fit shrink-0">
                           {verifiedTotpFactor.friendly_name || 'App autenticadora'}
                         </span>
                       </div>
 
-                      <div className="rounded-2xl bg-cream-100/90 border border-stone-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-                        <div className="space-y-0.5 min-w-0">
+                      <div className="rounded-2xl bg-cream-100/90 border border-stone-200/80 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <div className="space-y-1 min-w-0">
                           <p className="font-bold text-forest-900">
                             Dispositivos confiables ({trustedDevices.length})
                           </p>
                           <p className="text-[11px] text-stone-600 text-justify leading-relaxed">
                             {trustedDevices.length > 0
-                              ? `Activos hasta por ${TRUSTED_MFA_DAYS} días: ${trustedDevices
-                                  .map((d) => d.device_label)
-                                  .join(', ')}.`
-                              : `Al iniciar sesión puedes marcar "Confiar en este dispositivo por ${TRUSTED_MFA_DAYS} días" para evitar pedir el código a cada rato.`}
+                              ? (() => {
+                                  const counts = new Map<string, number>();
+                                  for (const d of trustedDevices) {
+                                    counts.set(
+                                      d.device_label,
+                                      (counts.get(d.device_label) ?? 0) + 1
+                                    );
+                                  }
+                                  const summary = Array.from(counts.entries())
+                                    .map(([label, qty]) =>
+                                      qty > 1 ? `${label} (×${qty})` : label
+                                    )
+                                    .join(' · ');
+                                  return `Recordados hasta por ${TRUSTED_MFA_DAYS} días: ${summary}.`;
+                                })()
+                              : `Al iniciar sesión puedes marcar "Confiar en este dispositivo por ${TRUSTED_MFA_DAYS} días" para no pedir el código a cada rato.`}
                           </p>
                         </div>
                         {trustedDevices.length > 0 && (
@@ -2425,7 +2437,7 @@ export default function CuentaPortal() {
                             type="button"
                             disabled={revokingDevices}
                             onClick={() => setRevokeDevicesDialogOpen(true)}
-                            className="min-h-[36px] px-3.5 rounded-xl bg-white hover:bg-red-50 border border-stone-200 hover:border-red-200 text-stone-700 hover:text-red-700 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
+                            className="w-full sm:w-auto min-h-[38px] px-3.5 rounded-xl bg-white hover:bg-red-50 border border-stone-200 hover:border-red-200 text-stone-700 hover:text-red-700 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors shrink-0"
                           >
                             Revocar confianza
                           </button>
