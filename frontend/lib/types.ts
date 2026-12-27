@@ -122,6 +122,7 @@ export interface OrderRecord {
   observation_reason: string | null;
   agency_guide: string;
   agency_note: string;
+  agency_receipt_path?: string | null;
   client_note: string;
   unread_admin: boolean;
   created_at: string;

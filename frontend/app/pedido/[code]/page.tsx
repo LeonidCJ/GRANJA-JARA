@@ -48,6 +48,7 @@ export default function PedidoTrackingPage({
 
   const [order, setOrder] = useState<OrderRecord | null>(null);
   const [voucherUrl, setVoucherUrl] = useState<string | null>(null);
+  const [agencyReceiptUrl, setAgencyReceiptUrl] = useState<string | null>(null);
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -71,15 +72,17 @@ export default function PedidoTrackingPage({
         return;
       }
       try {
-        const [{ order: found, voucherUrl: signed }, cfg] = await Promise.all([
-          fetchGuestOrder(code, token),
-          fetchBusinessSettings().catch(() => null),
-        ]);
+        const [{ order: found, voucherUrl: signed, agencyReceiptUrl: signedReceipt }, cfg] =
+          await Promise.all([
+            fetchGuestOrder(code, token),
+            fetchBusinessSettings().catch(() => null),
+          ]);
         if (!found) {
           setError('No encontramos este pedido o el enlace no es válido.');
         } else {
           setOrder(found);
           setVoucherUrl(signed);
+          setAgencyReceiptUrl(signedReceipt);
           setError(null);
         }
         if (cfg) setSettings(cfg);
@@ -448,21 +451,45 @@ export default function PedidoTrackingPage({
         )}
 
         {/* Información de despacho cuando ya fue enviado */}
-        {(order.agency_guide || order.agency_note) && (
-          <div className="rounded-2xl bg-forest-50 border border-forest-200 p-5 flex items-start gap-3">
-            <Truck size={20} className="text-forest-900 shrink-0 mt-0.5" />
-            <div className="space-y-1 text-sm text-forest-900">
-              <p className="font-bold">Datos de despacho ({DELIVERY_LABELS[order.delivery_method].label})</p>
-              {order.agency_guide && (
-                <p>
-                  <span className="text-stone-600">N.º de boleta / guía:</span>{' '}
-                  <strong className="font-mono">{order.agency_guide}</strong>
-                </p>
-              )}
-              {order.agency_note && (
-                <p className="text-stone-700 text-justify leading-relaxed">{order.agency_note}</p>
-              )}
+        {(order.agency_guide || order.agency_note || agencyReceiptUrl) && (
+          <div className="rounded-2xl bg-forest-50 border border-forest-200 p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <Truck size={20} className="text-forest-900 shrink-0 mt-0.5" />
+              <div className="space-y-1 text-sm text-forest-900">
+                <p className="font-bold">Datos de despacho ({DELIVERY_LABELS[order.delivery_method].label})</p>
+                {order.agency_guide && (
+                  <p>
+                    <span className="text-stone-600">N.º de boleta / guía:</span>{' '}
+                    <strong className="font-mono">{order.agency_guide}</strong>
+                  </p>
+                )}
+                {order.agency_note && (
+                  <p className="text-stone-700 text-justify leading-relaxed">{order.agency_note}</p>
+                )}
+              </div>
             </div>
+
+            {agencyReceiptUrl && (
+              <a
+                href={agencyReceiptUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group shrink-0 flex items-center gap-3 rounded-2xl bg-white border border-forest-200 p-2 pr-3.5 hover:border-forest-500 transition-colors"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={agencyReceiptUrl}
+                  alt="Foto de boleta de envío"
+                  className="w-14 h-14 rounded-xl object-cover border border-stone-200 bg-cream-100"
+                />
+                <div className="text-left">
+                  <p className="text-xs font-bold text-forest-900 group-hover:underline">
+                    Ver foto de boleta
+                  </p>
+                  <p className="text-[11px] text-stone-500">Ticket de agencia</p>
+                </div>
+              </a>
+            )}
           </div>
         )}
 

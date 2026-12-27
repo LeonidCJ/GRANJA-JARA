@@ -19,6 +19,8 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Camera,
+  X,
 } from 'lucide-react';
 import {
   adminMarkMessagesRead,
@@ -26,6 +28,7 @@ import {
   adminSendMessage,
   adminUpdateOrder,
   adminUpdateOrderItemPrice,
+  adminUploadAgencyReceipt,
 } from '@/lib/supabase';
 import {
   DELIVERY_LABELS,
@@ -93,6 +96,7 @@ export default function AdminPedidosView({
         agency?: DeliveryMethod;
         guide?: string;
         agencyNote?: string;
+        receiptFile?: File | null;
       }
     >
   >({});
@@ -204,6 +208,7 @@ export default function AdminPedidosView({
     currentEdit.agency ?? activeOrder?.delivery_method ?? 'ESTABLECIMIENTO';
   const guide = currentEdit.guide ?? activeOrder?.agency_guide ?? '';
   const agencyNote = currentEdit.agencyNote ?? activeOrder?.agency_note ?? '';
+  const receiptFile = currentEdit.receiptFile ?? null;
 
   const patchCurrentEdit = (
     patch: Partial<{
@@ -213,6 +218,7 @@ export default function AdminPedidosView({
       agency: DeliveryMethod;
       guide: string;
       agencyNote: string;
+      receiptFile: File | null;
     }>
   ) => {
     if (!activeOrder) return;
@@ -340,10 +346,19 @@ export default function AdminPedidosView({
     setFeedback(null);
     setErrorMsg(null);
     try {
+      let uploadedReceiptPath: string | undefined;
+      if (agency !== 'ESTABLECIMIENTO' && receiptFile) {
+        uploadedReceiptPath = await adminUploadAgencyReceipt(
+          activeOrder.tracking_token,
+          receiptFile
+        );
+      }
+
       await adminUpdateOrder(activeOrder.id, {
         delivery_method: agency,
-        agency_guide: guide.trim(),
+        agency_guide: agency === 'ESTABLECIMIENTO' ? '' : guide.trim(),
         agency_note: agencyNote.trim(),
+        ...(uploadedReceiptPath ? { agency_receipt_path: uploadedReceiptPath } : {}),
         order_status: 'dispatched',
         unread_admin: false,
       });
@@ -351,7 +366,7 @@ export default function AdminPedidosView({
       const dispatchMsg =
         agency === 'ESTABLECIMIENTO'
           ? `Tu pedido #${activeOrder.code} está listo para retiro en nuestro establecimiento en Jumbilla.${agencyNote.trim() ? ` Nota: ${agencyNote.trim()}` : ''}`
-          : `Tu pedido #${activeOrder.code} fue despachado por ${DELIVERY_LABELS[agency].label}.${guide.trim() ? ` Guía/boleta: ${guide.trim()}.` : ''}${agencyNote.trim() ? ` ${agencyNote.trim()}` : ''}`;
+          : `Tu pedido #${activeOrder.code} fue despachado por ${DELIVERY_LABELS[agency].label}.${guide.trim() ? ` Boleta/guía: ${guide.trim()}.` : ''}${uploadedReceiptPath ? ' Adjuntamos la foto de la boleta en el detalle de tu pedido.' : ''}${agencyNote.trim() ? ` ${agencyNote.trim()}` : ''}`;
 
       await adminSendMessage(activeOrder.id, dispatchMsg).catch(() => {});
       await adminNotifyCustomer({
@@ -365,7 +380,12 @@ export default function AdminPedidosView({
             : `Pedido #${activeOrder.code} enviado por ${agency}`,
         body: dispatchMsg,
       }).catch(() => {});
-      setFeedback(`Pedido #${activeOrder.code} marcado como enviado.`);
+      patchCurrentEdit({ receiptFile: null });
+      setFeedback(
+        agency === 'ESTABLECIMIENTO'
+          ? `Pedido #${activeOrder.code} marcado como listo para retiro.`
+          : `Pedido #${activeOrder.code} marcado como enviado.${uploadedReceiptPath ? ' Foto de boleta guardada.' : ''}`
+      );
       await onRefresh();
     } catch (err) {
       setErrorMsg(
@@ -811,13 +831,13 @@ export default function AdminPedidosView({
           {agency !== 'ESTABLECIMIENTO' && (
             <input
               type="text"
-              aria-label="Número de boleta o guía"
+              aria-label="Número de boleta o guía del ticket de agencia"
               value={guide}
               onChange={(e) => patchCurrentEdit({ guide: e.target.value })}
               placeholder={
                 agency === 'FRAMEL'
-                  ? 'N.º de boleta / guía (ej: FRAMEL-00412)'
-                  : 'N.º de boleta / guía (ej: ETSA-00948)'
+                  ? 'N.º de ticket Framel (opcional)'
+                  : 'N.º de ticket ETSA (opcional)'
               }
               className="w-full min-h-[40px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-mono outline-none focus:border-forest-900 focus:bg-white"
             />
@@ -835,6 +855,48 @@ export default function AdminPedidosView({
             className="w-full min-h-[40px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm outline-none focus:border-forest-900 focus:bg-white"
           />
         </div>
+
+        {/* Subida opcional de foto de boleta física de agencia (ETSA / Framel) */}
+        {agency !== 'ESTABLECIMIENTO' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-cream-100/90 border border-dashed border-forest-300 px-3.5 py-2.5">
+            <label className="inline-flex items-center gap-2 text-xs font-bold text-forest-900 cursor-pointer min-w-0 flex-1">
+              <span className="w-8 h-8 rounded-xl bg-white border border-forest-200 text-forest-800 flex items-center justify-center shrink-0">
+                <Camera size={15} />
+              </span>
+              <span className="truncate">
+                {receiptFile
+                  ? `Foto lista: ${receiptFile.name}`
+                  : activeOrder.agency_receipt_path
+                  ? `Foto de boleta ${agency} guardada (toca para cambiar)`
+                  : `Subir foto del ticket ${agency} (opcional)`}
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const chosen = e.target.files?.[0] ?? null;
+                  if (chosen && chosen.size > 5 * 1024 * 1024) {
+                    setErrorMsg('La foto del ticket no debe superar los 5 MB.');
+                    return;
+                  }
+                  setErrorMsg(null);
+                  patchCurrentEdit({ receiptFile: chosen });
+                }}
+                className="sr-only"
+              />
+            </label>
+            {receiptFile && (
+              <button
+                type="button"
+                onClick={() => patchCurrentEdit({ receiptFile: null })}
+                aria-label="Quitar foto seleccionada"
+                className="w-7 h-7 rounded-lg bg-white border border-stone-200 text-stone-500 hover:text-red-600 flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+        )}
 
         <button
           type="submit"

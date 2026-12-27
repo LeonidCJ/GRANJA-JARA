@@ -512,6 +512,45 @@ async function uploadVoucherToStorage(
   return safePath;
 }
 
+export async function adminUploadAgencyReceipt(
+  trackingToken: string,
+  file: File
+): Promise<string> {
+  const accessToken = await getValidAdminToken();
+  const detectedMime = await validateImageMagicBytes(file);
+  const { payload, mime: finalMime } = await compressVoucherImage(file, detectedMime);
+
+  const extMap: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/heic': 'heic',
+  };
+  const ext = extMap[finalMime] ?? 'jpg';
+  const safePath = `${trackingToken}/boleta-${Date.now()}.${ext}`;
+
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/vouchers/${safePath}`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': finalMime,
+      'x-upsert': 'true',
+    },
+    body: payload,
+  });
+
+  if (!res.ok) {
+    throw new Error(
+      res.status === 413
+        ? 'La foto de la boleta supera el tamaño máximo de 5 MB.'
+        : 'No se pudo subir la foto de la boleta de envío. Intenta con otra imagen JPG o PNG.'
+    );
+  }
+
+  return safePath;
+}
+
 export async function getSignedVoucherUrl(
   voucherPath: string,
   opts: { accessToken?: string; orderToken?: string }
@@ -646,7 +685,11 @@ export async function createGuestOrder(
 export async function fetchGuestOrder(
   code: string,
   trackingToken: string
-): Promise<{ order: OrderRecord | null; voucherUrl: string | null }> {
+): Promise<{
+  order: OrderRecord | null;
+  voucherUrl: string | null;
+  agencyReceiptUrl: string | null;
+}> {
   const encodedCode = encodeURIComponent(code.trim().toUpperCase());
   const rows = await restFetch<OrderRecord[]>(
     `orders?select=*,order_items(*),order_messages(*)&code=eq.${encodedCode}&order=created_at.asc.nullslast&order_messages.order=created_at.asc`,
@@ -654,7 +697,7 @@ export async function fetchGuestOrder(
   );
 
   const order = rows[0] ?? null;
-  if (!order) return { order: null, voucherUrl: null };
+  if (!order) return { order: null, voucherUrl: null, agencyReceiptUrl: null };
 
   // Ordenar mensajes por fecha ascendente
   if (order.order_messages) {
@@ -663,11 +706,16 @@ export async function fetchGuestOrder(
     );
   }
 
-  const voucherUrl = order.voucher_path
-    ? await getSignedVoucherUrl(order.voucher_path, { orderToken: trackingToken })
-    : null;
+  const [voucherUrl, agencyReceiptUrl] = await Promise.all([
+    order.voucher_path
+      ? getSignedVoucherUrl(order.voucher_path, { orderToken: trackingToken })
+      : Promise.resolve(null),
+    order.agency_receipt_path
+      ? getSignedVoucherUrl(order.agency_receipt_path, { orderToken: trackingToken })
+      : Promise.resolve(null),
+  ]);
 
-  return { order, voucherUrl };
+  return { order, voucherUrl, agencyReceiptUrl };
 }
 
 export async function uploadGuestVoucher(
@@ -742,6 +790,7 @@ export async function adminUpdateOrder(
       | 'delivery_method'
       | 'agency_guide'
       | 'agency_note'
+      | 'agency_receipt_path'
       | 'unread_admin'
     >
   >
