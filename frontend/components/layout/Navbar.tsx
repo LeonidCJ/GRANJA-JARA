@@ -11,6 +11,7 @@ import {
   User,
   Bell,
   CheckCheck,
+  ChevronDown,
   LayoutDashboard,
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
@@ -35,6 +36,7 @@ export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const progressRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -71,16 +73,17 @@ export default function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
-    if (!isMobileMenuOpen && !notifOpen) return;
+    if (!isMobileMenuOpen && !notifOpen && !accountMenuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsMobileMenuOpen(false);
         setNotifOpen(false);
+        setAccountMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isMobileMenuOpen, notifOpen]);
+  }, [isMobileMenuOpen, notifOpen, accountMenuOpen]);
 
   const isActive = (path: string) =>
     pathname === path || (path !== '/' && pathname.startsWith(path));
@@ -141,29 +144,19 @@ export default function Navbar() {
                 </Link>
               );
             })}
-            {session && isAdmin && (
-              <Link
-                href="/admin"
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  setNotifOpen(false);
-                }}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-yolk-500 hover:text-white transition-colors py-1.5"
-              >
-                <LayoutDashboard size={14} aria-hidden="true" />
-                <span>Admin</span>
-              </Link>
-            )}
           </nav>
 
-          {/* Actions: Notificaciones + Mi cuenta + Carrito + Menú móvil/tablet */}
+          {/* Actions: Notificaciones + Mi cuenta (con acceso a Admin dentro del menú de cuenta) + Carrito */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Campanita de notificaciones (visible cuando el cliente inició sesión) */}
             {session && (
               <div className="relative">
                 <button
                   type="button"
-                  onClick={() => setNotifOpen((prev) => !prev)}
+                  onClick={() => {
+                    setAccountMenuOpen(false);
+                    setNotifOpen((prev) => !prev);
+                  }}
                   aria-label={`Notificaciones (${unreadCount} sin leer)`}
                   aria-expanded={notifOpen}
                   title="Notificaciones"
@@ -241,25 +234,91 @@ export default function Navbar() {
               </div>
             )}
 
-            {/* Mi cuenta (login unificado con RBAC) */}
-            <Link
-              href="/cuenta"
-              onClick={() => {
-                setIsMobileMenuOpen(false);
-                setNotifOpen(false);
-              }}
-              aria-current={isActive('/cuenta') ? 'page' : undefined}
-              className={`min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-xl border inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold transition-[transform,background-color,border-color,color] duration-150 active:scale-95 ${
-                isActive('/cuenta')
-                  ? 'bg-yolk-500 text-forest-900 border-yolk-500'
-                  : 'bg-white/10 hover:bg-white/18 border-white/15 text-white'
-              }`}
-            >
-              <User size={16} aria-hidden="true" />
-              <span className="hidden sm:inline max-w-[100px] truncate">
-                {session ? firstName : 'Mi cuenta'}
-              </span>
-            </Link>
+            {/* Mi cuenta (si es admin abre menú limpio con Mi cuenta + Panel Admin) */}
+            {session && isAdmin ? (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifOpen(false);
+                    setIsMobileMenuOpen(false);
+                    setAccountMenuOpen((prev) => !prev);
+                  }}
+                  aria-expanded={accountMenuOpen}
+                  aria-label="Menú de cuenta y administración"
+                  className={`min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-xl border inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold cursor-pointer transition-[transform,background-color,border-color,color] duration-150 active:scale-95 ${
+                    isActive('/cuenta') || accountMenuOpen
+                      ? 'bg-yolk-500 text-forest-900 border-yolk-500'
+                      : 'bg-white/10 hover:bg-white/18 border-white/15 text-white'
+                  }`}
+                >
+                  <User size={16} aria-hidden="true" />
+                  <span className="hidden sm:inline max-w-[100px] truncate">
+                    {firstName}
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    aria-hidden="true"
+                    className={`hidden sm:inline transition-transform duration-150 ${
+                      accountMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {accountMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Opciones de cuenta"
+                    className="absolute right-0 top-full mt-2 w-56 bg-white text-forest-900 rounded-2xl border border-stone-200 shadow-2xl overflow-hidden z-50 origin-top-right animate-popover p-1.5 space-y-1"
+                  >
+                    <div className="px-3 py-2 border-b border-stone-100">
+                      <p className="text-xs font-bold text-forest-900 truncate">{firstName}</p>
+                      <p className="text-[11px] text-stone-400 truncate">
+                        {session.user.email}
+                      </p>
+                    </div>
+                    <Link
+                      href="/cuenta"
+                      role="menuitem"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-forest-900 hover:bg-cream-100 transition-colors"
+                    >
+                      <User size={15} className="text-forest-800 shrink-0" />
+                      <span>Mi cuenta y pedidos</span>
+                    </Link>
+                    <Link
+                      href="/admin"
+                      role="menuitem"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-forest-900 bg-forest-50 hover:bg-forest-900 hover:text-white transition-colors"
+                    >
+                      <LayoutDashboard size={15} className="shrink-0" />
+                      <span>Panel Administrativo</span>
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                href="/cuenta"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  setNotifOpen(false);
+                  setAccountMenuOpen(false);
+                }}
+                aria-current={isActive('/cuenta') ? 'page' : undefined}
+                className={`min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-xl border inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold transition-[transform,background-color,border-color,color] duration-150 active:scale-95 ${
+                  isActive('/cuenta')
+                    ? 'bg-yolk-500 text-forest-900 border-yolk-500'
+                    : 'bg-white/10 hover:bg-white/18 border-white/15 text-white'
+                }`}
+              >
+                <User size={16} aria-hidden="true" />
+                <span className="hidden sm:inline max-w-[100px] truncate">
+                  {session ? firstName : 'Mi cuenta'}
+                </span>
+              </Link>
+            )}
 
             {/* Carrito (solo ícono limpio con contador flotante fuera del overflow-hidden) */}
             <div className="relative inline-flex shrink-0">
@@ -376,12 +435,13 @@ export default function Navbar() {
         )}
       </header>
 
-      {(isMobileMenuOpen || notifOpen) && (
+      {(isMobileMenuOpen || notifOpen || accountMenuOpen) && (
         <div
           aria-hidden="true"
           onClick={() => {
             setIsMobileMenuOpen(false);
             setNotifOpen(false);
+            setAccountMenuOpen(false);
           }}
           className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[1px]"
         />

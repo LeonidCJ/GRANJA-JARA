@@ -8,11 +8,8 @@ import {
   MessageCircle,
   MessageSquare,
   MapPin,
-  LocateFixed,
-  Loader2,
 } from 'lucide-react';
 import { openWebChat } from '@/components/layout/ChatFloatWidget';
-import { detectDeliveryFromBrowser } from '@/lib/geo-delivery';
 import { getWhatsAppUrl } from '@/data/site';
 
 interface RutaEnvio {
@@ -80,57 +77,10 @@ const RUTAS: RutaEnvio[] = [
 
 export default function MapaEnviosInteractivo() {
   const [selectedId, setSelectedId] = useState<RutaEnvio['id']>('framel');
-  const [geoLoading, setGeoLoading] = useState(false);
-  const [geoStatus, setGeoStatus] = useState<string | null>(null);
   const active = RUTAS.find((r) => r.id === selectedId) ?? RUTAS[0];
 
-  const handleDetectZone = async () => {
-    setGeoLoading(true);
-    setGeoStatus(null);
-    try {
-      const res = await detectDeliveryFromBrowser();
-      if (res.suggestedMethod === 'ESTABLECIMIENTO') setSelectedId('establecimiento');
-      else if (res.suggestedMethod === 'ETSA') setSelectedId('etsa');
-      else if (res.suggestedMethod === 'FRAMEL') setSelectedId('framel');
-      setGeoStatus(res.message);
-    } catch (err) {
-      setGeoStatus(
-        err instanceof Error
-          ? err.message
-          : 'No pudimos detectar tu ubicación. Elige tu destino manualmente.'
-      );
-    } finally {
-      setGeoLoading(false);
-    }
-  };
-
   return (
-    <div className="space-y-4">
-      {/* Detección opcional de zona de envío */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white/85 rounded-2xl border border-stone-200/90 px-4 py-3">
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          {geoStatus ? (
-            <strong className="text-forest-900">{geoStatus}</strong>
-          ) : (
-            '¿No sabes qué modalidad te corresponde? Detecta tu zona automáticamente.'
-          )}
-        </p>
-        <button
-          type="button"
-          disabled={geoLoading}
-          onClick={() => void handleDetectZone()}
-          className="self-start sm:self-auto inline-flex items-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-        >
-          {geoLoading ? (
-            <Loader2 size={14} className="animate-spin text-yolk-500" />
-          ) : (
-            <LocateFixed size={14} className="text-yolk-500" />
-          )}
-          <span>{geoLoading ? 'Detectando...' : 'Usar mi ubicación'}</span>
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
       {/* Columna izquierda: selector interactivo de 3 modalidades */}
       <div className="lg:col-span-5 flex flex-col justify-between gap-3">
         {RUTAS.map((ruta) => {
@@ -434,7 +384,6 @@ export default function MapaEnviosInteractivo() {
           </div>
         </div>
       </div>
-    </div>
     </div>
   );
 }

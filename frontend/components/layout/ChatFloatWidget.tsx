@@ -222,7 +222,7 @@ export default function ChatFloatWidget() {
         <div
           role="dialog"
           aria-label="Chat con Granja Jara"
-          className="fixed inset-x-3 bottom-[7.8rem] sm:inset-x-auto sm:right-6 sm:bottom-[9rem] z-50 sm:w-[385px] max-h-[70svh] sm:h-[510px] bg-white rounded-[26px] border border-stone-200 shadow-2xl overflow-hidden flex flex-col animate-popover origin-bottom-right"
+          className="fixed inset-x-3 bottom-[7.6rem] sm:inset-x-auto sm:right-6 sm:bottom-[8.8rem] z-50 sm:w-[400px] h-[min(70svh,520px)] bg-white rounded-[26px] border border-stone-200 shadow-2xl overflow-hidden flex flex-col animate-popover origin-bottom-right"
         >
           {/* Cabecera */}
           <div className="bg-forest-900 text-white px-4 py-3.5 flex items-center justify-between gap-2 shrink-0">
@@ -280,39 +280,30 @@ export default function ChatFloatWidget() {
             </div>
           ) : (
             <>
-              {/* Selector de conversación: Consultas generales + pedidos */}
-              <div className="px-3 py-2 bg-cream-100 border-b border-stone-200 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveThread('general');
+              {/* Selector compacto de conversación sin cortes horizontales */}
+              <div className="px-3.5 py-2.5 bg-cream-100 border-b border-stone-200 flex items-center justify-between gap-2.5 shrink-0">
+                <label
+                  htmlFor="gj-chat-thread"
+                  className="text-[11px] font-bold text-stone-500 whitespace-nowrap shrink-0"
+                >
+                  Conversación
+                </label>
+                <select
+                  id="gj-chat-thread"
+                  value={activeThread}
+                  onChange={(e) => {
+                    setActiveThread(e.target.value);
                     setErrorMsg(null);
                   }}
-                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                    activeThread === 'general'
-                      ? 'bg-forest-900 text-white'
-                      : 'bg-white text-stone-600 border border-stone-200 hover:border-forest-300'
-                  }`}
+                  className="flex-1 min-w-0 min-h-[34px] bg-white border border-stone-200 px-2.5 py-1 rounded-xl text-xs font-bold text-forest-900 outline-none focus:border-forest-900 cursor-pointer"
                 >
-                  Consultas generales
-                </button>
-                {visibleOrders.map((ord) => (
-                  <button
-                    key={ord.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveThread(ord.id);
-                      setErrorMsg(null);
-                    }}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                      activeThread === ord.id
-                        ? 'bg-forest-900 text-white'
-                        : 'bg-white text-stone-600 border border-stone-200 hover:border-forest-300'
-                    }`}
-                  >
-                    Pedido #{ord.code}
-                  </button>
-                ))}
+                  <option value="general">Consultas generales</option>
+                  {visibleOrders.map((ord) => (
+                    <option key={ord.id} value={ord.id}>
+                      Pedido #{ord.code}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Enlace rápido al seguimiento si está viendo un pedido */}
@@ -371,13 +362,34 @@ export default function ChatFloatWidget() {
                     })
                   )
                 ) : visibleSupportMsgs.length === 0 ? (
-                  <div className="py-6 px-3 text-center space-y-2">
-                    <p className="text-xs font-bold text-forest-900">
-                      ¡Hola! ¿En qué podemos ayudarte?
-                    </p>
-                    <p className="text-xs text-stone-500 leading-relaxed text-justify">
-                      Pregúntanos por razas disponibles, edades de pollos ornamentales, huevos fértiles o fechas de envío por ETSA y Framel.
-                    </p>
+                  <div className="min-h-full flex flex-col items-center justify-center py-5 px-3 text-center space-y-4">
+                    <div className="space-y-1.5 max-w-xs">
+                      <p className="font-serif text-base font-bold text-forest-900">
+                        ¡Hola! ¿En qué podemos ayudarte?
+                      </p>
+                      <p className="text-xs text-stone-500 leading-relaxed text-justify">
+                        Pregúntanos por razas disponibles, edades de pollos ornamentales, huevos fértiles o fechas de envío por ETSA y Framel.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-1.5 w-full">
+                      {[
+                        '¿Qué razas tienen disponibles?',
+                        '¿Cuándo salen envíos a Lima?',
+                        'Consultar servicio de incubación',
+                      ].map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          onClick={() => {
+                            setDraft(prompt);
+                            inputRef.current?.focus();
+                          }}
+                          className="px-3 py-1.5 rounded-full bg-white hover:bg-forest-50 border border-stone-200 hover:border-forest-300 text-[11px] font-semibold text-forest-900 cursor-pointer transition-colors"
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 ) : (
                   visibleSupportMsgs.map((msg) => {
