@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { MessageCircle, Mail, Clock, MapPin, Copy, Check } from 'lucide-react';
+import { MessageCircle, Mail, Clock, MapPin, Copy, Check, MessageSquarePlus } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
+import FeedbackModal from '@/components/ui/FeedbackModal';
 import { CornerBotanicalLeaves } from '@/components/ui/FarmDecorations';
 import { FacebookIcon, TikTokIcon } from '@/components/ui/SocialIcons';
 import { NAV_LINKS, SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
@@ -11,6 +12,7 @@ import { NAV_LINKS, SITE_CONFIG, getWhatsAppUrl } from '@/data/site';
 export default function Footer() {
   const currentYear = new Date().getFullYear();
   const [copiedKey, setCopiedKey] = useState<'phone' | 'email' | null>(null);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   const whatsappUrl = getWhatsAppUrl(
     'Hola Granja Jara, me gustaría recibir información sobre sus productos disponibles.'
@@ -87,6 +89,13 @@ export default function Footer() {
               >
                 Mi cuenta
               </Link>
+              <button
+                type="button"
+                onClick={() => setFeedbackOpen(true)}
+                className="link-editorial link-editorial-subtle text-sm font-medium text-white/85 hover:text-yolk-500 w-fit text-left cursor-pointer"
+              >
+                Reportar problema o sugerencia
+              </button>
             </nav>
           </div>
 
@@ -196,9 +205,19 @@ export default function Footer() {
               <MessageCircle size={14} aria-hidden="true" className="shrink-0" />
               <span>WhatsApp</span>
             </a>
+            <button
+              type="button"
+              onClick={() => setFeedbackOpen(true)}
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/8 hover:bg-white/16 border border-white/15 text-sage-100 font-medium cursor-pointer transition-colors"
+            >
+              <MessageSquarePlus size={14} aria-hidden="true" className="text-yolk-500 shrink-0" />
+              <span>Reportar fallo</span>
+            </button>
           </div>
         </div>
       </div>
+
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </footer>
   );
 }

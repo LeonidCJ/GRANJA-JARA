@@ -243,12 +243,20 @@ export default function PedidoTrackingPage({
     );
   }
 
+  const isQuotePending =
+    order.order_status !== 'cancelled' &&
+    (order.payment_status === 'quote_requested' || order.total_amount === null);
+
   const canUploadVoucher =
     order.order_status !== 'cancelled' &&
     order.payment_status !== 'approved' &&
-    (order.payment_status === 'observed' ||
-      !order.voucher_path ||
-      order.payment_status === 'quote_requested');
+    !isQuotePending &&
+    (order.payment_status === 'observed' || !order.voucher_path);
+
+  const fixedItemsSubtotal = (order.order_items ?? []).reduce(
+    (sum, item) => sum + (item.unit_price !== null ? Number(item.unit_price) * item.quantity : 0),
+    0
+  );
 
   const payBadge = PAYMENT_STATUS_META[order.payment_status];
   const orderBadge = ORDER_STATUS_META[order.order_status];
@@ -339,14 +347,15 @@ export default function PedidoTrackingPage({
                   },
                   {
                     n: 2,
-                    label: 'Pago validado',
-                    sub:
-                      order.payment_status === 'observed'
-                        ? 'Nueva captura'
-                        : order.payment_status === 'approved'
-                        ? 'Aprobado'
-                        : 'En revisión',
-                    icon: CheckCircle2,
+                    label: isQuotePending ? 'Cotización' : 'Pago validado',
+                    sub: isQuotePending
+                      ? 'Confirmando monto'
+                      : order.payment_status === 'observed'
+                      ? 'Nueva captura'
+                      : order.payment_status === 'approved'
+                      ? 'Aprobado'
+                      : 'En revisión',
+                    icon: isQuotePending ? Clock : CheckCircle2,
                     status:
                       order.payment_status === 'observed'
                         ? ('error' as const)
@@ -488,14 +497,36 @@ export default function PedidoTrackingPage({
                   </li>
                 ))}
               </ul>
+
+              {isQuotePending && fixedItemsSubtotal > 0 && (
+                <p className="text-xs text-stone-500 pt-2 border-t border-stone-100">
+                  Subtotal confirmado: <strong className="text-forest-900">{formatPEN(fixedItemsSubtotal)}</strong> + productos pendientes de cotización.
+                </p>
+              )}
             </div>
 
-            {/* Comprobante actual o formulario de subida */}
-            <div className="bg-white rounded-3xl border border-stone-200/90 p-6 shadow-soft space-y-4">
+            {/* Comprobante actual o estado de cotización */}
+            <div className="bg-white rounded-3xl border border-stone-200/90 p-5 sm:p-6 shadow-soft space-y-4">
               <h2 className="font-serif text-xl font-bold text-forest-900 flex items-center gap-2">
-                <FileCheck size={20} className="text-yolk-700" />
-                <span>Comprobante de pago</span>
+                {isQuotePending ? (
+                  <Clock size={20} className="text-yolk-700" />
+                ) : (
+                  <FileCheck size={20} className="text-yolk-700" />
+                )}
+                <span>{isQuotePending ? 'Cotización en proceso' : 'Comprobante de pago'}</span>
               </h2>
+
+              {isQuotePending && (
+                <div className="rounded-2xl bg-forest-50 border border-forest-100 p-4 space-y-2 text-xs sm:text-sm text-forest-900">
+                  <p className="font-bold">Aún no necesitas realizar ningún pago</p>
+                  <p className="text-stone-700 leading-relaxed text-justify">
+                    Estamos revisando disponibilidad, edad y color de tus productos para confirmarte el monto exacto. Apenas fijemos el total, aquí mismo aparecerá el número de Yape para subir tu comprobante.
+                  </p>
+                  <p className="text-xs text-stone-600 leading-relaxed text-justify">
+                    Si quieres indicar algún detalle adicional, escríbenos en el chat del pedido.
+                  </p>
+                </div>
+              )}
 
               {voucherUrl && (
                 <div className="space-y-2">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useId } from 'react';
-import { MessageCircle, ShoppingBag, Check } from 'lucide-react';
+import { MessageCircle, ShoppingBag, FileText, Check } from 'lucide-react';
 import { BRAHMA_VARIEDADES, type EstadoDisponibilidad } from '@/data/productos';
 import { getWhatsAppUrl } from '@/data/site';
 import { useCart } from '@/lib/cart-context';
@@ -182,12 +182,17 @@ export default function SelectorBrahma({
                     {justAdded ? (
                       <>
                         <Check size={16} strokeWidth={2.5} aria-hidden="true" />
-                        <span>Agregado · Ver carrito</span>
+                        <span>Agregado · Ver pedido</span>
                       </>
-                    ) : (
+                    ) : brahmaPrice !== null ? (
                       <>
                         <ShoppingBag size={16} className="text-yolk-500" aria-hidden="true" />
                         <span>Agregar línea al carrito</span>
+                      </>
+                    ) : (
+                      <>
+                        <FileText size={16} className="text-yolk-500" aria-hidden="true" />
+                        <span>Agregar línea para cotizar</span>
                       </>
                     )}
                   </button>

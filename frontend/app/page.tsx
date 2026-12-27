@@ -36,7 +36,7 @@ export default function Home() {
             <SectionHeading
               align="left"
               title="Qué ofrecemos"
-              subtitle="Huevos, aves ornamentales y servicio de incubación."
+              subtitle="Precios fijos en huevos e incubación, y cotización rápida en pollos ornamentales."
             />
             <Link
               href="/catalogo"
@@ -111,31 +111,31 @@ export default function Home() {
             align="center"
             title="Tu cuenta y"
             accent="pedidos en línea"
-            subtitle="Compra desde el catálogo, sube tu comprobante de Yape o transferencia y conversa directo desde tu pedido."
+            subtitle="Sigue tus envíos paso a paso, valida tu Yape en privado y conversa directo desde cada pedido."
           />
 
           <div className="bg-white/95 rounded-3xl border border-stone-200/90 shadow-soft grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 text-center">
             <div className="px-6 py-5 flex flex-col items-center gap-1.5">
               <ShoppingBag size={20} className="text-forest-700" aria-hidden="true" />
-              <p className="font-serif text-lg font-bold text-forest-900">Carrito y precios</p>
+              <p className="font-serif text-lg font-bold text-forest-900">Compra o cotiza</p>
               <p className="text-xs text-stone-600 leading-relaxed">
-                Agrega huevos, razas ornamentales o servicio de incubación.
+                Paga directo los productos con precio fijo o solicita cotización de aves sin pagar aún.
               </p>
             </div>
 
             <div className="px-6 py-5 flex flex-col items-center gap-1.5">
               <ShieldCheck size={20} className="text-forest-700" aria-hidden="true" />
-              <p className="font-serif text-lg font-bold text-forest-900">Pago verificado</p>
+              <p className="font-serif text-lg font-bold text-forest-900">Pago por Yape</p>
               <p className="text-xs text-stone-600 leading-relaxed">
-                Sube tu comprobante de Yape o transferencia de forma privada.
+                Adjunta la captura de tu Yape en un espacio privado y recibe confirmación en tu cuenta.
               </p>
             </div>
 
             <div className="px-6 py-5 flex flex-col items-center gap-1.5">
               <MessagesSquare size={20} className="text-yolk-700" aria-hidden="true" />
-              <p className="font-serif text-lg font-bold text-forest-900">Mensajes directos</p>
+              <p className="font-serif text-lg font-bold text-forest-900">Chat en tu pedido</p>
               <p className="text-xs text-stone-600 leading-relaxed">
-                Resuelve dudas y recibe avisos de tu pedido dentro de tu cuenta.
+                Coordina edad, plumaje o agencia de recojo sin salir de tu solicitud.
               </p>
             </div>
           </div>

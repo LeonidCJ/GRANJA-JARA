@@ -18,7 +18,7 @@ export default function CatalogoPage() {
         eyebrow="Catálogo"
         icon={<ShoppingBag size={14} aria-hidden="true" />}
         title="Productos y servicios"
-        description="Pollos de 6 razas, huevos fértiles, huevos de consumo y servicio de incubación. Consulta disponibilidad y precios por WhatsApp."
+        description="Agrega huevos e incubación con precio fijo al carrito o solicita cotización directa para nuestras 6 razas de pollos ornamentales."
         waveFillClass="fill-cream-100"
       />
 
@@ -32,9 +32,9 @@ export default function CatalogoPage() {
       {/* Banner de cierre continuo a pantalla completa */}
       <BannerConsulta
         topBgClass="bg-cream-100"
-        titulo="¿Buscas una raza específica o servicio de incubación?"
-        subtitulo="Escríbenos y te enviamos disponibilidad actualizada, fotos reales de nuestros ejemplares y precios según raza y cantidad."
-        mensajeWhatsApp="Hola Granja Jara, quisiera consultar precios y disponibilidad de razas o del servicio de incubación."
+        titulo="¿Buscas una edad o color específico?"
+        subtitulo="Escríbenos y te compartimos disponibilidad actual y fotos recientes de nuestros ejemplares en Jumbilla."
+        mensajeWhatsApp="Hola Granja Jara, quisiera consultar disponibilidad y fotos recientes de sus aves ornamentales o del servicio de incubación."
       />
     </div>
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { MessageCircle, ShoppingBag, Check } from 'lucide-react';
+import { MessageCircle, ShoppingBag, FileText, Check } from 'lucide-react';
 import { Producto } from '@/data/productos';
 import { getWhatsAppUrl } from '@/data/site';
 import { ProductIllustration } from '@/components/ui/FarmIcons';
@@ -140,12 +140,17 @@ export default function ProductCard({ product, priority = false }: ProductCardPr
               {justAdded ? (
                 <>
                   <Check size={16} strokeWidth={2.6} aria-hidden="true" />
-                  <span>Agregado · Ver carrito</span>
+                  <span>Agregado · Ver pedido</span>
                 </>
-              ) : (
+              ) : hasPrice ? (
                 <>
                   <ShoppingBag size={16} aria-hidden="true" className="text-yolk-500" />
                   <span>Agregar al carrito</span>
+                </>
+              ) : (
+                <>
+                  <FileText size={16} aria-hidden="true" className="text-yolk-500" />
+                  <span>Agregar para cotizar</span>
                 </>
               )}
             </button>

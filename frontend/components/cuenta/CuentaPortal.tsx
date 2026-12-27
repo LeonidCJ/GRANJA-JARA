@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import AlertDialog from '@/components/ui/AlertDialog';
+import FeedbackModal from '@/components/ui/FeedbackModal';
 import { AccountPortalSkeleton, OrdersListSkeleton } from '@/components/ui/Skeleton';
 import CopyButton from '@/components/contacto/CopyButton';
 import {
@@ -275,6 +276,7 @@ export default function CuentaPortal() {
 
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   // Pedidos y chat
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -2861,8 +2863,21 @@ export default function CuentaPortal() {
           >
             WhatsApp
           </a>
+          <button
+            type="button"
+            onClick={() => setFeedbackOpen(true)}
+            className="hover:text-forest-900 transition-colors cursor-pointer"
+          >
+            Reportar problema
+          </button>
         </div>
       </footer>
+
+      <FeedbackModal
+        open={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
+        defaultContact={profile?.phone || displayEmail}
+      />
 
       {/* AlertDialog: Cerrar sesión */}
       <AlertDialog

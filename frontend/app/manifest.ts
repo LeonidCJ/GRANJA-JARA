@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: '/',
     name: 'Granja Jara · Huevos y Aves Ornamentales',
     short_name: 'Granja Jara',
     description:
@@ -22,6 +23,18 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: 'any',
       },
       {
+        src: '/images/logo-granja-jara-icon-192.png',
+        sizes: '192x192',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
+      {
+        src: '/images/logo-granja-jara-icon-512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
         src: '/images/logo-granja-jara-icon-512.png',
         sizes: '512x512',
         type: 'image/png',
@@ -31,6 +44,7 @@ export default function manifest(): MetadataRoute.Manifest {
         src: '/apple-icon.png',
         sizes: '180x180',
         type: 'image/png',
+        purpose: 'any',
       },
     ],
     shortcuts: [

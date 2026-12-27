@@ -15,6 +15,9 @@ import type {
   OrderMessageRecord,
   OrderRecord,
   PaymentMethod,
+  SiteFeedbackKind,
+  SiteFeedbackRecord,
+  SiteFeedbackStatus,
   TrustedMfaDevice,
 } from '@/lib/types';
 
@@ -55,6 +58,9 @@ function sanitizeRestError(raw: string | undefined, status: number): string {
   }
   if (lower.includes('rate_limit_messages:')) {
     return 'Has enviado muchos mensajes seguidos. Espera un momento antes de volver a escribir.';
+  }
+  if (lower.includes('rate_limit_feedback:')) {
+    return 'Has enviado varios reportes en poco tiempo. Espera unos minutos antes de enviar otro.';
   }
   if (lower.includes('order_immutable_field:')) {
     return 'No tienes permiso para modificar esos datos del pedido.';
@@ -1745,4 +1751,71 @@ export async function revokeAllTrustedMfaDevices(
   if (typeof window !== 'undefined') {
     window.localStorage.removeItem(TRUSTED_MFA_DEVICE_KEY);
   }
+}
+
+export async function submitSiteFeedback(input: {
+  kind: SiteFeedbackKind;
+  message: string;
+  contactInfo?: string;
+}): Promise<void> {
+  const cleanMessage = input.message.trim().slice(0, 1500);
+  if (cleanMessage.length < 5) {
+    throw new Error('Escribe al menos 5 caracteres para poder ayudarte.');
+  }
+
+  const pagePath =
+    typeof window !== 'undefined' ? window.location.pathname.slice(0, 200) : '/';
+  const userAgent =
+    typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 300) : '';
+  const contactInfo = (input.contactInfo ?? '').trim().slice(0, 160);
+
+  const stored = getStoredCustomerSession();
+  const validToken =
+    stored && Date.now() < stored.expires_at - 60_000 ? stored.access_token : undefined;
+
+  await restFetch('site_feedback', {
+    method: 'POST',
+    accessToken: validToken,
+    prefer: 'return=minimal',
+    body: {
+      kind: input.kind,
+      message: cleanMessage,
+      page_path: pagePath,
+      user_agent: userAgent,
+      contact_info: contactInfo,
+      user_id: validToken && stored ? stored.user.id : null,
+      status: 'nuevo',
+    },
+  });
+}
+
+export async function adminFetchSiteFeedback(): Promise<SiteFeedbackRecord[]> {
+  const accessToken = await getValidAdminToken();
+  const rows = await restFetch<SiteFeedbackRecord[]>(
+    'site_feedback?select=*&order=status.asc,created_at.desc&limit=50',
+    { accessToken }
+  );
+  return Array.isArray(rows) ? rows : [];
+}
+
+export async function adminUpdateSiteFeedbackStatus(
+  id: string,
+  status: SiteFeedbackStatus
+): Promise<void> {
+  const accessToken = await getValidAdminToken();
+  await restFetch(`site_feedback?id=eq.${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    accessToken,
+    prefer: 'return=minimal',
+    body: { status },
+  });
+}
+
+export async function adminDeleteSiteFeedback(id: string): Promise<void> {
+  const accessToken = await getValidAdminToken();
+  await restFetch(`site_feedback?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    accessToken,
+    prefer: 'return=minimal',
+  });
 }

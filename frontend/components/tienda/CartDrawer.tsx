@@ -23,11 +23,18 @@ export default function CartDrawer() {
     items,
     totalItems,
     estimatedTotal,
+    hasQuotedItems,
     isOpen,
     closeCart,
     updateQuantity,
     removeItem,
   } = useCart();
+
+  const fixedSubtotal = items.reduce(
+    (sum, item) => sum + (item.unitPrice !== null ? item.unitPrice * item.quantity : 0),
+    0
+  );
+  const quotedCount = items.filter((item) => item.unitPrice === null).length;
 
   const { session } = useCustomerAuth();
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -226,8 +233,15 @@ export default function CartDrawer() {
               <div className="rounded-2xl bg-forest-50 border border-forest-100 p-3.5 flex items-start gap-2.5 text-xs text-forest-900">
                 <ShieldCheck size={16} className="text-forest-800 shrink-0 mt-0.5" />
                 <p className="leading-relaxed text-justify">
-                  En el siguiente paso podrás pagar por <strong>Yape</strong> o{' '}
-                  <strong>solicitar cotización</strong> y subir la captura de tu recibo.
+                  {hasQuotedItems ? (
+                    <>
+                      Tu pedido incluye productos <strong>por cotizar</strong> según edad y color. En el siguiente paso enviarás tu solicitud <strong>sin pagar aún</strong>; te confirmaremos el monto exacto antes de yapear.
+                    </>
+                  ) : (
+                    <>
+                      En el siguiente paso confirmarás tu entrega, realizarás tu pago por <strong>Yape</strong> y subirás la captura de tu recibo.
+                    </>
+                  )}
                 </p>
               </div>
             </>
@@ -252,12 +266,35 @@ export default function CartDrawer() {
         {/* Footer del drawer */}
         {items.length > 0 && (
           <div className="p-5 bg-white border-t border-stone-200 space-y-3 shrink-0">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-stone-600 font-medium">Total estimado</span>
-              <span className="font-serif text-xl font-bold text-forest-900 tabular-nums">
-                {formatPEN(estimatedTotal)}
-              </span>
-            </div>
+            {hasQuotedItems ? (
+              <div className="space-y-1">
+                {fixedSubtotal > 0 && (
+                  <div className="flex items-center justify-between text-xs text-stone-600">
+                    <span>Subtotal confirmado</span>
+                    <span className="font-mono font-bold text-forest-900 tabular-nums">
+                      {formatPEN(fixedSubtotal)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-stone-600 font-medium">
+                    {fixedSubtotal > 0
+                      ? `+ ${quotedCount} ${quotedCount === 1 ? 'producto' : 'productos'} por cotizar`
+                      : 'Monto total'}
+                  </span>
+                  <span className="font-serif text-lg font-bold text-forest-900">
+                    A cotizar
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-stone-600 font-medium">Total a pagar</span>
+                <span className="font-serif text-xl font-bold text-forest-900 tabular-nums">
+                  {formatPEN(estimatedTotal)}
+                </span>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Link
@@ -265,7 +302,9 @@ export default function CartDrawer() {
                 onClick={closeCart}
                 className="btn-sheen w-full min-h-[48px] bg-forest-900 hover:bg-forest-800 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-soft"
               >
-                <span>Ir al checkout y pagar</span>
+                <span>
+                  {hasQuotedItems ? 'Ir a solicitar cotización' : 'Ir a pagar'}
+                </span>
                 <ArrowRight size={16} className="text-yolk-500" />
               </Link>
               <a

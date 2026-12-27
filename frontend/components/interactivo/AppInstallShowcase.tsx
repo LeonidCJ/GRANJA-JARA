@@ -74,7 +74,7 @@ export default function AppInstallShowcase() {
             <span className="text-yolk-700">pantalla de inicio</span>
           </h2>
           <p className="text-sm sm:text-base text-stone-600 leading-relaxed text-justify">
-            Instala nuestra app web directamente desde <strong>Chrome, Brave, Opera, Opera GX, Edge o Safari</strong> en segundos. Funciona a pantalla completa en Android, iPhone y PC sin alertas de origen desconocido, sin ocupar espacio y siempre actualizada con tus pedidos y mensajes.
+            Instala Granja Jara como app en Android con <strong>Chrome o Microsoft Edge</strong>, en iPhone desde <strong>Safari</strong> o en PC desde tu navegador habitual. No pesa casi nada y se mantiene siempre al día con tus pedidos y mensajes.
           </p>
         </div>
 
@@ -83,7 +83,7 @@ export default function AppInstallShowcase() {
             {
               icon: PackageCheck,
               title: 'Seguimiento de pedidos en vivo',
-              desc: 'Revisa cuándo validamos tu Yape o transferencia y el despacho por ETSA o Framel.',
+              desc: 'Revisa cuándo validamos tu pago por Yape y tu despacho por ETSA o Framel.',
             },
             {
               icon: MessageSquare,
@@ -267,7 +267,9 @@ export default function AppInstallShowcase() {
                     </li>
                   </ol>
                   <p className="text-[11px] text-stone-500 bg-white rounded-xl border border-stone-200/80 px-3 py-2 text-justify leading-relaxed">
-                    <strong>Consejo para Brave / Opera GX:</strong> si no aparece el aviso automático, usa la opción <em>Agregar a pantalla de inicio</em> del menú del navegador y el ícono se creará igual.
+                    <strong>¿Usas Brave u Opera en Android?</strong> Estos navegadores crean un acceso directo en inicio en lugar de instalar el paquete completo de app. Para tener la app instalada con ícono nativo en tu cajón de aplicaciones, abre{' '}
+                    <strong className="text-forest-900">granja-jara.vercel.app</strong> en{' '}
+                    <strong>Chrome o Edge</strong> e instálala desde allí.
                   </p>
                 </div>
               )}

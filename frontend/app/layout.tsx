@@ -44,6 +44,14 @@ export const metadata: Metadata = {
     "Amazonas",
     "Perú",
   ],
+  icons: {
+    icon: [
+      { url: "/images/logo-granja-jara-icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/images/logo-granja-jara-icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: ["/images/logo-granja-jara-icon-192.png"],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   appleWebApp: {
     capable: true,
     title: "Granja Jara",

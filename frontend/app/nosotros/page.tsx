@@ -89,7 +89,7 @@ export default function NosotrosPage() {
                     <span>Foto real de Jumbilla</span>
                   </span>
                   <div className="absolute bottom-3.5 inset-x-4 flex items-center justify-between text-[11px] text-white/90 font-medium">
-                    <span>Capital de Bongará</span>
+                    <span>Plaza de Armas</span>
                     <span className="text-yolk-500 font-semibold">Amazonas, Perú</span>
                   </div>
                 </div>
@@ -186,10 +186,10 @@ export default function NosotrosPage() {
           <div className="max-w-5xl mx-auto bg-forest-900 text-white rounded-3xl p-7 sm:p-9 shadow-soft flex flex-col md:flex-row items-start md:items-center justify-between gap-6 text-left">
             <div className="space-y-1 max-w-lg">
               <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white leading-tight">
-                ¿Tienes otra consulta?
+                ¿Quieres consultar disponibilidad o fechas?
               </h3>
               <p className="text-sm sm:text-base text-sage-200/90 leading-relaxed">
-                Escríbenos por WhatsApp o explora el catálogo disponible.
+                Te respondemos directo desde Jumbilla o puedes armar tu solicitud en el catálogo.
               </p>
             </div>
 

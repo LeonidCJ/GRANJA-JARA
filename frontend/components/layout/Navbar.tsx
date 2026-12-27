@@ -167,7 +167,7 @@ export default function Navbar() {
                   <div
                     role="dialog"
                     aria-label="Notificaciones recientes"
-                    className="absolute right-0 mt-2 w-80 max-w-[88vw] bg-white text-forest-900 rounded-2xl border border-stone-200 shadow-2xl overflow-hidden z-50 origin-top-right animate-popover"
+                    className="fixed left-3 right-3 top-[72px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 bg-white text-forest-900 rounded-2xl border border-stone-200 shadow-2xl overflow-hidden z-50 origin-top sm:origin-top-right animate-popover"
                   >
                     <div className="px-4 py-3 bg-cream-100 border-b border-stone-200 flex items-center justify-between gap-2">
                       <span className="text-xs font-bold uppercase tracking-wider text-forest-900">

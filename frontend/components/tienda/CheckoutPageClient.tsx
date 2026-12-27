@@ -91,6 +91,7 @@ export default function CheckoutPageClient() {
     deliveryMethod?: DeliveryMethod;
   }>({});
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('YAPE');
+  const [forcePayNow, setForcePayNow] = useState(false);
   const [operationNumber, setOperationNumber] = useState('');
   const [clientNote, setClientNote] = useState('');
   const [voucherFile, setVoucherFile] = useState<File | null>(null);
@@ -152,8 +153,17 @@ export default function CheckoutPageClient() {
   const hasBankTransfer = Boolean(
     settings.bank_account.trim() || settings.bank_cci.trim()
   );
-  const effectivePaymentMethod: PaymentMethod =
-    !hasBankTransfer && paymentMethod === 'TRANSFERENCIA' ? 'YAPE' : paymentMethod;
+  const fixedSubtotal = items.reduce(
+    (sum, item) => sum + (item.unitPrice !== null ? item.unitPrice * item.quantity : 0),
+    0
+  );
+  const quotedItemsCount = items.filter((item) => item.unitPrice === null).length;
+  const isQuoteMode = hasQuotedItems && !forcePayNow;
+  const effectivePaymentMethod: PaymentMethod = isQuoteMode
+    ? 'POR_DEFINIR'
+    : !hasBankTransfer && paymentMethod === 'TRANSFERENCIA'
+    ? 'YAPE'
+    : paymentMethod;
 
   const nameError = validateFullName(clientName);
   const phoneError = validatePhone(clientPhone);
@@ -333,8 +343,8 @@ export default function CheckoutPageClient() {
     'w-full min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2.5 rounded-xl focus:border-forest-900 focus:bg-white outline-none text-sm text-stone-800';
 
   return (
-    <div className="min-h-screen bg-cream-100 pt-22 sm:pt-26 pb-16 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-6">
+    <div className="min-h-screen bg-cream-100 pt-22 sm:pt-26 pb-20 sm:pb-16 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto space-y-5 sm:space-y-6">
         <div className="space-y-1.5">
           <Link
             href="/catalogo"
@@ -343,13 +353,15 @@ export default function CheckoutPageClient() {
             <ArrowLeft size={14} />
             <span>Volver al catálogo</span>
           </Link>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-forest-900 leading-tight">
-            Checkout y Pago
+          <h1 className="font-serif text-2xl sm:text-4xl font-bold text-forest-900 leading-tight">
+            {isQuoteMode ? 'Solicitar cotización' : 'Finalizar pedido y pago'}
           </h1>
-          <p className="text-sm text-stone-600">
-            {hasBankTransfer
+          <p className="text-xs sm:text-sm text-stone-600 text-justify leading-relaxed max-w-2xl">
+            {isQuoteMode
+              ? 'Tu pedido incluye aves o productos cuyo precio varía según edad y color. Envía tu solicitud sin pagar ahora; te confirmaremos el monto exacto antes de yapear.'
+              : hasBankTransfer
               ? 'Confirma tu entrega, realiza tu Yape o transferencia bancaria / CCI y sube la captura de tu recibo.'
-              : 'Confirma tu entrega, realiza tu pago por Yape o solicita cotización y sube la captura de tu recibo.'}
+              : 'Confirma tu entrega, realiza tu pago por Yape y sube la captura de tu recibo.'}
           </p>
         </div>
 
@@ -637,13 +649,13 @@ export default function CheckoutPageClient() {
                 )}
 
                 {/* 1. Datos de contacto */}
-                <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-serif text-xl font-bold text-forest-900">
+                <section className="bg-white rounded-[24px] sm:rounded-[26px] border border-stone-200/90 shadow-2xs p-4 sm:p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-serif text-lg sm:text-xl font-bold text-forest-900">
                       1. Datos del comprador
                     </h2>
                     {session && (
-                      <span className="text-xs font-semibold text-forest-800 bg-forest-50 border border-forest-100 px-2.5 py-1 rounded-full">
+                      <span className="text-[11px] sm:text-xs font-semibold text-forest-800 bg-forest-50 border border-forest-100 px-2.5 py-1 rounded-full">
                         Guardado en tu perfil
                       </span>
                     )}
@@ -723,8 +735,8 @@ export default function CheckoutPageClient() {
                 </section>
 
                 {/* 2. Entrega o envío */}
-                <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
-                  <h2 className="font-serif text-xl font-bold text-forest-900">
+                <section className="bg-white rounded-[24px] sm:rounded-[26px] border border-stone-200/90 shadow-2xs p-4 sm:p-6 space-y-4">
+                  <h2 className="font-serif text-lg sm:text-xl font-bold text-forest-900">
                     2. Modalidad de entrega
                   </h2>
 
@@ -801,284 +813,379 @@ export default function CheckoutPageClient() {
                   )}
                 </section>
 
-                {/* 3. Métodos de pago (Yape + Transferencia opcional cuando esté configurada) + Comprobante */}
-                <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 sm:p-6 space-y-5">
-                  <div>
-                    <h2 className="font-serif text-xl font-bold text-forest-900">
-                      3. Método de pago y comprobante
-                    </h2>
-                    <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-                      {hasBankTransfer
-                        ? 'Realiza el pago por Yape o transferencia bancaria / interbancaria y adjunta la captura de tu recibo.'
-                        : 'Realiza el pago por Yape al número oficial de Granja Jara y adjunta la captura de tu recibo.'}
-                    </p>
-                  </div>
-
-                  {hasQuotedItems && effectivePaymentMethod !== 'POR_DEFINIR' && (
-                    <div className="rounded-2xl bg-amber-50 border border-amber-200/90 px-4 py-3 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                      <p className="leading-relaxed text-justify">
-                        Tu pedido incluye productos cuyo precio varía según <strong>edad y color</strong>. Si aún no coordinaste el monto exacto, elige <strong>Cotizar primero</strong> para confirmarte el total antes de pagar.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('POR_DEFINIR')}
-                        className="shrink-0 px-3 py-1.5 rounded-xl bg-white hover:bg-cream-100 border border-amber-300 text-forest-900 font-bold text-xs cursor-pointer transition-colors"
-                      >
-                        Elegir cotizar
-                      </button>
-                    </div>
-                  )}
-
-                  <div
-                    className={`grid grid-cols-1 gap-2.5 ${
-                      hasBankTransfer ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
-                    }`}
-                  >
-                    {(
-                      [
-                        {
-                          id: 'YAPE',
-                          label: 'Yape',
-                          sub: 'Pago directo al número',
-                          icon: Smartphone,
-                        },
-                        ...(hasBankTransfer
-                          ? [
-                              {
-                                id: 'TRANSFERENCIA' as PaymentMethod,
-                                label: 'Transferencia / CCI',
-                                sub: 'Bancaria e interbancaria',
-                                icon: Landmark,
-                              },
-                            ]
-                          : []),
-                        {
-                          id: 'POR_DEFINIR',
-                          label: 'Cotizar primero',
-                          sub: 'Confirmar monto antes',
-                          icon: FileText,
-                        },
-                      ] as Array<{
-                        id: PaymentMethod;
-                        label: string;
-                        sub: string;
-                        icon: React.ComponentType<{ size?: number; className?: string }>;
-                      }>
-                    ).map((opt) => {
-                      const active = effectivePaymentMethod === opt.id;
-                      const Icon = opt.icon;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setPaymentMethod(opt.id)}
-                          className={`p-3.5 rounded-2xl border text-left flex sm:flex-col items-center sm:items-start gap-3 sm:gap-1.5 transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] cursor-pointer ${
-                            active
-                              ? 'bg-yolk-500/20 border-yolk-500 text-forest-900 ring-1 ring-yolk-500'
-                              : 'bg-cream-100 border-stone-200 text-stone-700 hover:border-forest-300'
-                          }`}
-                        >
-                          <span
-                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                              active ? 'bg-forest-900 text-yolk-500' : 'bg-white text-forest-800 border border-stone-200'
-                            }`}
-                          >
-                            <Icon size={17} />
-                          </span>
-                          <div>
-                            <p className="text-xs font-bold text-forest-900 leading-tight">
-                              {opt.label}
-                            </p>
-                            <p className="text-[11px] text-stone-500">{opt.sub}</p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {effectivePaymentMethod === 'YAPE' && (
-                    <div className="rounded-2xl bg-cream-100 border border-stone-200/90 p-4 sm:p-5 space-y-3.5">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-start gap-3 min-w-0">
-                          <span className="w-11 h-11 rounded-2xl bg-[#742284]/10 text-[#742284] border border-[#742284]/20 flex items-center justify-center shrink-0">
-                            <Smartphone size={20} />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-[#742284]">
-                              Yape oficial · Granja Jara
-                            </p>
-                            <p className="font-serif text-2xl font-bold text-forest-900 tabular-nums mt-0.5">
-                              {settings.yape_number}
-                            </p>
-                            <p className="text-xs text-stone-600 mt-0.5">
-                              Titular: <strong className="text-forest-900">{settings.yape_holder}</strong>
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="shrink-0">
-                          <CopyButton value={settings.yape_number} label="Copiar número Yape" />
-                        </div>
-                      </div>
-
-                      <p className="text-[11px] text-stone-500 leading-relaxed text-justify pt-2.5 border-t border-stone-200/80">
-                        {settings.payment_notes}
-                      </p>
-                    </div>
-                  )}
-
-                  {effectivePaymentMethod === 'TRANSFERENCIA' && hasBankTransfer && (
-                    <div className="rounded-2xl bg-cream-100 border border-stone-200/90 p-4 sm:p-5 space-y-3.5">
-                      <div className="pb-2.5 border-b border-stone-200/80">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-yolk-700">
-                          Transferencia bancaria e interbancaria
-                        </p>
-                        <p className="font-serif text-lg font-bold text-forest-900">
-                          {settings.bank_name || 'Cuenta bancaria'} · {settings.bank_holder}
+                {/* 3. Cotización inteligente o Pago directo por Yape */}
+                <section className="bg-white rounded-[24px] sm:rounded-[26px] border border-stone-200/90 shadow-soft p-4 sm:p-6 space-y-5">
+                  {isQuoteMode ? (
+                    <>
+                      <div className="space-y-1">
+                        <h2 className="font-serif text-lg sm:text-xl font-bold text-forest-900">
+                          3. Solicitud de cotización (sin pago ahora)
+                        </h2>
+                        <p className="text-xs sm:text-sm text-stone-600 text-justify leading-relaxed">
+                          No necesitas yapear ni subir comprobante en este momento. Así funciona tu solicitud:
                         </p>
                       </div>
 
-                      <div className="grid grid-cols-1 gap-3">
-                        {settings.bank_account && (
-                          <div className="bg-white rounded-xl border border-stone-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="text-[11px] font-semibold text-stone-500">
-                                N.º de cuenta bancaria (mismo banco)
-                              </p>
-                              <p className="font-mono text-sm sm:text-base font-bold text-forest-900 break-all">
-                                {settings.bank_account}
-                              </p>
-                            </div>
-                            <CopyButton value={settings.bank_account} label="Copiar cuenta" />
-                          </div>
-                        )}
-
-                        {settings.bank_cci && (
-                          <div className="bg-white rounded-xl border border-stone-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="text-[11px] font-semibold text-stone-500">
-                                Código de Cuenta Interbancario (CCI — desde otros bancos)
-                              </p>
-                              <p className="font-mono text-sm sm:text-base font-bold text-forest-900 break-all">
-                                {settings.bank_cci}
-                              </p>
-                            </div>
-                            <CopyButton value={settings.bank_cci} label="Copiar CCI" />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {effectivePaymentMethod === 'POR_DEFINIR' && (
-                    <div className="rounded-2xl bg-forest-50 border border-forest-100 p-4 text-xs sm:text-sm text-forest-900 leading-relaxed text-justify">
-                      Recibiremos tu pedido para confirmar disponibilidad y el monto total exacto. Te notificaremos en tu perfil apenas esté listo para{' '}
-                      {hasBankTransfer ? 'yapear o transferir' : 'yapear'}.
-                    </div>
-                  )}
-
-                  {effectivePaymentMethod !== 'POR_DEFINIR' && (
-                    <div className="space-y-4 pt-2 border-t border-stone-100">
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <label
-                            htmlFor={`${baseId}-voucher`}
-                            className="text-xs sm:text-sm font-bold text-forest-900"
+                      <ol className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        {[
+                          {
+                            n: '1',
+                            title: 'Envías tu pedido',
+                            desc: 'Recibimos tu lista y modalidad de entrega sin cobrarte aún.',
+                          },
+                          {
+                            n: '2',
+                            title: 'Confirmamos monto',
+                            desc: 'Te indicamos el precio exacto según edad, color y stock real.',
+                          },
+                          {
+                            n: '3',
+                            title: 'Yapeas al aprobar',
+                            desc: 'Cuando estés conforme, se activa Yape directo en tu pedido.',
+                          },
+                        ].map((step) => (
+                          <li
+                            key={step.n}
+                            className="rounded-2xl bg-cream-100 border border-stone-200/90 p-3.5 space-y-1"
                           >
-                            Captura de la imagen del recibo
-                          </label>
-                          {voucherPreview && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setVoucherFile(null);
-                                setVoucherPreview(null);
-                              }}
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-stone-500 hover:text-red-600 cursor-pointer"
-                            >
-                              <X size={13} />
-                              <span>Quitar imagen</span>
-                            </button>
-                          )}
-                        </div>
-
-                        <label
-                          htmlFor={`${baseId}-voucher`}
-                          className="flex flex-col items-center justify-center gap-2.5 p-5 rounded-2xl border-2 border-dashed border-forest-300 bg-forest-50/40 hover:bg-forest-50 cursor-pointer transition-colors text-center"
-                        >
-                          {voucherPreview ? (
-                            <div className="space-y-2.5 w-full">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={voucherPreview}
-                                alt="Vista previa del comprobante de pago"
-                                className="max-h-56 mx-auto rounded-xl object-contain border border-stone-200 bg-white shadow-xs"
-                              />
-                              <p className="text-xs font-bold text-forest-900 inline-flex items-center justify-center gap-1.5">
-                                <CheckCircle2 size={15} className="text-[#189e4b]" />
-                                <span>{voucherFile?.name} (toca para cambiar)</span>
-                              </p>
-                            </div>
-                          ) : (
-                            <>
-                              <span className="w-11 h-11 rounded-2xl bg-white border border-forest-200 text-forest-900 flex items-center justify-center shadow-2xs">
-                                <Upload size={20} />
+                            <div className="flex items-center gap-2">
+                              <span className="w-6 h-6 rounded-full bg-forest-900 text-yolk-500 text-xs font-bold flex items-center justify-center shrink-0">
+                                {step.n}
                               </span>
-                              <div className="space-y-0.5">
-                                <p className="text-sm font-bold text-forest-900">
-                                  {hasBankTransfer
-                                    ? 'Sube la captura de tu Yape o transferencia'
-                                    : 'Sube la captura de tu Yape'}
-                                </p>
-                                <p className="text-xs text-stone-500">
-                                  Formatos JPG, PNG, WebP o HEIC (máx. 5 MB)
-                                </p>
-                              </div>
-                            </>
-                          )}
+                              <p className="text-xs font-bold text-forest-900">{step.title}</p>
+                            </div>
+                            <p className="text-[11px] text-stone-600 leading-relaxed text-justify">
+                              {step.desc}
+                            </p>
+                          </li>
+                        ))}
+                      </ol>
+
+                      <div className="space-y-1.5 pt-1">
+                        <label
+                          htmlFor={`${baseId}-quote-note`}
+                          className="block text-xs font-bold text-forest-900"
+                        >
+                          ¿Qué edad, color o fecha prefieres? (opcional)
                         </label>
-                        <input
-                          id={`${baseId}-voucher`}
-                          type="file"
-                          accept="image/*"
-                          onChange={handleFileChange}
-                          className="sr-only"
+                        <textarea
+                          id={`${baseId}-quote-note`}
+                          rows={2}
+                          placeholder="Ej: Pollitos de 1 mes, línea Brahma Buff, o consultar fecha de envío por ETSA."
+                          value={clientNote}
+                          onChange={(e) => setClientNote(e.target.value)}
+                          className={`${inputClass} min-h-[76px] resize-none leading-relaxed`}
                         />
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div className="space-y-1">
-                          <label htmlFor={`${baseId}-op`} className="block text-xs font-bold text-forest-900">
-                            N.º de operación (opcional)
-                          </label>
-                          <input
-                            id={`${baseId}-op`}
-                            type="text"
-                            inputMode="numeric"
-                            enterKeyHint="next"
-                            placeholder="Ej: 849201"
-                            value={operationNumber}
-                            onChange={(e) => setOperationNumber(e.target.value)}
-                            className={`${inputClass} font-mono`}
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label htmlFor={`${baseId}-note`} className="block text-xs font-bold text-forest-900">
-                            Nota para Granja Jara (opcional)
-                          </label>
-                          <input
-                            id={`${baseId}-note`}
-                            type="text"
-                            enterKeyHint="done"
-                            placeholder="Ej: Línea Brahma o fecha deseada"
-                            value={clientNote}
-                            onChange={(e) => setClientNote(e.target.value)}
-                            className={inputClass}
-                          />
-                        </div>
+                      <div className="pt-2 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="text-stone-500">
+                          ¿Ya coordinaste el monto exacto con Granja Jara?
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setForcePayNow(true);
+                            setPaymentMethod('YAPE');
+                          }}
+                          className="font-bold text-forest-900 hover:underline cursor-pointer"
+                        >
+                          Subir pago por Yape ahora
+                        </button>
                       </div>
-                    </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="space-y-0.5">
+                          <h2 className="font-serif text-lg sm:text-xl font-bold text-forest-900">
+                            3. Método de pago y comprobante
+                          </h2>
+                          <p className="text-xs sm:text-sm text-stone-500 text-justify leading-relaxed">
+                            {hasBankTransfer
+                              ? 'Realiza el pago por Yape o transferencia bancaria / interbancaria y adjunta la captura de tu recibo.'
+                              : 'Realiza el pago por Yape al número oficial de Granja Jara y adjunta la captura de tu recibo.'}
+                          </p>
+                        </div>
+                        {hasQuotedItems && forcePayNow && (
+                          <button
+                            type="button"
+                            onClick={() => setForcePayNow(false)}
+                            className="text-xs font-bold text-forest-800 hover:text-forest-900 bg-forest-50 border border-forest-200 px-3 py-1.5 rounded-xl cursor-pointer transition-colors"
+                          >
+                            Volver a cotizar sin pagar
+                          </button>
+                        )}
+                      </div>
+
+                      <div
+                        className={`grid grid-cols-1 gap-2.5 ${
+                          hasBankTransfer ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+                        }`}
+                      >
+                        {(
+                          [
+                            {
+                              id: 'YAPE',
+                              label: 'Yape',
+                              sub: 'Pago directo al número',
+                              icon: Smartphone,
+                            },
+                            ...(hasBankTransfer
+                              ? [
+                                  {
+                                    id: 'TRANSFERENCIA' as PaymentMethod,
+                                    label: 'Transferencia / CCI',
+                                    sub: 'Bancaria e interbancaria',
+                                    icon: Landmark,
+                                  },
+                                ]
+                              : []),
+                            {
+                              id: 'POR_DEFINIR',
+                              label: 'Coordinar pago luego',
+                              sub: 'Reservar y pagar al confirmar',
+                              icon: FileText,
+                            },
+                          ] as Array<{
+                            id: PaymentMethod;
+                            label: string;
+                            sub: string;
+                            icon: React.ComponentType<{ size?: number; className?: string }>;
+                          }>
+                        ).map((opt) => {
+                          const active = effectivePaymentMethod === opt.id;
+                          const Icon = opt.icon;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setPaymentMethod(opt.id)}
+                              className={`p-3.5 rounded-2xl border text-left flex sm:flex-col items-center sm:items-start gap-3 sm:gap-1.5 transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] cursor-pointer ${
+                                active
+                                  ? 'bg-yolk-500/20 border-yolk-500 text-forest-900 ring-1 ring-yolk-500'
+                                  : 'bg-cream-100 border-stone-200 text-stone-700 hover:border-forest-300'
+                              }`}
+                            >
+                              <span
+                                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                                  active ? 'bg-forest-900 text-yolk-500' : 'bg-white text-forest-800 border border-stone-200'
+                                }`}
+                              >
+                                <Icon size={17} />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-forest-900 leading-tight">
+                                  {opt.label}
+                                </p>
+                                <p className="text-[11px] text-stone-500">{opt.sub}</p>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {effectivePaymentMethod === 'YAPE' && (
+                        <div className="rounded-2xl bg-cream-100 border border-stone-200/90 p-4 sm:p-5 space-y-3.5">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex items-start gap-3 min-w-0">
+                              <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#742284]/10 text-[#742284] border border-[#742284]/20 flex items-center justify-center shrink-0">
+                                <Smartphone size={19} />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-[#742284]">
+                                  Yape oficial · Granja Jara
+                                </p>
+                                <p className="font-serif text-xl sm:text-2xl font-bold text-forest-900 tabular-nums mt-0.5 break-words">
+                                  {settings.yape_number}
+                                </p>
+                                <p className="text-xs text-stone-600 mt-0.5">
+                                  Titular: <strong className="text-forest-900">{settings.yape_holder}</strong>
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="shrink-0">
+                              <CopyButton value={settings.yape_number} label="Copiar número Yape" />
+                            </div>
+                          </div>
+
+                          <p className="text-[11px] text-stone-500 leading-relaxed text-justify pt-2.5 border-t border-stone-200/80">
+                            {settings.payment_notes}
+                          </p>
+                        </div>
+                      )}
+
+                      {effectivePaymentMethod === 'TRANSFERENCIA' && hasBankTransfer && (
+                        <div className="rounded-2xl bg-cream-100 border border-stone-200/90 p-4 sm:p-5 space-y-3.5">
+                          <div className="pb-2.5 border-b border-stone-200/80">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-yolk-700">
+                              Transferencia bancaria e interbancaria
+                            </p>
+                            <p className="font-serif text-lg font-bold text-forest-900">
+                              {settings.bank_name || 'Cuenta bancaria'} · {settings.bank_holder}
+                            </p>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-3">
+                            {settings.bank_account && (
+                              <div className="bg-white rounded-xl border border-stone-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                  <p className="text-[11px] font-semibold text-stone-500">
+                                    N.º de cuenta bancaria (mismo banco)
+                                  </p>
+                                  <p className="font-mono text-sm sm:text-base font-bold text-forest-900 break-all">
+                                    {settings.bank_account}
+                                  </p>
+                                </div>
+                                <CopyButton value={settings.bank_account} label="Copiar cuenta" />
+                              </div>
+                            )}
+
+                            {settings.bank_cci && (
+                              <div className="bg-white rounded-xl border border-stone-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                  <p className="text-[11px] font-semibold text-stone-500">
+                                    Código de Cuenta Interbancario (CCI — desde otros bancos)
+                                  </p>
+                                  <p className="font-mono text-sm sm:text-base font-bold text-forest-900 break-all">
+                                    {settings.bank_cci}
+                                  </p>
+                                </div>
+                                <CopyButton value={settings.bank_cci} label="Copiar CCI" />
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {effectivePaymentMethod === 'POR_DEFINIR' && (
+                        <div className="space-y-3">
+                          <div className="rounded-2xl bg-forest-50 border border-forest-100 p-4 text-xs sm:text-sm text-forest-900 leading-relaxed text-justify">
+                            Recibiremos tu pedido para confirmar disponibilidad y fecha de entrega. Te avisaremos en tu cuenta cuando esté listo para{' '}
+                            {hasBankTransfer ? 'yapear o transferir' : 'yapear'}.
+                          </div>
+                          <div className="space-y-1">
+                            <label htmlFor={`${baseId}-note-defer`} className="block text-xs font-bold text-forest-900">
+                              Nota para Granja Jara (opcional)
+                            </label>
+                            <input
+                              id={`${baseId}-note-defer`}
+                              type="text"
+                              enterKeyHint="done"
+                              placeholder="Ej: Fecha en la que prefieres recoger o recibir"
+                              value={clientNote}
+                              onChange={(e) => setClientNote(e.target.value)}
+                              className={inputClass}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {effectivePaymentMethod !== 'POR_DEFINIR' && (
+                        <div className="space-y-4 pt-2 border-t border-stone-100">
+                          <div className="space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <label
+                                htmlFor={`${baseId}-voucher`}
+                                className="text-xs sm:text-sm font-bold text-forest-900"
+                              >
+                                Captura de la imagen del recibo
+                              </label>
+                              {voucherPreview && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setVoucherFile(null);
+                                    setVoucherPreview(null);
+                                  }}
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-stone-500 hover:text-red-600 cursor-pointer"
+                                >
+                                  <X size={13} />
+                                  <span>Quitar imagen</span>
+                                </button>
+                              )}
+                            </div>
+
+                            <label
+                              htmlFor={`${baseId}-voucher`}
+                              className="flex flex-col items-center justify-center gap-2.5 p-4 sm:p-5 rounded-2xl border-2 border-dashed border-forest-300 bg-forest-50/40 hover:bg-forest-50 cursor-pointer transition-colors text-center"
+                            >
+                              {voucherPreview ? (
+                                <div className="space-y-2.5 w-full">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={voucherPreview}
+                                    alt="Vista previa del comprobante de pago"
+                                    className="max-h-56 mx-auto rounded-xl object-contain border border-stone-200 bg-white shadow-xs"
+                                  />
+                                  <p className="text-xs font-bold text-forest-900 inline-flex items-center justify-center gap-1.5 break-all">
+                                    <CheckCircle2 size={15} className="text-[#189e4b] shrink-0" />
+                                    <span>{voucherFile?.name} (toca para cambiar)</span>
+                                  </p>
+                                </div>
+                              ) : (
+                                <>
+                                  <span className="w-11 h-11 rounded-2xl bg-white border border-forest-200 text-forest-900 flex items-center justify-center shadow-2xs">
+                                    <Upload size={20} />
+                                  </span>
+                                  <div className="space-y-0.5">
+                                    <p className="text-xs sm:text-sm font-bold text-forest-900">
+                                      {hasBankTransfer
+                                        ? 'Sube la captura de tu Yape o transferencia'
+                                        : 'Sube la captura de tu Yape'}
+                                    </p>
+                                    <p className="text-[11px] sm:text-xs text-stone-500">
+                                      Formatos JPG, PNG, WebP o HEIC (máx. 5 MB)
+                                    </p>
+                                  </div>
+                                </>
+                              )}
+                            </label>
+                            <input
+                              id={`${baseId}-voucher`}
+                              type="file"
+                              accept="image/*"
+                              onChange={handleFileChange}
+                              className="sr-only"
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div className="space-y-1">
+                              <label htmlFor={`${baseId}-op`} className="block text-xs font-bold text-forest-900">
+                                N.º de operación (opcional)
+                              </label>
+                              <input
+                                id={`${baseId}-op`}
+                                type="text"
+                                inputMode="numeric"
+                                enterKeyHint="next"
+                                placeholder="Ej: 849201"
+                                value={operationNumber}
+                                onChange={(e) => setOperationNumber(e.target.value)}
+                                className={`${inputClass} font-mono`}
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label htmlFor={`${baseId}-note`} className="block text-xs font-bold text-forest-900">
+                                Nota para Granja Jara (opcional)
+                              </label>
+                              <input
+                                id={`${baseId}-note`}
+                                type="text"
+                                enterKeyHint="done"
+                                placeholder="Ej: Línea Brahma o fecha deseada"
+                                value={clientNote}
+                                onChange={(e) => setClientNote(e.target.value)}
+                                className={inputClass}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
                 </section>
               </form>
@@ -1088,9 +1195,9 @@ export default function CheckoutPageClient() {
                 COLUMNA DERECHA: RESUMEN STICKY DEL PEDIDO
             ===================================================== */}
             <aside className="lg:col-span-5 lg:sticky lg:top-24 space-y-4 min-w-0">
-              <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft p-5 sm:p-6 space-y-5">
+              <div className="bg-white rounded-[24px] sm:rounded-[26px] border border-stone-200/90 shadow-soft p-4 sm:p-6 space-y-4 sm:space-y-5">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-stone-100">
-                  <h2 className="font-serif text-xl font-bold text-forest-900">
+                  <h2 className="font-serif text-lg sm:text-xl font-bold text-forest-900">
                     Resumen de tu pedido
                   </h2>
                   <span className="text-xs font-bold text-stone-500">
@@ -1100,8 +1207,8 @@ export default function CheckoutPageClient() {
 
                 <ul className="divide-y divide-stone-100 max-h-[340px] overflow-y-auto pr-1">
                   {items.map((item) => (
-                    <li key={item.key} className="py-3 flex items-center gap-3">
-                      <div className="w-14 h-14 rounded-xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0">
+                    <li key={item.key} className="py-3 flex items-start gap-2.5 sm:gap-3">
+                      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0">
                         {item.image ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -1117,30 +1224,39 @@ export default function CheckoutPageClient() {
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <p className="font-serif text-sm font-bold text-forest-900 truncate">
-                          {item.name}
-                        </p>
-                        {item.variantLabel && (
-                          <p className="text-xs text-yolk-700 truncate">{item.variantLabel}</p>
-                        )}
-                        <div className="flex items-center gap-2 mt-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-serif text-sm font-bold text-forest-900 leading-snug truncate">
+                              {item.name}
+                            </p>
+                            {item.variantLabel && (
+                              <p className="text-xs text-yolk-700 truncate">{item.variantLabel}</p>
+                            )}
+                          </div>
+                          <span className="font-mono text-xs sm:text-sm font-bold text-forest-900 tabular-nums shrink-0 pt-0.5">
+                            {item.unitPrice !== null
+                              ? formatPEN(item.unitPrice * item.quantity)
+                              : 'A cotizar'}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 mt-2">
                           <div className="inline-flex items-center gap-1 bg-cream-100 rounded-xl border border-stone-200 p-0.5">
                             <button
                               type="button"
                               aria-label={`Disminuir ${item.name}`}
                               onClick={() => updateQuantity(item.key, item.quantity - 1)}
-                              className="w-9 h-9 rounded-lg bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center cursor-pointer active:scale-95 transition-[transform,background-color,color]"
+                              className="w-8 h-8 rounded-lg bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center cursor-pointer active:scale-95 transition-[transform,background-color,color]"
                             >
                               <Minus size={13} />
                             </button>
-                            <span className="w-7 text-center text-xs font-bold tabular-nums">
+                            <span className="w-6 text-center text-xs font-bold tabular-nums">
                               {item.quantity}
                             </span>
                             <button
                               type="button"
                               aria-label={`Aumentar ${item.name}`}
                               onClick={() => updateQuantity(item.key, item.quantity + 1)}
-                              className="w-9 h-9 rounded-lg bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center cursor-pointer active:scale-95 transition-[transform,background-color,color]"
+                              className="w-8 h-8 rounded-lg bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center cursor-pointer active:scale-95 transition-[transform,background-color,color]"
                             >
                               <Plus size={13} />
                             </button>
@@ -1149,43 +1265,51 @@ export default function CheckoutPageClient() {
                             type="button"
                             aria-label={`Quitar ${item.name}`}
                             onClick={() => removeItem(item.key)}
-                            className="w-9 h-9 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer transition-colors"
+                            className="w-8 h-8 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer transition-colors"
                           >
                             <Trash2 size={15} />
                           </button>
                         </div>
                       </div>
-
-                      <span className="font-mono text-sm font-bold text-forest-900 tabular-nums shrink-0">
-                        {item.unitPrice !== null
-                          ? formatPEN(item.unitPrice * item.quantity)
-                          : 'A cotizar'}
-                      </span>
                     </li>
                   ))}
                 </ul>
 
                 <div className="space-y-2 pt-3 border-t border-stone-100 text-xs text-stone-600">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span>Entrega seleccionada</span>
-                    <span className="font-bold text-forest-900">
+                    <span className="font-bold text-forest-900 text-right">
                       {DELIVERY_LABELS[deliveryMethod].short}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span>Método de pago</span>
-                    <span className="font-bold text-forest-900">
-                      {effectivePaymentMethod === 'YAPE'
+                  <div className="flex items-center justify-between gap-2">
+                    <span>Modalidad</span>
+                    <span className="font-bold text-forest-900 text-right">
+                      {isQuoteMode
+                        ? 'Cotización sin pago aún'
+                        : effectivePaymentMethod === 'YAPE'
                         ? 'Yape'
                         : effectivePaymentMethod === 'TRANSFERENCIA'
                         ? 'Transferencia / CCI'
-                        : 'Cotizar primero'}
+                        : 'Coordinar pago luego'}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-stone-100 text-base">
-                    <span className="font-bold text-forest-900">Total estimado</span>
-                    <span className="font-serif text-2xl font-bold text-forest-900 tabular-nums">
-                      {formatPEN(estimatedTotal)}
+                  {hasQuotedItems && fixedSubtotal > 0 && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span>Subtotal confirmado</span>
+                      <span className="font-mono font-bold text-forest-900 tabular-nums">
+                        {formatPEN(fixedSubtotal)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-baseline justify-between gap-2 pt-2 border-t border-stone-100">
+                    <span className="text-sm font-bold text-forest-900">
+                      {isQuoteMode
+                        ? `Total (${quotedItemsCount} por cotizar)`
+                        : 'Total a pagar'}
+                    </span>
+                    <span className="font-serif text-xl sm:text-2xl font-bold text-forest-900 tabular-nums text-right">
+                      {isQuoteMode ? 'A cotizar' : formatPEN(estimatedTotal)}
                     </span>
                   </div>
                 </div>
@@ -1198,7 +1322,7 @@ export default function CheckoutPageClient() {
                       className="rounded-xl bg-amber-50 border border-amber-200/90 px-3.5 py-2.5 text-xs text-amber-950 space-y-0.5"
                     >
                       <p className="font-bold">Falta para continuar:</p>
-                      <p className="text-amber-900">{missingRequirements.join(' · ')}</p>
+                      <p className="text-amber-900 leading-relaxed">{missingRequirements.join(' · ')}</p>
                     </div>
                   )}
 
@@ -1215,9 +1339,13 @@ export default function CheckoutPageClient() {
                     )}
                     <span>
                       {submitting
-                        ? 'Registrando pedido...'
+                        ? isQuoteMode
+                          ? 'Enviando solicitud...'
+                          : 'Registrando pedido...'
                         : !session
-                        ? 'Inicia sesión arriba para confirmar'
+                        ? 'Inicia sesión arriba para continuar'
+                        : isQuoteMode
+                        ? 'Enviar solicitud sin pagar'
                         : voucherPreview && effectivePaymentMethod !== 'POR_DEFINIR'
                         ? 'Confirmar pedido y enviar recibo'
                         : 'Confirmar pedido'}
@@ -1236,12 +1364,16 @@ export default function CheckoutPageClient() {
                 </div>
 
                 <div className="rounded-2xl bg-forest-50/80 border border-forest-100 p-3.5 space-y-1.5 text-[11px] text-forest-900">
-                  <p className="flex items-center gap-1.5 font-semibold">
-                    <ShieldCheck size={14} className="text-forest-800 shrink-0" />
-                    <span>Tu comprobante se guarda en almacenamiento privado verificado.</span>
+                  <p className="flex items-start gap-1.5 font-semibold leading-relaxed">
+                    <ShieldCheck size={14} className="text-forest-800 shrink-0 mt-0.5" />
+                    <span>
+                      {isQuoteMode
+                        ? 'No se realiza ningún cobro hasta que confirmemos el precio contigo.'
+                        : 'Tu comprobante se guarda en almacenamiento privado verificado.'}
+                    </span>
                   </p>
-                  <p className="flex items-center gap-1.5 text-stone-600">
-                    <Clock size={13} className="text-forest-800 shrink-0" />
+                  <p className="flex items-start gap-1.5 text-stone-600 leading-relaxed">
+                    <Clock size={13} className="text-forest-800 shrink-0 mt-0.5" />
                     <span>Atención: {SITE_CONFIG.horario}</span>
                   </p>
                 </div>

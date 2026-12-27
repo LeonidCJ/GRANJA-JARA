@@ -13,9 +13,9 @@ export default function WhatsAppFloat() {
       rel="noopener noreferrer"
       aria-label="Escribir por WhatsApp a Granja Jara"
       title="Escribir por WhatsApp"
-      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 w-12 h-12 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-full shadow-lg transition-transform duration-150 hover:scale-105 active:scale-95 flex items-center justify-center"
+      className="fixed bottom-3.5 right-3 sm:bottom-6 sm:right-6 z-40 w-11 h-11 sm:w-12 sm:h-12 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-full shadow-lg transition-transform duration-150 hover:scale-105 active:scale-95 flex items-center justify-center"
     >
-      <MessageCircle size={22} aria-hidden="true" />
+      <MessageCircle size={20} className="sm:w-[22px] sm:h-[22px]" aria-hidden="true" />
     </a>
   );
 }

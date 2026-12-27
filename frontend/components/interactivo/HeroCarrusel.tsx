@@ -96,7 +96,7 @@ export default function HeroCarrusel() {
         </h1>
 
         <p className="text-base sm:text-lg lg:text-xl text-sage-100/90 max-w-xl mx-auto leading-relaxed text-balance">
-          Crianza familiar en Jumbilla, Amazonas. Pide en línea con Yape o coordina directo por WhatsApp.
+          Huevos fértiles, incubación en equipo Brinsea y seis razas ornamentales con pedido en línea y envío seguro.
         </p>
 
         <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2 w-full sm:w-auto">

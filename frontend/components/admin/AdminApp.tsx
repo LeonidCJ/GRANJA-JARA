@@ -27,6 +27,7 @@ import AdminLogin from '@/components/admin/AdminLogin';
 import {
   adminFetchLedger,
   adminFetchOrders,
+  adminFetchSiteFeedback,
   adminFetchStorageUsage,
   fetchBusinessSettings,
   fetchProducts,
@@ -44,6 +45,7 @@ import type {
   DbProduct,
   LedgerEntryRecord,
   OrderRecord,
+  SiteFeedbackRecord,
 } from '@/lib/types';
 
 function ViewSkeleton() {
@@ -137,6 +139,7 @@ export default function AdminApp() {
   const [ledger, setLedger] = useState<LedgerEntryRecord[]>([]);
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [storageUsage, setStorageUsage] = useState<AdminStorageUsage | null>(null);
+  const [feedbackItems, setFeedbackItems] = useState<SiteFeedbackRecord[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -208,18 +211,20 @@ export default function AdminApp() {
       if (!session) return;
       if (showSpinner) setRefreshing(true);
       try {
-        const [ord, prods, led, cfg, usage] = await Promise.all([
+        const [ord, prods, led, cfg, usage, fb] = await Promise.all([
           adminFetchOrders(),
           fetchProducts(),
           adminFetchLedger(),
           fetchBusinessSettings(),
           adminFetchStorageUsage().catch(() => null),
+          adminFetchSiteFeedback().catch(() => []),
         ]);
         setOrders(ord);
         setProducts(prods);
         setLedger(led);
         setSettings(cfg);
         if (usage) setStorageUsage(usage);
+        setFeedbackItems(fb);
         setSyncError(null);
         setLastSyncedAt(
           new Date().toLocaleTimeString('es-PE', {
@@ -725,6 +730,8 @@ export default function AdminApp() {
                 products={products}
                 ledger={ledger}
                 storageUsage={storageUsage}
+                feedbackItems={feedbackItems}
+                onRefresh={() => void refreshAll(false)}
                 onNavigateTab={(tab, orderId) => openTab(tab, orderId)}
               />
             )}

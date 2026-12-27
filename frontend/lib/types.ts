@@ -186,6 +186,21 @@ export interface AdminStorageUsage {
   db_limit_bytes: number;
 }
 
+export type SiteFeedbackKind = 'problema' | 'sugerencia' | 'duda';
+export type SiteFeedbackStatus = 'nuevo' | 'resuelto';
+
+export interface SiteFeedbackRecord {
+  id: string;
+  kind: SiteFeedbackKind;
+  message: string;
+  page_path: string;
+  user_agent: string;
+  contact_info: string;
+  user_id: string | null;
+  status: SiteFeedbackStatus;
+  created_at: string;
+}
+
 export const DELIVERY_LABELS: Record<DeliveryMethod, { label: string; short: string; zone: string }> = {
   ESTABLECIMIENTO: {
     label: 'Retiro en el establecimiento',

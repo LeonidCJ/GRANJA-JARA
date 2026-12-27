@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ShoppingCart,
   CreditCard,
@@ -12,7 +12,11 @@ import {
   HardDrive,
   Database,
   AlertTriangle,
+  Bug,
+  CheckCircle2,
+  RotateCcw,
 } from 'lucide-react';
+import { adminUpdateSiteFeedbackStatus } from '@/lib/supabase';
 import {
   formatPEN,
   formatRelativeTime,
@@ -21,6 +25,7 @@ import {
   type DbProduct,
   type LedgerEntryRecord,
   type OrderRecord,
+  type SiteFeedbackRecord,
 } from '@/lib/types';
 
 function formatMB(bytes: number): string {
@@ -34,6 +39,8 @@ interface AdminInicioViewProps {
   products: DbProduct[];
   ledger: LedgerEntryRecord[];
   storageUsage?: AdminStorageUsage | null;
+  feedbackItems?: SiteFeedbackRecord[];
+  onRefresh?: () => void;
   onNavigateTab: (
     tab: 'pedidos' | 'mensajes' | 'pagos' | 'catalogo' | 'finanzas',
     orderId?: string
@@ -45,8 +52,31 @@ export default function AdminInicioView({
   products,
   ledger,
   storageUsage = null,
+  feedbackItems = [],
+  onRefresh,
   onNavigateTab,
 }: AdminInicioViewProps) {
+  const [feedbackFilter, setFeedbackFilter] = useState<'nuevo' | 'todos'>('nuevo');
+  const [updatingFeedbackId, setUpdatingFeedbackId] = useState<string | null>(null);
+
+  const openFeedbackCount = feedbackItems.filter((f) => f.status === 'nuevo').length;
+  const visibleFeedback =
+    feedbackFilter === 'nuevo'
+      ? feedbackItems.filter((f) => f.status === 'nuevo')
+      : feedbackItems;
+
+  const handleToggleFeedbackStatus = async (item: SiteFeedbackRecord) => {
+    setUpdatingFeedbackId(item.id);
+    try {
+      await adminUpdateSiteFeedbackStatus(
+        item.id,
+        item.status === 'nuevo' ? 'resuelto' : 'nuevo'
+      );
+      onRefresh?.();
+    } finally {
+      setUpdatingFeedbackId(null);
+    }
+  };
   const {
     newOrdersCount,
     pendingPaymentsCount,
@@ -385,6 +415,132 @@ export default function AdminInicioView({
           )}
         </section>
       </div>
+
+      {/* Buzón compacto de reportes y sugerencias de la web */}
+      <section className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs overflow-hidden">
+        <div className="px-5 py-4 border-b border-stone-100 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center shrink-0">
+              <Bug size={16} />
+            </span>
+            <h2 className="font-serif text-base sm:text-lg font-bold text-forest-900">
+              Reportes y sugerencias
+            </h2>
+            {openFeedbackCount > 0 && (
+              <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold flex items-center justify-center tabular-nums">
+                {openFeedbackCount}
+              </span>
+            )}
+          </div>
+
+          <div className="inline-grid grid-cols-2 bg-cream-100 p-0.5 rounded-xl border border-stone-200 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => setFeedbackFilter('nuevo')}
+              className={`px-3 py-1 rounded-lg cursor-pointer transition-colors ${
+                feedbackFilter === 'nuevo' ? 'bg-forest-900 text-white' : 'text-stone-600'
+              }`}
+            >
+              Pendientes ({openFeedbackCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFeedbackFilter('todos')}
+              className={`px-3 py-1 rounded-lg cursor-pointer transition-colors ${
+                feedbackFilter === 'todos' ? 'bg-forest-900 text-white' : 'text-stone-600'
+              }`}
+            >
+              Todos ({feedbackItems.length})
+            </button>
+          </div>
+        </div>
+
+        {visibleFeedback.length === 0 ? (
+          <div className="px-5 py-6 text-center text-xs text-stone-500">
+            {feedbackFilter === 'nuevo'
+              ? 'No hay reportes ni sugerencias pendientes por revisar.'
+              : 'Todavía no se han recibido reportes desde la web.'}
+          </div>
+        ) : (
+          <div className="divide-y divide-stone-100">
+            {visibleFeedback.slice(0, 8).map((item) => {
+              const kindLabel =
+                item.kind === 'problema'
+                  ? 'Problema'
+                  : item.kind === 'sugerencia'
+                  ? 'Sugerencia'
+                  : 'Duda';
+              const kindBadge =
+                item.kind === 'problema'
+                  ? 'bg-red-50 text-red-800 border-red-200'
+                  : item.kind === 'sugerencia'
+                  ? 'bg-amber-50 text-amber-900 border-amber-200'
+                  : 'bg-sky-50 text-sky-800 border-sky-200';
+              const busy = updatingFeedbackId === item.id;
+
+              return (
+                <div
+                  key={item.id}
+                  className="px-5 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                >
+                  <div className="space-y-1.5 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <span className={`px-2 py-0.5 rounded-full border font-bold ${kindBadge}`}>
+                        {kindLabel}
+                      </span>
+                      <span className="font-mono text-stone-500">{item.page_path || '/'}</span>
+                      <span className="text-stone-400">· {formatRelativeTime(item.created_at)}</span>
+                      {item.status === 'resuelto' && (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+                          Resuelto
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm text-forest-900 leading-relaxed text-justify break-words">
+                      {item.message}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-stone-500">
+                      {item.contact_info && (
+                        <span>
+                          Contacto: <strong className="text-forest-900">{item.contact_info}</strong>
+                        </span>
+                      )}
+                      {item.user_agent && (
+                        <span className="truncate max-w-md" title={item.user_agent}>
+                          Navegador: {item.user_agent.slice(0, 72)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleToggleFeedbackStatus(item)}
+                    className={`shrink-0 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors ${
+                      item.status === 'nuevo'
+                        ? 'bg-forest-50 hover:bg-forest-900 hover:text-white border-forest-200 text-forest-900'
+                        : 'bg-cream-100 hover:bg-cream-200 border-stone-200 text-stone-700'
+                    }`}
+                  >
+                    {item.status === 'nuevo' ? (
+                      <>
+                        <CheckCircle2 size={14} />
+                        <span>Marcar resuelto</span>
+                      </>
+                    ) : (
+                      <>
+                        <RotateCcw size={13} />
+                        <span>Reabrir</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Uso real de espacio en Supabase (recibos comprimidos + base de datos) */}
       {storageUsage && (
