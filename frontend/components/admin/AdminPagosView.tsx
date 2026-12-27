@@ -14,6 +14,8 @@ import {
   MapPin,
   Phone,
   ShoppingBag,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import AlertDialog from '@/components/ui/AlertDialog';
 import {
@@ -44,15 +46,53 @@ interface AdminPagosViewProps {
   onRefresh: () => Promise<void>;
 }
 
+type PaymentFilter = 'pendientes' | 'observados' | 'aprobados' | 'todos';
+const PAGOS_PAGE_SIZE = 8;
+
 export default function AdminPagosView({
   orders,
   initialOrderId,
   onRefresh,
 }: AdminPagosViewProps) {
-  const queue = orders.filter(
+  const allQueue = orders.filter(
     (o) =>
       o.order_status !== 'cancelled' &&
       (Boolean(o.voucher_path) || o.payment_status === 'pending' || o.payment_status === 'observed')
+  );
+
+  const counts = {
+    pendientes: allQueue.filter((o) => o.payment_status === 'pending').length,
+    observados: allQueue.filter((o) => o.payment_status === 'observed').length,
+    aprobados: allQueue.filter((o) => o.payment_status === 'approved').length,
+    todos: allQueue.length,
+  };
+
+  const [payFilter, setPayFilter] = useState<PaymentFilter>(() => {
+    if (initialOrderId) return 'todos';
+    return counts.pendientes > 0 ? 'pendientes' : 'todos';
+  });
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+
+  const queue = allQueue.filter((o) => {
+    if (payFilter === 'pendientes' && o.payment_status !== 'pending') return false;
+    if (payFilter === 'observados' && o.payment_status !== 'observed') return false;
+    if (payFilter === 'aprobados' && o.payment_status !== 'approved') return false;
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      o.code.toLowerCase().includes(q) ||
+      o.client_name.toLowerCase().includes(q) ||
+      o.client_phone.toLowerCase().includes(q) ||
+      (o.operation_number ?? '').toLowerCase().includes(q)
+    );
+  });
+
+  const totalPages = Math.max(1, Math.ceil(queue.length / PAGOS_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedQueue = queue.slice(
+    (safePage - 1) * PAGOS_PAGE_SIZE,
+    safePage * PAGOS_PAGE_SIZE
   );
 
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -67,7 +107,8 @@ export default function AdminPagosView({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const activeOrder = queue.find((o) => o.id === selectedId) ?? queue[0] ?? null;
+  const activeOrder =
+    queue.find((o) => o.id === selectedId) ?? paginatedQueue[0] ?? queue[0] ?? null;
   const activeVoucherPath = activeOrder?.voucher_path ?? null;
   const voucherUrl =
     activeVoucherPath && signedCache?.path === activeVoucherPath ? signedCache.url : null;
@@ -230,70 +271,164 @@ export default function AdminPagosView({
         </div>
       )}
 
+      {/* Barra de filtros + buscador para escalar con muchos pagos */}
+      {allQueue.length > 0 && (
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="grid grid-cols-2 sm:inline-grid sm:grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200/80 shadow-2xs w-full lg:w-auto">
+            {(
+              [
+                { id: 'pendientes', label: 'Por validar', count: counts.pendientes },
+                { id: 'observados', label: 'Observados', count: counts.observados },
+                { id: 'aprobados', label: 'Aprobados', count: counts.aprobados },
+                { id: 'todos', label: 'Todos', count: counts.todos },
+              ] as Array<{ id: PaymentFilter; label: string; count: number }>
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => {
+                  setPayFilter(f.id);
+                  setPage(1);
+                  setSelectedId(null);
+                }}
+                className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                  payFilter === f.id
+                    ? 'bg-forest-900 text-white'
+                    : 'text-stone-600 hover:bg-cream-100'
+                }`}
+              >
+                <span>{f.label}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
+                    payFilter === f.id
+                      ? 'bg-yolk-500 text-forest-900'
+                      : 'bg-stone-100 text-stone-600'
+                  }`}
+                >
+                  {f.count}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full lg:w-72 shrink-0">
+            <Search
+              size={15}
+              aria-hidden="true"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
+            />
+            <input
+              type="search"
+              enterKeyHint="search"
+              aria-label="Buscar pago por cliente, código o número de operación"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Buscar cliente, #GJ u operación..."
+              className="w-full min-h-[40px] bg-white border border-stone-200 pl-9 pr-4 py-2 rounded-full text-xs sm:text-sm outline-none focus:border-forest-900"
+            />
+          </div>
+        </div>
+      )}
+
       {queue.length === 0 ? (
         <div className="bg-white rounded-[26px] border border-stone-200/90 p-10 text-center space-y-2 shadow-2xs">
           <Wallet size={32} className="mx-auto text-forest-700/50" />
           <p className="font-serif text-xl font-bold text-forest-900">
-            No hay comprobantes pendientes
+            {allQueue.length === 0
+              ? 'No hay comprobantes pendientes'
+              : 'Sin pagos en este filtro'}
           </p>
           <p className="text-xs sm:text-sm text-stone-500 max-w-sm mx-auto text-justify sm:text-center leading-relaxed">
-            Cuando un cliente suba una captura de Yape o transferencia, aparecerá aquí lista para aprobar u observar.
+            {allQueue.length === 0
+              ? 'Cuando un cliente suba una captura de Yape, aparecerá aquí lista para aprobar u observar.'
+              : 'Prueba cambiando de pestaña o borrando el texto de búsqueda.'}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Lista vertical limpia en móvil (sin scroll horizontal ni recortes), 2 col en tablet, sticky en PC */}
-          <div className="lg:col-span-5 xl:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5 max-h-[260px] sm:max-h-none overflow-y-auto lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-108px)] lg:overflow-y-auto pr-0.5 min-w-0">
-            {queue.map((order) => {
-              const active = order.id === activeOrder?.id;
-              const badge = PAYMENT_STATUS_META[order.payment_status];
-              return (
+          {/* Lista paginada vertical en móvil/PC y 2 col en tablet (escala a cientos de pagos) */}
+          <div className="lg:col-span-5 xl:col-span-4 space-y-2.5 lg:sticky lg:top-[84px] min-w-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5 max-h-[260px] sm:max-h-none overflow-y-auto lg:max-h-[calc(100vh-200px)] pr-0.5">
+              {paginatedQueue.map((order) => {
+                const active = order.id === activeOrder?.id;
+                const badge = PAYMENT_STATUS_META[order.payment_status];
+                return (
+                  <button
+                    key={order.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(order.id);
+                      setShowObserveForm(false);
+                      setObserveReason('');
+                      setFeedback(null);
+                      setErrorMsg(null);
+                    }}
+                    className={`w-full rounded-[20px] border p-3.5 text-left transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] cursor-pointer ${
+                      active
+                        ? 'bg-forest-900 text-white border-forest-900 shadow-soft'
+                        : 'bg-white text-forest-900 border-stone-200/90 hover:border-forest-300'
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="font-mono text-xs font-bold truncate">
+                        #{order.code} · {formatPaymentMethodLabel(order.payment_method)}
+                      </span>
+                      <span className="font-serif text-base font-bold tabular-nums shrink-0">
+                        {formatPEN(order.total_amount)}
+                      </span>
+                    </div>
+                    <p className="text-sm font-semibold mt-0.5 truncate">{order.client_name}</p>
+                    <div className="flex items-center justify-between gap-2 mt-2 text-[11px]">
+                      <span
+                        className={`px-2 py-0.5 rounded-full font-semibold ${
+                          active
+                            ? 'bg-yolk-500/20 text-yolk-500'
+                            : badge.tone === 'success'
+                            ? 'bg-forest-50 text-forest-800'
+                            : badge.tone === 'error'
+                            ? 'bg-red-50 text-red-700'
+                            : 'bg-amber-50 text-amber-800'
+                        }`}
+                      >
+                        {badge.label}
+                      </span>
+                      <span className={active ? 'text-sage-200' : 'text-stone-400'}>
+                        {formatRelativeTime(order.updated_at)}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {totalPages > 1 && (
+              <div className="bg-white rounded-2xl border border-stone-200/90 px-3 py-2 flex items-center justify-between gap-2 text-xs">
                 <button
-                  key={order.id}
                   type="button"
-                  onClick={() => {
-                    setSelectedId(order.id);
-                    setShowObserveForm(false);
-                    setObserveReason('');
-                    setFeedback(null);
-                    setErrorMsg(null);
-                  }}
-                  className={`w-full rounded-[20px] border p-3.5 text-left transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] cursor-pointer ${
-                    active
-                      ? 'bg-forest-900 text-white border-forest-900 shadow-soft'
-                      : 'bg-white text-forest-900 border-stone-200/90 hover:border-forest-300'
-                  }`}
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-cream-100 hover:bg-cream-200 disabled:opacity-45 font-bold text-forest-900 cursor-pointer"
                 >
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="font-mono text-xs font-bold truncate">
-                      #{order.code} · {formatPaymentMethodLabel(order.payment_method)}
-                    </span>
-                    <span className="font-serif text-base font-bold tabular-nums shrink-0">
-                      {formatPEN(order.total_amount)}
-                    </span>
-                  </div>
-                  <p className="text-sm font-semibold mt-0.5 truncate">{order.client_name}</p>
-                  <div className="flex items-center justify-between gap-2 mt-2 text-[11px]">
-                    <span
-                      className={`px-2 py-0.5 rounded-full font-semibold ${
-                        active
-                          ? 'bg-yolk-500/20 text-yolk-500'
-                          : badge.tone === 'success'
-                          ? 'bg-forest-50 text-forest-800'
-                          : badge.tone === 'error'
-                          ? 'bg-red-50 text-red-700'
-                          : 'bg-amber-50 text-amber-800'
-                      }`}
-                    >
-                      {badge.label}
-                    </span>
-                    <span className={active ? 'text-sage-200' : 'text-stone-400'}>
-                      {formatRelativeTime(order.updated_at)}
-                    </span>
-                  </div>
+                  <ChevronLeft size={14} />
+                  <span>Ant.</span>
                 </button>
-              );
-            })}
+                <span className="font-semibold text-stone-600 tabular-nums">
+                  Pág. {safePage} de {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-cream-100 hover:bg-cream-200 disabled:opacity-45 font-bold text-forest-900 cursor-pointer"
+                >
+                  <span>Sig.</span>
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Panel de comprobante + evidencia completa del pedido */}

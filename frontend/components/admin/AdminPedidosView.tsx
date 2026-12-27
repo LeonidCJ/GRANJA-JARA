@@ -452,24 +452,33 @@ export default function AdminPedidosView({
     : null;
 
   const chatCard = activeOrder ? (
-    <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft overflow-hidden">
-      <div className="px-5 py-3.5 bg-forest-900 text-white flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <MessageSquare size={16} className="text-yolk-500 shrink-0" />
-          <h3 className="font-serif text-base font-bold truncate">
-            Chat con {activeOrder.client_name}
-          </h3>
+    <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-soft overflow-hidden flex flex-col">
+      {/* Cabecera estilo app de mensajería: avatar + nombre/código a la izquierda, acciones limpias a la derecha */}
+      <div className="px-4 sm:px-5 py-3.5 bg-forest-900 text-white flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-10 h-10 rounded-full bg-yolk-500 text-forest-900 font-serif text-base font-bold flex items-center justify-center shrink-0">
+            {(activeOrder.client_name.trim()[0] || 'C').toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <h3 className="font-serif text-base sm:text-lg font-bold leading-tight truncate">
+              {activeOrder.client_name}
+            </h3>
+            <p className="text-[11px] font-mono text-sage-200 truncate">
+              Pedido #{activeOrder.code}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[11px] font-mono text-sage-200">#{activeOrder.code}</span>
+
+        <div className="flex items-center gap-1.5 shrink-0">
           {onOpenOrder && (
             <button
               type="button"
               onClick={() => onOpenOrder(activeOrder.id)}
-              className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold text-white inline-flex items-center gap-1 cursor-pointer transition-colors"
+              title="Ver detalle del pedido"
+              className="min-h-[34px] px-2.5 sm:px-3 rounded-xl bg-white/14 hover:bg-white/24 text-[11px] font-bold text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <ShoppingBag size={11} className="text-yolk-500" />
-              <span>Ver pedido</span>
+              <ShoppingBag size={13} className="text-yolk-500 shrink-0" />
+              <span>Pedido</span>
             </button>
           )}
           {whatsappClientUrl && (
@@ -477,35 +486,41 @@ export default function AdminPedidosView({
               href={whatsappClientUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-2.5 py-1 rounded-lg bg-white/12 hover:bg-white/20 text-[11px] font-semibold text-yolk-500 inline-flex items-center gap-1 transition-colors"
+              aria-label="Abrir WhatsApp del cliente"
+              title="Abrir WhatsApp"
+              className="w-9 h-9 sm:w-auto sm:px-3 min-h-[34px] rounded-xl bg-white/12 hover:bg-[#25D366] text-yolk-500 hover:text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
             >
-              <Phone size={11} />
-              <span>WhatsApp</span>
+              <Phone size={13} className="shrink-0" />
+              <span className="hidden sm:inline">WhatsApp</span>
             </a>
           )}
         </div>
       </div>
 
-      {/* Resumen compacto de 1 línea del pedido para no duplicar toda la tarjeta de pedido */}
-      <div className="px-5 py-2.5 bg-cream-100 border-b border-stone-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600">
+      {/* Resumen compacto de 1 línea del pedido */}
+      <div className="px-4 sm:px-5 py-2.5 bg-cream-100 border-b border-stone-200/80 flex items-center justify-between gap-2 text-xs text-stone-600">
         <span className="truncate">
-          <strong className="text-forest-900">{formatPEN(activeOrder.total_amount)}</strong> ·{' '}
-          {PAYMENT_STATUS_META[activeOrder.payment_status].label} ·{' '}
+          <strong className="text-forest-900 tabular-nums">
+            {formatPEN(activeOrder.total_amount)}
+          </strong>{' '}
+          · {PAYMENT_STATUS_META[activeOrder.payment_status].label} ·{' '}
           {DELIVERY_LABELS[activeOrder.delivery_method].short}
         </span>
-        <span className="px-2 py-0.5 rounded-full bg-white border border-stone-200 text-[11px] font-bold text-forest-900 shrink-0">
+        <span className="px-2.5 py-0.5 rounded-full bg-white border border-stone-200 text-[11px] font-bold text-forest-900 shrink-0">
           {ORDER_STATUS_META[activeOrder.order_status].label}
         </span>
       </div>
 
-      <div
-        className="p-4 sm:p-5 space-y-2.5 overflow-y-auto bg-cream-100/60 min-h-[300px] max-h-[500px]"
-      >
+      <div className="p-4 sm:p-5 space-y-3 overflow-y-auto bg-cream-100/50 min-h-[320px] max-h-[50svh] sm:max-h-[480px] flex-1">
         {(activeOrder.order_messages ?? []).length === 0 &&
         optimisticMsgs.filter((m) => m.order_id === activeOrder.id).length === 0 ? (
-          <p className="text-xs text-stone-500 text-center py-6">
-            Sin mensajes todavía. Escribe aquí y el cliente lo verá en su seguimiento.
-          </p>
+          <div className="h-full min-h-[240px] flex flex-col items-center justify-center text-center px-4 space-y-1.5">
+            <MessageSquare size={24} className="text-stone-300" />
+            <p className="text-xs font-bold text-forest-900">Sin mensajes todavía</p>
+            <p className="text-xs text-stone-500 max-w-xs leading-relaxed">
+              Escribe un mensaje o usa una respuesta rápida abajo; el cliente lo verá al instante en su seguimiento.
+            </p>
+          </div>
         ) : (
           <>
             {(activeOrder.order_messages ?? []).map((msg) => {
@@ -516,18 +531,18 @@ export default function AdminPedidosView({
                   className={`flex flex-col ${isAdmin ? 'items-end' : 'items-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
+                    className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm shadow-2xs ${
                       isAdmin
-                        ? 'bg-forest-900 text-white rounded-tr-sm'
-                        : 'bg-white border border-stone-200 text-forest-900 rounded-tl-sm'
+                        ? 'bg-forest-900 text-white rounded-br-sm'
+                        : 'bg-white border border-stone-200 text-forest-900 rounded-bl-sm'
                     }`}
                   >
                     <p className="whitespace-pre-wrap break-words text-justify leading-relaxed">
                       {msg.body}
                     </p>
                   </div>
-                  <span className="text-[10px] text-stone-400 mt-0.5 px-1">
-                    {isAdmin ? 'Tú' : activeOrder.client_name} ·{' '}
+                  <span className="text-[10px] text-stone-400 mt-1 px-1">
+                    {isAdmin ? 'Tú' : activeOrder.client_name.split(' ')[0]} ·{' '}
                     {formatRelativeTime(msg.created_at)}
                   </span>
                 </div>
@@ -537,40 +552,57 @@ export default function AdminPedidosView({
               .filter((m) => m.order_id === activeOrder.id)
               .map((msg) => (
                 <div key={msg.id} className="flex flex-col items-end">
-                  <div className="max-w-[85%] rounded-2xl px-3.5 py-2 text-sm bg-forest-900 text-white rounded-tr-sm opacity-75">
+                  <div className="max-w-[85%] rounded-2xl px-4 py-2.5 text-sm bg-forest-900 text-white rounded-br-sm opacity-75">
                     <p className="whitespace-pre-wrap break-words text-justify leading-relaxed">
                       {msg.body}
                     </p>
                   </div>
-                  <span className="text-[10px] text-stone-400 mt-0.5 px-1">Enviando...</span>
+                  <span className="text-[10px] text-stone-400 mt-1 px-1">Enviando...</span>
                 </div>
               ))}
           </>
         )}
       </div>
 
-      <form
-        onSubmit={handleSendReply}
-        className="p-3 bg-white border-t border-stone-200 flex items-center gap-2"
-      >
-        <input
-          type="text"
-          enterKeyHint="send"
-          aria-label="Responder al cliente"
-          value={replyText}
-          onChange={(e) => setReplyText(e.target.value)}
-          placeholder="Responder al cliente..."
-          className="flex-1 min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
-        />
-        <button
-          type="submit"
-          disabled={busy || !replyText.trim()}
-          aria-label="Enviar respuesta"
-          className="w-11 h-11 rounded-xl bg-yolk-500 hover:bg-yolk-600 disabled:opacity-50 text-forest-900 flex items-center justify-center shrink-0 cursor-pointer transition-[transform,background-color] duration-150 active:scale-95"
-        >
-          <Send size={16} />
-        </button>
-      </form>
+      {/* Respuestas rápidas de 1 toque + caja de escritura */}
+      <div className="bg-white border-t border-stone-200 px-3.5 pt-2.5 pb-3 space-y-2.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {[
+            '¡Hola! Estamos revisando tu pedido.',
+            'Tu pago ya fue verificado, pronto despachamos.',
+            '¿Qué edad o color prefieres para cotizarte?',
+          ].map((quick) => (
+            <button
+              key={quick}
+              type="button"
+              onClick={() => setReplyText(quick)}
+              className="px-2.5 py-1 rounded-full bg-cream-100 hover:bg-forest-50 border border-stone-200 hover:border-forest-300 text-[11px] font-semibold text-forest-900 whitespace-nowrap cursor-pointer transition-colors shrink-0"
+            >
+              {quick}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleSendReply} className="flex items-center gap-2">
+          <input
+            type="text"
+            enterKeyHint="send"
+            aria-label="Responder al cliente"
+            value={replyText}
+            onChange={(e) => setReplyText(e.target.value)}
+            placeholder="Responder al cliente..."
+            className="flex-1 min-w-0 min-h-[42px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
+          />
+          <button
+            type="submit"
+            disabled={busy || !replyText.trim()}
+            aria-label="Enviar respuesta"
+            className="w-11 h-11 rounded-xl bg-yolk-500 hover:bg-yolk-600 disabled:opacity-50 text-forest-900 flex items-center justify-center shrink-0 cursor-pointer transition-[transform,background-color] duration-150 active:scale-95"
+          >
+            <Send size={16} />
+          </button>
+        </form>
+      </div>
     </div>
   ) : null;
 
