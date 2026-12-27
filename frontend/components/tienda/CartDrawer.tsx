@@ -9,10 +9,12 @@ import {
   Plus,
   Trash2,
   MessageCircle,
+  MessageSquare,
   PackageSearch,
   ArrowRight,
   ShieldCheck,
 } from 'lucide-react';
+import { openWebChat } from '@/components/layout/ChatFloatWidget';
 import { useCart } from '@/lib/cart-context';
 import { useCustomerAuth } from '@/lib/customer-auth-context';
 import { formatPEN } from '@/lib/types';
@@ -307,14 +309,27 @@ export default function CartDrawer() {
                 </span>
                 <ArrowRight size={16} className="text-yolk-500" />
               </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  closeCart();
+                  openWebChat(
+                    `Hola, tengo una duda sobre: ${items.map((i) => `${i.quantity} ${i.name}`).join(', ')}.`
+                  );
+                }}
+                className="w-full min-h-[42px] bg-cream-100 hover:bg-cream-200 border border-stone-200 text-forest-900 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <MessageSquare size={15} className="text-forest-800" />
+                <span>¿Tienes dudas? Escríbenos por el chat web</span>
+              </button>
               <a
                 href={whatsappFallbackUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-[42px] bg-cream-100 hover:bg-cream-200 border border-stone-200 text-forest-900 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                className="w-full py-1 text-[11px] font-semibold text-stone-500 hover:text-[#189e4b] flex items-center justify-center gap-1 transition-colors"
               >
-                <MessageCircle size={15} className="text-[#189e4b]" />
-                <span>O enviar carrito por WhatsApp</span>
+                <MessageCircle size={12} />
+                <span>¿Compra grande o caso especial? WhatsApp</span>
               </a>
             </div>
           </div>

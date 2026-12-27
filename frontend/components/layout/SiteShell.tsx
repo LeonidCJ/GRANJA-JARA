@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import WhatsAppFloat from '@/components/layout/WhatsAppFloat';
+import ChatFloatWidget from '@/components/layout/ChatFloatWidget';
 import ScrollToTop from '@/components/layout/ScrollToTop';
 import SplashScreen from '@/components/layout/SplashScreen';
 import OfflineBanner from '@/components/ui/OfflineBanner';
@@ -33,6 +34,7 @@ function PublicShellContent({ children }: { children: React.ReactNode }) {
           {children}
         </main>
         <CartDrawer />
+        <ChatFloatWidget />
         <WhatsAppFloat />
       </>
     );
@@ -54,6 +56,7 @@ function PublicShellContent({ children }: { children: React.ReactNode }) {
       <Footer />
       <CartDrawer />
       <ScrollToTop />
+      <ChatFloatWidget />
       <WhatsAppFloat />
     </>
   );

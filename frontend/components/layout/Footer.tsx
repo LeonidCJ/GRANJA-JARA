@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { MessageCircle, Mail, Clock, MapPin, Copy, Check, MessageSquarePlus } from 'lucide-react';
+import { MessageCircle, Mail, Clock, Copy, Check, MessageSquarePlus } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import FeedbackModal from '@/components/ui/FeedbackModal';
 import { CornerBotanicalLeaves } from '@/components/ui/FarmDecorations';
@@ -61,10 +61,6 @@ export default function Footer() {
             </Link>
             <p className="text-sage-200/85 text-sm leading-relaxed max-w-md text-justify">
               Crianza avícola familiar en Jumbilla, Bongará, Amazonas. Venta de huevos fértiles y de consumo, pollos ornamentales y servicio de incubación.
-            </p>
-            <p className="inline-flex items-start gap-2 text-xs text-sage-200/80">
-              <MapPin size={15} className="text-yolk-500 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>Retiro en Jumbilla · ETSA (Amazonas) y Framel (Lima).</span>
             </p>
           </div>
 

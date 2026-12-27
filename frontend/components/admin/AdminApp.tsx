@@ -29,6 +29,7 @@ import {
   adminFetchOrders,
   adminFetchSiteFeedback,
   adminFetchStorageUsage,
+  adminFetchSupportMessages,
   fetchBusinessSettings,
   fetchProducts,
   getStoredCustomerSession,
@@ -46,6 +47,7 @@ import type {
   LedgerEntryRecord,
   OrderRecord,
   SiteFeedbackRecord,
+  SupportMessageRecord,
 } from '@/lib/types';
 
 function ViewSkeleton() {
@@ -95,6 +97,9 @@ const AdminCatalogoView = dynamic(() => import('@/components/admin/AdminCatalogo
 const AdminFinanzasView = dynamic(() => import('@/components/admin/AdminFinanzasView'), {
   loading: () => <ViewSkeleton />,
 });
+const AdminSupportInbox = dynamic(() => import('@/components/admin/AdminSupportInbox'), {
+  loading: () => <ViewSkeleton />,
+});
 
 export type AdminTab = 'inicio' | 'pedidos' | 'mensajes' | 'pagos' | 'catalogo' | 'finanzas';
 
@@ -140,6 +145,8 @@ export default function AdminApp() {
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [storageUsage, setStorageUsage] = useState<AdminStorageUsage | null>(null);
   const [feedbackItems, setFeedbackItems] = useState<SiteFeedbackRecord[]>([]);
+  const [supportMessages, setSupportMessages] = useState<SupportMessageRecord[]>([]);
+  const [messagesSubTab, setMessagesSubTab] = useState<'consultas' | 'pedidos'>('consultas');
   const [refreshing, setRefreshing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -211,13 +218,14 @@ export default function AdminApp() {
       if (!session) return;
       if (showSpinner) setRefreshing(true);
       try {
-        const [ord, prods, led, cfg, usage, fb] = await Promise.all([
+        const [ord, prods, led, cfg, usage, fb, sup] = await Promise.all([
           adminFetchOrders(),
           fetchProducts(),
           adminFetchLedger(),
           fetchBusinessSettings(),
           adminFetchStorageUsage().catch(() => null),
           adminFetchSiteFeedback().catch(() => []),
+          adminFetchSupportMessages().catch(() => []),
         ]);
         setOrders(ord);
         setProducts(prods);
@@ -225,6 +233,7 @@ export default function AdminApp() {
         setSettings(cfg);
         if (usage) setStorageUsage(usage);
         setFeedbackItems(fb);
+        setSupportMessages(sup);
         setSyncError(null);
         setLastSyncedAt(
           new Date().toLocaleTimeString('es-PE', {
@@ -334,9 +343,15 @@ export default function AdminApp() {
   const pendingPaymentsCount = orders.filter(
     (o) => o.payment_status === 'pending' && Boolean(o.voucher_path)
   ).length;
-  const unreadMessagesCount = orders.filter((o) =>
+  const unreadOrderMessagesCount = orders.filter((o) =>
     (o.order_messages ?? []).some((m) => m.sender === 'client' && !m.read_by_admin)
   ).length;
+  const unreadSupportThreadsCount = new Set(
+    supportMessages
+      .filter((m) => m.sender === 'client' && !m.read_by_admin)
+      .map((m) => m.customer_user_id)
+  ).size;
+  const unreadMessagesCount = unreadOrderMessagesCount + unreadSupportThreadsCount;
   const totalAlerts = pendingPaymentsCount + unreadMessagesCount;
 
   const getBadgeForTab = (tabId: AdminTab): number => {
@@ -349,6 +364,15 @@ export default function AdminApp() {
   const openTab = (tab: AdminTab, orderId?: string) => {
     setActiveTab(tab);
     setFocusedOrderId(orderId ?? null);
+    if (tab === 'mensajes') {
+      setMessagesSubTab(
+        orderId
+          ? 'pedidos'
+          : unreadSupportThreadsCount > 0 || unreadOrderMessagesCount === 0
+          ? 'consultas'
+          : 'pedidos'
+      );
+    }
     setMobileMenuOpen(false);
   };
 
@@ -750,16 +774,60 @@ export default function AdminApp() {
             )}
 
             {activeTab === 'mensajes' && (
-              <AdminPedidosView
-                key={`mensajes-${focusedOrderId ?? 'all'}`}
-                orders={orders}
-                products={products}
-                initialOrderId={focusedOrderId}
-                sectionMode="mensajes"
-                onRefresh={refreshAll}
-                onOpenPayment={(orderId) => openTab('pagos', orderId)}
-                onOpenMessages={(orderId) => openTab('mensajes', orderId)}
-              />
+              <div className="space-y-4">
+                <div className="inline-grid grid-cols-2 gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200/80 shadow-2xs w-full sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => setMessagesSubTab('consultas')}
+                    className={`min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                      messagesSubTab === 'consultas'
+                        ? 'bg-forest-900 text-white'
+                        : 'text-stone-600 hover:bg-cream-100'
+                    }`}
+                  >
+                    <span>Consultas web</span>
+                    {unreadSupportThreadsCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-extrabold tabular-nums">
+                        {unreadSupportThreadsCount}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMessagesSubTab('pedidos')}
+                    className={`min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                      messagesSubTab === 'pedidos'
+                        ? 'bg-forest-900 text-white'
+                        : 'text-stone-600 hover:bg-cream-100'
+                    }`}
+                  >
+                    <span>Chat de pedidos</span>
+                    {unreadOrderMessagesCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-extrabold tabular-nums">
+                        {unreadOrderMessagesCount}
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+                {messagesSubTab === 'consultas' ? (
+                  <AdminSupportInbox
+                    messages={supportMessages}
+                    onRefresh={() => refreshAll(false)}
+                  />
+                ) : (
+                  <AdminPedidosView
+                    key={`mensajes-${focusedOrderId ?? 'all'}`}
+                    orders={orders}
+                    products={products}
+                    initialOrderId={focusedOrderId}
+                    sectionMode="mensajes"
+                    onRefresh={refreshAll}
+                    onOpenPayment={(orderId) => openTab('pagos', orderId)}
+                    onOpenMessages={(orderId) => openTab('mensajes', orderId)}
+                  />
+                )}
+              </div>
             )}
 
             {activeTab === 'pagos' && (

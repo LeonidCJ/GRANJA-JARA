@@ -7,7 +7,6 @@ import {
   Menu,
   X,
   MessageCircle,
-  MessageSquare,
   ShoppingBag,
   User,
   Bell,
@@ -157,24 +156,8 @@ export default function Navbar() {
             )}
           </nav>
 
-          {/* Actions: Mensajes + Notificaciones + Mi cuenta + Carrito + Menú móvil/tablet */}
+          {/* Actions: Notificaciones + Mi cuenta + Carrito + Menú móvil/tablet */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Acceso directo a Mensajes del cliente */}
-            {session && (
-              <Link
-                href="/cuenta?tab=mensajes"
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  setNotifOpen(false);
-                }}
-                aria-label="Ir a mis mensajes"
-                title="Mensajes"
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-white/90 hover:text-white hover:bg-white/12 flex items-center justify-center transition-[transform,background-color,color] duration-150 active:scale-95"
-              >
-                <MessageSquare size={17} aria-hidden="true" />
-              </Link>
-            )}
-
             {/* Campanita de notificaciones (visible cuando el cliente inició sesión) */}
             {session && (
               <div className="relative">
@@ -364,15 +347,6 @@ export default function Navbar() {
                 className="block min-h-[44px] leading-6 px-3.5 py-2.5 rounded-lg text-sm font-bold text-center bg-white text-forest-900 transition-colors"
               >
                 Ir al Panel Administrativo (/admin)
-              </Link>
-            )}
-            {session && (
-              <Link
-                href="/cuenta?tab=mensajes"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="block min-h-[44px] leading-6 px-3.5 py-2.5 rounded-lg text-sm font-semibold text-center text-white/90 hover:bg-white/5 transition-colors"
-              >
-                Mensajes
               </Link>
             )}
             <Link

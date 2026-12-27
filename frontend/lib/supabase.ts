@@ -18,6 +18,7 @@ import type {
   SiteFeedbackKind,
   SiteFeedbackRecord,
   SiteFeedbackStatus,
+  SupportMessageRecord,
   TrustedMfaDevice,
 } from '@/lib/types';
 import { getPeruTodayIso } from '@/lib/types';
@@ -1834,4 +1835,108 @@ export async function adminUpdateOrderItemPrice(
     prefer: 'return=minimal',
     body: { unit_price: unitPrice },
   });
+}
+
+// ============================================================
+// MENSAJERÍA DIRECTA / CONSULTAS PREVIAS (support_messages)
+// ============================================================
+
+export async function customerFetchSupportMessages(): Promise<SupportMessageRecord[]> {
+  const session = await getValidCustomerSession();
+  const rows = await restFetch<SupportMessageRecord[]>(
+    `support_messages?select=*&customer_user_id=eq.${encodeURIComponent(
+      session.user.id
+    )}&order=created_at.asc`,
+    { accessToken: session.access_token }
+  );
+  return Array.isArray(rows) ? rows : [];
+}
+
+export async function customerSendSupportMessage(input: {
+  body: string;
+  customerName?: string;
+}): Promise<SupportMessageRecord> {
+  const session = await getValidCustomerSession();
+  const cleanBody = input.body.trim().slice(0, 1500);
+  if (!cleanBody) throw new Error('Escribe un mensaje antes de enviar.');
+  const rows = await restFetch<SupportMessageRecord[]>('support_messages', {
+    method: 'POST',
+    accessToken: session.access_token,
+    prefer: 'return=representation',
+    body: {
+      customer_user_id: session.user.id,
+      customer_name: (input.customerName ?? '').trim().slice(0, 120),
+      customer_email: session.user.email,
+      sender: 'client',
+      body: cleanBody,
+      read_by_admin: false,
+      read_by_client: true,
+    },
+  });
+  return rows[0];
+}
+
+export async function customerMarkSupportMessagesRead(): Promise<void> {
+  const session = await getValidCustomerSession();
+  await restFetch(
+    `support_messages?customer_user_id=eq.${encodeURIComponent(
+      session.user.id
+    )}&sender=eq.admin&read_by_client=eq.false`,
+    {
+      method: 'PATCH',
+      accessToken: session.access_token,
+      prefer: 'return=minimal',
+      body: { read_by_client: true },
+    }
+  );
+}
+
+export async function adminFetchSupportMessages(): Promise<SupportMessageRecord[]> {
+  const accessToken = await getValidAdminToken();
+  const rows = await restFetch<SupportMessageRecord[]>(
+    'support_messages?select=*&order=created_at.asc&limit=500',
+    { accessToken }
+  );
+  return Array.isArray(rows) ? rows : [];
+}
+
+export async function adminSendSupportReply(input: {
+  customerUserId: string;
+  customerName: string;
+  customerEmail: string;
+  body: string;
+}): Promise<SupportMessageRecord> {
+  const accessToken = await getValidAdminToken();
+  const cleanBody = input.body.trim().slice(0, 1500);
+  if (!cleanBody) throw new Error('Escribe una respuesta antes de enviar.');
+  const rows = await restFetch<SupportMessageRecord[]>('support_messages', {
+    method: 'POST',
+    accessToken,
+    prefer: 'return=representation',
+    body: {
+      customer_user_id: input.customerUserId,
+      customer_name: input.customerName,
+      customer_email: input.customerEmail,
+      sender: 'admin',
+      body: cleanBody,
+      read_by_admin: true,
+      read_by_client: false,
+    },
+  });
+  return rows[0];
+}
+
+export async function adminMarkSupportRead(customerUserId: string): Promise<void> {
+  const accessToken = await getValidAdminToken();
+  await restFetch(
+    `support_messages?customer_user_id=eq.${encodeURIComponent(
+      customerUserId
+    )}&sender=eq.client&read_by_admin=eq.false`,
+    {
+      method: 'PATCH',
+      accessToken,
+      prefer: 'return=minimal',
+      body: { read_by_admin: true },
+    }
+  );
 }

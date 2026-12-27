@@ -201,6 +201,18 @@ export interface SiteFeedbackRecord {
   created_at: string;
 }
 
+export interface SupportMessageRecord {
+  id: string;
+  customer_user_id: string;
+  customer_name: string;
+  customer_email: string;
+  sender: 'client' | 'admin';
+  body: string;
+  read_by_admin: boolean;
+  read_by_client: boolean;
+  created_at: string;
+}
+
 export const DELIVERY_LABELS: Record<DeliveryMethod, { label: string; short: string; zone: string }> = {
   ESTABLECIMIENTO: {
     label: 'Retiro en el establecimiento',

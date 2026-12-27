@@ -19,7 +19,6 @@ import {
   Truck,
   CheckCircle2,
   AlertCircle,
-  Send,
   ExternalLink,
   CheckCheck,
   RefreshCw,
@@ -41,6 +40,7 @@ import {
 import BrandLogo from '@/components/ui/BrandLogo';
 import AlertDialog from '@/components/ui/AlertDialog';
 import FeedbackModal from '@/components/ui/FeedbackModal';
+import { openWebChat } from '@/components/layout/ChatFloatWidget';
 import { AccountPortalSkeleton, OrdersListSkeleton } from '@/components/ui/Skeleton';
 import CopyButton from '@/components/contacto/CopyButton';
 import {
@@ -65,7 +65,6 @@ import {
   authUpdatePassword,
   authVerifyTotp,
   customerFetchOrders,
-  customerSendMessage,
   listTrustedMfaDevices,
   revokeAllTrustedMfaDevices,
   TRUSTED_MFA_DAYS,
@@ -86,11 +85,10 @@ import {
 } from '@/lib/types';
 import { getWhatsAppUrl, SITE_CONFIG } from '@/data/site';
 
-type CuentaTab = 'pedidos' | 'mensajes' | 'notificaciones' | 'datos' | 'seguridad';
+type CuentaTab = 'pedidos' | 'notificaciones' | 'datos' | 'seguridad';
 
 const VALID_TABS: CuentaTab[] = [
   'pedidos',
-  'mensajes',
   'notificaciones',
   'datos',
   'seguridad',
@@ -228,7 +226,14 @@ export default function CuentaPortal() {
   const baseId = useId();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const requestedTab = searchParams.get('tab') as CuentaTab | null;
+  const rawTabParam = searchParams.get('tab');
+  const requestedTab = rawTabParam as CuentaTab | null;
+
+  useEffect(() => {
+    if (rawTabParam === 'mensajes') {
+      openWebChat();
+    }
+  }, [rawTabParam]);
 
   const { totalItems } = useCart();
   const {
@@ -278,15 +283,11 @@ export default function CuentaPortal() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
-  // Pedidos y chat
+  // Pedidos
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [ordersLoadedOnce, setOrdersLoadedOnce] = useState(false);
   const [ordersError, setOrdersError] = useState<string | null>(null);
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState('');
-  const [sendingMsg, setSendingMsg] = useState(false);
-  const [chatError, setChatError] = useState<string | null>(null);
 
   // Borrador de perfil (sparse overrides sobre profile)
   const [profileDraft, setProfileDraft] = useState<{
@@ -386,11 +387,6 @@ export default function CuentaPortal() {
       window.clearInterval(timer);
     };
   }, [session, loadOrders, loadMfaFactors]);
-
-  const activeChatOrder = useMemo(
-    () => orders.find((o) => o.id === selectedOrderId) ?? orders[0] ?? null,
-    [orders, selectedOrderId]
-  );
 
   const verifiedTotpFactor = useMemo(
     () => mfaFactors.find((f) => f.factor_type === 'totp' && f.status === 'verified') ?? null,
@@ -565,59 +561,6 @@ export default function CuentaPortal() {
       );
     } finally {
       setSavingProfile(false);
-    }
-  };
-
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = replyText.trim();
-    if (!activeChatOrder || !trimmed) return;
-
-    const targetOrderId = activeChatOrder.id;
-    const optimisticId = `optimistic-${Date.now()}`;
-    const optimisticMsg = {
-      id: optimisticId,
-      order_id: targetOrderId,
-      sender: 'client' as const,
-      body: trimmed,
-      read_by_admin: false,
-      created_at: new Date().toISOString(),
-    };
-
-    // Optimistic UI: mostramos el mensaje inmediatamente y revertimos solo si falla
-    setChatError(null);
-    setReplyText('');
-    setSendingMsg(true);
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === targetOrderId
-          ? { ...o, order_messages: [...(o.order_messages ?? []), optimisticMsg] }
-          : o
-      )
-    );
-
-    try {
-      await customerSendMessage(targetOrderId, trimmed);
-      await loadOrders();
-    } catch (err) {
-      setOrders((prev) =>
-        prev.map((o) =>
-          o.id === targetOrderId
-            ? {
-                ...o,
-                order_messages: (o.order_messages ?? []).filter((m) => m.id !== optimisticId),
-              }
-            : o
-        )
-      );
-      setReplyText(trimmed);
-      setChatError(
-        err instanceof Error
-          ? err.message
-          : 'No pudimos enviar tu mensaje. Revisa tu conexión e intenta de nuevo.'
-      );
-    } finally {
-      setSendingMsg(false);
     }
   };
 
@@ -1204,13 +1147,6 @@ export default function CuentaPortal() {
           badge: orders.length,
         },
         {
-          id: 'mensajes',
-          label: 'Mensajes',
-          shortLabel: 'Chat',
-          tabletLabel: 'Mensajes',
-          icon: MessageSquare,
-        },
-        {
           id: 'notificaciones',
           label: 'Notificaciones',
           shortLabel: 'Avisos',
@@ -1365,10 +1301,10 @@ export default function CuentaPortal() {
           </div>
         </header>
 
-        {/* Navegación móvil y tablet (< lg): 5 pestañas siempre visibles sin recorte ni scroll oculto */}
+        {/* Navegación móvil y tablet (< lg): 4 pestañas espaciosas (los mensajes viven en el botón flotante) */}
         <nav
           aria-label="Secciones de mi cuenta"
-          className="lg:hidden grid grid-cols-5 gap-1 bg-white p-1.5 rounded-2xl border border-stone-200/90 shadow-2xs"
+          className="lg:hidden grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200/90 shadow-2xs"
         >
           {allNavItems.map((item) => {
             const Icon = item.icon;
@@ -1495,16 +1431,24 @@ export default function CuentaPortal() {
             <div className="bg-white rounded-[22px] border border-stone-200/80 p-4 space-y-2.5">
               <p className="text-xs font-bold text-forest-900">¿Necesitas ayuda?</p>
               <p className="text-xs text-stone-500 leading-relaxed text-justify">
-                Atención directa para consultas de pedidos, disponibilidad de razas y envíos.
+                Escríbenos desde el chat web para dudas de pedidos, razas o envíos.
               </p>
+              <button
+                type="button"
+                onClick={() => openWebChat()}
+                className="w-full min-h-[38px] rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <MessageSquare size={14} className="text-yolk-500" />
+                <span>Abrir chat web</span>
+              </button>
               <a
-                href={getWhatsAppUrl('Hola Granja Jara, necesito ayuda con mi cuenta o pedido.')}
+                href={getWhatsAppUrl('Hola Granja Jara, tengo una consulta compleja o pedido grande.')}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-[38px] rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-forest-900 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                className="w-full py-1 text-[11px] font-semibold text-stone-500 hover:text-[#189e4b] flex items-center justify-center gap-1 transition-colors"
               >
-                <MessageCircle size={14} className="text-[#189e4b]" />
-                <span>WhatsApp Granja Jara</span>
+                <MessageCircle size={12} />
+                <span>Caso urgente o pedido grande: WhatsApp</span>
               </a>
               <p className="text-[11px] text-stone-400 flex items-center gap-1.5">
                 <Clock size={11} className="shrink-0" />
@@ -1679,8 +1623,7 @@ export default function CuentaPortal() {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setSelectedOrderId(order.id);
-                                  setActiveTabOverride('mensajes');
+                                  openWebChat(undefined, order.id);
                                 }}
                                 className="min-h-[38px] px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-forest-50 border border-stone-200 text-xs font-bold text-forest-900 inline-flex items-center justify-center whitespace-nowrap cursor-pointer transition-colors"
                               >
@@ -1704,184 +1647,7 @@ export default function CuentaPortal() {
             )}
 
             {/* ====================================================
-                PESTAÑA 2: MENSAJES (selector compacto < xl, 2 columnas xl+)
-            ==================================================== */}
-            {activeTab === 'mensajes' && (
-              <div className="space-y-4 xl:space-y-0 xl:grid xl:grid-cols-12 xl:gap-4 items-start">
-                {orders.length === 0 ? (
-                  <div className="xl:col-span-12 bg-white rounded-[26px] border border-stone-200/90 p-10 text-center text-sm text-stone-500">
-                    Cuando realices un pedido podrás chatear directamente con Granja Jara aquí.
-                  </div>
-                ) : (
-                  <>
-                    {/* Selector compacto de hilos para móvil, tablet y laptop (< xl) */}
-                    <div className="xl:hidden flex flex-wrap items-center gap-2">
-                      {orders.map((order) => {
-                        const active = order.id === activeChatOrder?.id;
-                        const count = order.order_messages?.length ?? 0;
-                        return (
-                          <button
-                            key={order.id}
-                            type="button"
-                            onClick={() => setSelectedOrderId(order.id)}
-                            className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-[transform,background-color,color] duration-150 active:scale-[0.97] ${
-                              active
-                                ? 'bg-forest-900 text-white border-forest-900 shadow-2xs'
-                                : 'bg-white text-forest-900 border-stone-200 hover:border-forest-300'
-                            }`}
-                          >
-                            <span className="font-mono">#{order.code}</span>
-                            {count > 0 && (
-                              <span
-                                className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
-                                  active
-                                    ? 'bg-yolk-500 text-forest-900'
-                                    : 'bg-cream-100 text-stone-600'
-                                }`}
-                              >
-                                {count}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Lista lateral de hilos solo en pantallas amplias (xl+) */}
-                    <div className="hidden xl:block xl:col-span-4 bg-white rounded-[24px] border border-stone-200/90 divide-y divide-stone-100 overflow-hidden shadow-2xs">
-                      {orders.map((order) => {
-                        const active = order.id === activeChatOrder?.id;
-                        const msgs = order.order_messages ?? [];
-                        const last = msgs[msgs.length - 1];
-                        return (
-                          <button
-                            key={order.id}
-                            type="button"
-                            onClick={() => setSelectedOrderId(order.id)}
-                            className={`w-full p-4 text-left transition-colors cursor-pointer ${
-                              active ? 'bg-forest-50' : 'hover:bg-cream-100/70'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-xs font-extrabold text-forest-900">
-                                Pedido #{order.code}
-                              </span>
-                              <span className="text-[11px] text-stone-400 shrink-0">
-                                {last
-                                  ? formatRelativeTime(last.created_at)
-                                  : formatRelativeTime(order.created_at)}
-                              </span>
-                            </div>
-                            <p className="text-xs text-stone-600 truncate mt-1">
-                              {last
-                                ? `${last.sender === 'admin' ? 'Granja Jara: ' : 'Tú: '}${last.body}`
-                                : 'Sin mensajes todavía'}
-                            </p>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {activeChatOrder && (
-                      <div className="xl:col-span-8 bg-white rounded-[24px] border border-stone-200/90 shadow-2xs overflow-hidden">
-                        <div className="px-4 sm:px-5 py-3.5 border-b border-stone-100 flex items-center justify-between gap-2 bg-cream-50">
-                          <div className="min-w-0">
-                            <p className="font-serif text-base font-bold text-forest-900 truncate">
-                              Pedido #{activeChatOrder.code}
-                            </p>
-                            <p className="text-[11px] text-stone-500">
-                              Chat directo con Granja Jara
-                            </p>
-                          </div>
-                          <Link
-                            href={`/pedido/${activeChatOrder.code}?token=${activeChatOrder.tracking_token}`}
-                            className="px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-forest-900 hover:text-white text-forest-900 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
-                          >
-                            <span>Detalle</span>
-                            <ExternalLink size={12} />
-                          </Link>
-                        </div>
-
-                        <div className="p-4 space-y-2.5 min-h-[280px] max-h-96 overflow-y-auto bg-cream-100/50">
-                          {(activeChatOrder.order_messages ?? []).length === 0 ? (
-                            <p className="text-xs text-stone-500 text-center py-8">
-                              Escribe tu consulta abajo (sobre horario de envío, agencia o disponibilidad).
-                            </p>
-                          ) : (
-                            (activeChatOrder.order_messages ?? []).map((msg) => {
-                              const isClient = msg.sender === 'client';
-                              const isOptimistic = msg.id.startsWith('optimistic-');
-                              return (
-                                <div
-                                  key={msg.id}
-                                  className={`flex flex-col ${isClient ? 'items-end' : 'items-start'}`}
-                                >
-                                  <div
-                                    className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm transition-opacity ${
-                                      isClient
-                                        ? 'bg-forest-900 text-white rounded-tr-sm'
-                                        : 'bg-white border border-stone-200 text-forest-900 rounded-tl-sm'
-                                    } ${isOptimistic ? 'opacity-75' : ''}`}
-                                  >
-                                    <p className="whitespace-pre-wrap break-words text-justify leading-relaxed">
-                                      {msg.body}
-                                    </p>
-                                  </div>
-                                  <span className="text-[10px] text-stone-400 mt-0.5 px-1">
-                                    {isOptimistic
-                                      ? 'Enviando...'
-                                      : `${isClient ? 'Tú' : 'Granja Jara'} · ${formatRelativeTime(msg.created_at)}`}
-                                  </span>
-                                </div>
-                              );
-                            })
-                          )}
-                        </div>
-
-                        {chatError && (
-                          <div
-                            role="alert"
-                            className="mx-3 mt-2 rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-800 flex items-center gap-2"
-                          >
-                            <AlertCircle size={14} className="shrink-0" />
-                            <span>{chatError}</span>
-                          </div>
-                        )}
-
-                        <form
-                          onSubmit={handleSendMessage}
-                          className="p-3 sm:p-3.5 bg-white border-t border-stone-200 flex items-center gap-2"
-                        >
-                          <input
-                            type="text"
-                            enterKeyHint="send"
-                            value={replyText}
-                            onChange={(e) => setReplyText(e.target.value)}
-                            placeholder="Escribe un mensaje..."
-                            className="flex-1 min-w-0 min-h-[44px] bg-cream-100 border border-stone-200 px-3.5 py-2 rounded-xl text-sm outline-none focus:border-forest-900 focus:bg-white"
-                          />
-                          <button
-                            type="submit"
-                            disabled={sendingMsg || !replyText.trim()}
-                            aria-label="Enviar mensaje"
-                            className="w-11 h-11 rounded-xl bg-yolk-500 hover:bg-yolk-600 disabled:opacity-50 disabled:cursor-not-allowed text-forest-900 flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
-                          >
-                            {sendingMsg ? (
-                              <Loader2 size={16} className="animate-spin" />
-                            ) : (
-                              <Send size={16} />
-                            )}
-                          </button>
-                        </form>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* ====================================================
-                PESTAÑA 3: NOTIFICACIONES
+                PESTAÑA 2: NOTIFICACIONES
             ==================================================== */}
             {activeTab === 'notificaciones' && (
               <div className="bg-white rounded-[26px] border border-stone-200/90 shadow-2xs overflow-hidden">
@@ -2392,27 +2158,35 @@ export default function CuentaPortal() {
                     </div>
                   )}
 
-                  {/* Banner de confirmación cuando ya está activa */}
+                  {/* Tarjetas equilibradas en 2 columnas (tablet/PC) con lenguaje claro para el usuario */}
                   {!loadingMfa && verifiedTotpFactor && !enrollingTotp && (
-                    <div className="space-y-3">
-                      <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/90 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-emerald-950">
-                        <span className="inline-flex items-start sm:items-center gap-2 font-semibold leading-relaxed">
-                          <CheckCircle2 size={16} className="text-emerald-700 shrink-0 mt-0.5 sm:mt-0" />
-                          <span>
-                            Tu acceso en {isAdmin ? '/cuenta, /checkout y /admin' : '/cuenta y /checkout'} solicita código de 6 dígitos en dispositivos nuevos.
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
+                      <div className="rounded-2xl bg-emerald-50/75 border border-emerald-200/90 p-4 flex flex-col justify-between gap-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 text-xs font-bold text-emerald-950">
+                            <CheckCircle2 size={16} className="text-emerald-700 shrink-0" />
+                            <span>Verificación activa</span>
                           </span>
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-white/80 border border-emerald-200 text-[11px] text-emerald-900 font-semibold w-fit shrink-0">
-                          {verifiedTotpFactor.friendly_name || 'App autenticadora'}
-                        </span>
+                          <span className="px-2.5 py-0.5 rounded-full bg-white/90 border border-emerald-200 text-[11px] text-emerald-900 font-semibold shrink-0">
+                            {verifiedTotpFactor.friendly_name || 'App autenticadora'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-emerald-950/90 leading-relaxed text-justify">
+                          Tu cuenta está protegida: te pediremos un código de 6 dígitos cada vez que ingreses desde un dispositivo nuevo.
+                        </p>
                       </div>
 
-                      <div className="rounded-2xl bg-cream-100/90 border border-stone-200/80 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                        <div className="space-y-1 min-w-0">
-                          <p className="font-bold text-forest-900">
-                            Dispositivos confiables ({trustedDevices.length})
-                          </p>
-                          <p className="text-[11px] text-stone-600 text-justify leading-relaxed">
+                      <div className="rounded-2xl bg-cream-100/90 border border-stone-200/80 p-4 flex flex-col justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-bold text-forest-900">
+                              Dispositivos confiables ({trustedDevices.length})
+                            </p>
+                            <span className="text-[11px] font-medium text-stone-500">
+                              Hasta {TRUSTED_MFA_DAYS} días
+                            </span>
+                          </div>
+                          <p className="text-xs text-stone-600 text-justify leading-relaxed">
                             {trustedDevices.length > 0
                               ? (() => {
                                   const counts = new Map<string, number>();
@@ -2427,9 +2201,9 @@ export default function CuentaPortal() {
                                       qty > 1 ? `${label} (×${qty})` : label
                                     )
                                     .join(' · ');
-                                  return `Recordados hasta por ${TRUSTED_MFA_DAYS} días: ${summary}.`;
+                                  return `Activos ahora: ${summary}.`;
                                 })()
-                              : `Al iniciar sesión puedes marcar "Confiar en este dispositivo por ${TRUSTED_MFA_DAYS} días" para no pedir el código a cada rato.`}
+                              : `Al iniciar sesión puedes recordar este equipo para no pedir el código durante ${TRUSTED_MFA_DAYS} días.`}
                           </p>
                         </div>
                         {trustedDevices.length > 0 && (
@@ -2437,9 +2211,9 @@ export default function CuentaPortal() {
                             type="button"
                             disabled={revokingDevices}
                             onClick={() => setRevokeDevicesDialogOpen(true)}
-                            className="w-full sm:w-auto min-h-[38px] px-3.5 rounded-xl bg-white hover:bg-red-50 border border-stone-200 hover:border-red-200 text-stone-700 hover:text-red-700 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors shrink-0"
+                            className="w-full sm:w-fit min-h-[36px] px-3.5 rounded-xl bg-white hover:bg-red-50 border border-stone-200 hover:border-red-200 text-stone-700 hover:text-red-700 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
                           >
-                            Revocar confianza
+                            Revocar dispositivos confiables
                           </button>
                         )}
                       </div>
