@@ -20,12 +20,10 @@ import {
   authListMfaFactors,
   authSignInRaw,
   authVerifyTotp,
-  isCurrentDeviceTrustedForMfa,
+  saveStoredCustomerSession,
   saveStoredSession,
   signOutSession,
   signUpAdminAccount,
-  TRUSTED_MFA_DAYS,
-  trustCurrentDeviceForMfa,
   verifyIsAdmin,
 } from '@/lib/supabase';
 import type { AuthSession } from '@/lib/types';
@@ -54,7 +52,6 @@ export default function AdminLogin({
     factorId: string;
   } | null>(null);
   const [mfaCode, setMfaCode] = useState('');
-  const [trustDevice, setTrustDevice] = useState(true);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,29 +61,29 @@ export default function AdminLogin({
     try {
       if (mode === 'login') {
         const rawSession = await authSignInRaw(email, password);
-        const isAdmin = await verifyIsAdmin(rawSession.access_token);
-        if (!isAdmin) {
+        let factors;
+        try {
+          const isAdmin = await verifyIsAdmin(rawSession.access_token);
+          if (!isAdmin) {
+            throw new Error(
+              'Esta cuenta no está autorizada como administrador de Granja Jara.'
+            );
+          }
+          factors = await authListMfaFactors(rawSession.access_token);
+        } catch (authCheckErr) {
           await signOutSession(rawSession.access_token).catch(() => {});
-          throw new Error(
-            'Esta cuenta no está autorizada como administrador de Granja Jara.'
-          );
+          throw authCheckErr;
         }
-        const factors = await authListMfaFactors(rawSession.access_token).catch(() => []);
         const verifiedTotp = factors.find(
           (f) => f.factor_type === 'totp' && f.status === 'verified'
         );
         if (verifiedTotp) {
-          const trusted = await isCurrentDeviceTrustedForMfa(
-            rawSession.access_token,
-            rawSession.user.id
-          ).catch(() => false);
-          if (!trusted) {
-            setMfaChallenge({ pendingSession: rawSession, factorId: verifiedTotp.id });
-            setMfaCode('');
-            return;
-          }
+          setMfaChallenge({ pendingSession: rawSession, factorId: verifiedTotp.id });
+          setMfaCode('');
+          return;
         }
         saveStoredSession(rawSession);
+        saveStoredCustomerSession(rawSession);
         onSuccess(rawSession);
       } else {
         const res = await signUpAdminAccount(email, password);
@@ -117,14 +114,8 @@ export default function AdminLogin({
         mfaChallenge.factorId,
         mfaCode
       );
-      if (trustDevice) {
-        await trustCurrentDeviceForMfa(
-          upgraded.access_token,
-          upgraded.user.id,
-          TRUSTED_MFA_DAYS
-        ).catch(() => {});
-      }
       saveStoredSession(upgraded);
+      saveStoredCustomerSession(upgraded);
       setMfaChallenge(null);
       setMfaCode('');
       onSuccess(upgraded);
@@ -185,7 +176,10 @@ export default function AdminLogin({
               </div>
 
               {error && (
-                <div className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
+                <div
+                  role="alert"
+                  className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2"
+                >
                   <AlertCircle size={15} className="shrink-0 mt-0.5" />
                   <span>{error}</span>
                 </div>
@@ -213,20 +207,6 @@ export default function AdminLogin({
                   />
                 </div>
 
-                <label className="flex items-start gap-2.5 px-1 text-xs text-stone-600 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={trustDevice}
-                    onChange={(e) => setTrustDevice(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-stone-300 accent-forest-900 cursor-pointer shrink-0"
-                  />
-                  <span className="leading-snug text-justify">
-                    Confiar en este dispositivo por{' '}
-                    <strong className="text-forest-900">{TRUSTED_MFA_DAYS} días</strong> para no
-                    pedir el código cada vez que ingreses.
-                  </span>
-                </label>
-
                 <button
                   type="submit"
                   disabled={loading || mfaCode.length !== 6}
@@ -241,6 +221,8 @@ export default function AdminLogin({
                 <button
                   type="button"
                   onClick={() => {
+                    const pendingToken = mfaChallenge.pendingSession.access_token;
+                    void signOutSession(pendingToken).catch(() => {});
                     setMfaChallenge(null);
                     setMfaCode('');
                     setError(null);
@@ -300,7 +282,10 @@ export default function AdminLogin({
           </div>
 
           {error && (
-            <div className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
+            <div
+              role="alert"
+              className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2"
+            >
               <AlertCircle size={15} className="shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>

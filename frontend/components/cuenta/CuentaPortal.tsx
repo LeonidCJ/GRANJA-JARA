@@ -37,6 +37,7 @@ import {
   MessageCircle,
   Loader2,
   Check,
+  X,
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import AlertDialog from '@/components/ui/AlertDialog';
@@ -67,6 +68,7 @@ import {
   authUpdatePassword,
   authVerifyTotp,
   customerFetchOrders,
+  getJwtAal,
   listTrustedMfaDevices,
   revokeAllTrustedMfaDevices,
   TRUSTED_MFA_DAYS,
@@ -317,9 +319,12 @@ export default function CuentaPortal() {
   const [enrollingTotp, setEnrollingTotp] = useState<MfaEnrollResult | null>(null);
   const [totpVerifyCode, setTotpVerifyCode] = useState('');
   const [mfaBusy, setMfaBusy] = useState(false);
+  const [mfaLoadError, setMfaLoadError] = useState<string | null>(null);
   const [mfaError, setMfaError] = useState<string | null>(null);
   const [mfaSuccess, setMfaSuccess] = useState<string | null>(null);
   const [disableMfaDialog, setDisableMfaDialog] = useState<MfaFactor | null>(null);
+  const [disableMfaCode, setDisableMfaCode] = useState('');
+  const [disableMfaError, setDisableMfaError] = useState<string | null>(null);
 
   const [newEmailInput, setNewEmailInput] = useState('');
   const [emailTouched, setEmailTouched] = useState(false);
@@ -367,9 +372,13 @@ export default function CuentaPortal() {
       ]);
       setMfaFactors(factors);
       setTrustedDevices(devices);
-    } catch {
-      setMfaFactors([]);
-      setTrustedDevices([]);
+      setMfaLoadError(null);
+    } catch (err) {
+      setMfaLoadError(
+        err instanceof Error
+          ? err.message
+          : 'No pudimos verificar el estado de seguridad 2FA de tu cuenta. Intenta nuevamente.'
+      );
     } finally {
       setLoadingMfa(false);
     }
@@ -398,6 +407,28 @@ export default function CuentaPortal() {
     () => mfaFactors.find((f) => f.factor_type === 'totp' && f.status === 'verified') ?? null,
     [mfaFactors]
   );
+
+  const disableMfaNeedsStepUp = Boolean(
+    session && disableMfaDialog && getJwtAal(session.access_token) !== 'aal2'
+  );
+
+  useEffect(() => {
+    if (!disableMfaNeedsStepUp) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !mfaBusy) {
+        setDisableMfaDialog(null);
+        setDisableMfaCode('');
+        setDisableMfaError(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [disableMfaNeedsStepUp, mfaBusy]);
 
   const fullName = profileDraft.full_name ?? profile?.full_name ?? '';
   const nickname = profileDraft.nickname ?? profile?.nickname ?? '';
@@ -650,8 +681,17 @@ export default function CuentaPortal() {
       setEnrollingTotp(null);
       setTotpVerifyCode('');
       setMfaSuccess('¡Doble autenticación activada! Tu cuenta ahora solicita un código de 6 dígitos al ingresar.');
-      const nextFactors = await authListMfaFactors(upgraded.access_token).catch(() => []);
-      setMfaFactors(nextFactors);
+      try {
+        const nextFactors = await authListMfaFactors(upgraded.access_token);
+        setMfaFactors(nextFactors);
+        setMfaLoadError(null);
+      } catch (refreshErr) {
+        setMfaLoadError(
+          refreshErr instanceof Error
+            ? refreshErr.message
+            : 'No pudimos actualizar el estado de seguridad 2FA de tu cuenta.'
+        );
+      }
     } catch (err) {
       setMfaError(
         err instanceof Error ? err.message : 'Código incorrecto o expirado.'
@@ -663,19 +703,70 @@ export default function CuentaPortal() {
 
   const handleConfirmDisableMfa = async () => {
     if (!session || !disableMfaDialog) return;
+    const needsStepUp = getJwtAal(session.access_token) !== 'aal2';
+    if (needsStepUp && disableMfaCode.length !== 6) {
+      setDisableMfaError('Ingresa los 6 dígitos de tu app autenticadora.');
+      return;
+    }
+
     setMfaBusy(true);
     setMfaError(null);
+    setDisableMfaError(null);
     setMfaSuccess(null);
+    let steppedUp = !needsStepUp;
+    let upgradedSession: AuthSession | null = null;
     try {
-      await authUnenrollFactor(session.access_token, disableMfaDialog.id);
+      let activeSession = session;
+      if (needsStepUp) {
+        const upgraded = await authVerifyTotp(
+          session.access_token,
+          disableMfaDialog.id,
+          disableMfaCode
+        );
+        upgradedSession = upgraded;
+        activeSession = upgraded;
+        steppedUp = true;
+      }
+      await authUnenrollFactor(activeSession.access_token, disableMfaDialog.id);
+      await revokeAllTrustedMfaDevices(
+        activeSession.access_token,
+        activeSession.user.id
+      ).catch(() => {});
       setDisableMfaDialog(null);
-      setMfaSuccess('La doble autenticación fue desactivada.');
-      await loadMfaFactors();
-    } catch (err) {
-      setMfaError(
-        err instanceof Error ? err.message : 'No se pudo desactivar el 2FA.'
+      setDisableMfaCode('');
+      setDisableMfaError(null);
+      setTrustedDevices([]);
+      setMfaSuccess(
+        'La doble autenticación fue desactivada y los dispositivos confiables fueron revocados.'
       );
-      setDisableMfaDialog(null);
+      if (upgradedSession) {
+        updateSession(upgradedSession);
+      }
+      try {
+        const nextFactors = await authListMfaFactors(activeSession.access_token);
+        setMfaFactors(nextFactors);
+        setMfaLoadError(null);
+      } catch (refreshErr) {
+        setMfaLoadError(
+          refreshErr instanceof Error
+            ? refreshErr.message
+            : 'No pudimos actualizar el estado de seguridad 2FA de tu cuenta.'
+        );
+      }
+    } catch (err) {
+      if (upgradedSession) {
+        updateSession(upgradedSession);
+      }
+      const message =
+        err instanceof Error ? err.message : 'No se pudo desactivar el 2FA.';
+      if (needsStepUp && !steppedUp) {
+        setDisableMfaError(message);
+      } else {
+        setMfaError(message);
+        setDisableMfaDialog(null);
+        setDisableMfaCode('');
+        setDisableMfaError(null);
+      }
     } finally {
       setMfaBusy(false);
     }
@@ -2142,19 +2233,27 @@ export default function CuentaPortal() {
                           </h2>
                           <span
                             className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                              verifiedTotpFactor
+                              mfaLoadError
+                                ? 'bg-red-50 text-red-800 border border-red-200'
+                                : verifiedTotpFactor
                                 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                                 : 'bg-amber-50 text-amber-800 border border-amber-200'
                             }`}
                           >
                             <span
                               className={`w-1.5 h-1.5 rounded-full ${
-                                verifiedTotpFactor ? 'bg-emerald-600' : 'bg-amber-500'
+                                mfaLoadError
+                                  ? 'bg-red-500'
+                                  : verifiedTotpFactor
+                                  ? 'bg-emerald-600'
+                                  : 'bg-amber-500'
                               }`}
                             />
                             <span>
                               {loadingMfa
                                 ? 'Revisando...'
+                                : mfaLoadError
+                                ? 'Sin verificar'
                                 : verifiedTotpFactor
                                 ? 'Activada'
                                 : 'Desactivada'}
@@ -2167,7 +2266,7 @@ export default function CuentaPortal() {
                       </div>
                     </div>
 
-                    {!loadingMfa && !enrollingTotp && !verifiedTotpFactor && (
+                    {!loadingMfa && !mfaLoadError && !enrollingTotp && !verifiedTotpFactor && (
                       <button
                         type="button"
                         disabled={mfaBusy}
@@ -2179,6 +2278,27 @@ export default function CuentaPortal() {
                       </button>
                     )}
                   </div>
+
+                  {mfaLoadError && (
+                    <div
+                      role="alert"
+                      className="rounded-2xl bg-red-50 border border-red-200 p-3.5 text-xs text-red-800 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <span className="inline-flex items-start gap-2 min-w-0 flex-1">
+                        <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                        <span>{mfaLoadError}</span>
+                      </span>
+                      <button
+                        type="button"
+                        disabled={loadingMfa}
+                        onClick={() => void loadMfaFactors()}
+                        className="px-3 py-1.5 rounded-xl bg-white border border-red-200 text-xs font-bold text-red-800 hover:bg-red-100/60 cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5 shrink-0"
+                      >
+                        <RefreshCw size={12} className={loadingMfa ? 'animate-spin' : ''} />
+                        <span>Reintentar</span>
+                      </button>
+                    </div>
+                  )}
 
                   {mfaError && (
                     <div
@@ -2198,7 +2318,7 @@ export default function CuentaPortal() {
                   )}
 
                   {/* Guía clara de 3 pasos cuando está desactivada */}
-                  {!loadingMfa && !verifiedTotpFactor && !enrollingTotp && (
+                  {!loadingMfa && !mfaLoadError && !verifiedTotpFactor && !enrollingTotp && (
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                       <div className="rounded-2xl bg-cream-100/90 border border-stone-200/80 p-3.5 space-y-1">
                         <p className="text-xs font-bold text-forest-900">1. Abre tu app</p>
@@ -2222,7 +2342,7 @@ export default function CuentaPortal() {
                   )}
 
                   {/* Filas limpias de configuración cuando 2FA está activa (sin cajas anidadas ni botón flotante) */}
-                  {!loadingMfa && verifiedTotpFactor && !enrollingTotp && (
+                  {!loadingMfa && !mfaLoadError && verifiedTotpFactor && !enrollingTotp && (
                     <div className="divide-y divide-stone-100 border-t border-stone-100 -mb-1">
                       {/* Fila 1: Método activo */}
                       <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2243,7 +2363,12 @@ export default function CuentaPortal() {
                         <button
                           type="button"
                           disabled={mfaBusy}
-                          onClick={() => setDisableMfaDialog(verifiedTotpFactor)}
+                          onClick={() => {
+                            setDisableMfaCode('');
+                            setDisableMfaError(null);
+                            setMfaError(null);
+                            setDisableMfaDialog(verifiedTotpFactor);
+                          }}
                           className="w-full sm:w-auto sm:min-w-[116px] min-h-[38px] px-4 rounded-xl bg-white hover:bg-red-50 border border-stone-200 hover:border-red-200 text-stone-700 hover:text-red-700 text-xs font-bold inline-flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                         >
                           Desactivar
@@ -2759,18 +2884,146 @@ export default function CuentaPortal() {
         onCancel={() => setLogoutDialogOpen(false)}
       />
 
-      {/* AlertDialog: Desactivar 2FA */}
-      <AlertDialog
-        open={Boolean(disableMfaDialog)}
-        tone="danger"
-        title="¿Desactivar doble autenticación?"
-        description="Tu cuenta dejará de pedir el código de 6 dígitos al iniciar sesión y dependerá únicamente de tu contraseña."
-        confirmLabel="Sí, desactivar 2FA"
-        cancelLabel="Mantener protegida"
-        busy={mfaBusy}
-        onConfirm={handleConfirmDisableMfa}
-        onCancel={() => setDisableMfaDialog(null)}
-      />
+      {/* AlertDialog: Desactivar 2FA (directo si ya es aal2; solicita TOTP si es aal1) */}
+      {disableMfaDialog && disableMfaNeedsStepUp ? (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby={`${baseId}-disable-mfa-title`}
+          aria-describedby={`${baseId}-disable-mfa-desc`}
+          onClick={() => {
+            if (!mfaBusy) {
+              setDisableMfaDialog(null);
+              setDisableMfaCode('');
+              setDisableMfaError(null);
+            }
+          }}
+          className="fixed inset-0 z-[110] bg-earth-900/55 backdrop-blur-[3px] p-4 flex items-center justify-center animate-backdrop-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[420px] rounded-[26px] bg-white border border-stone-200/90 shadow-2xl p-6 space-y-5 animate-popover relative"
+          >
+            <button
+              type="button"
+              disabled={mfaBusy}
+              onClick={() => {
+                setDisableMfaDialog(null);
+                setDisableMfaCode('');
+                setDisableMfaError(null);
+              }}
+              aria-label="Cerrar diálogo"
+              className="absolute top-4 right-4 w-9 h-9 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <X size={16} />
+            </button>
+
+            <div className="flex items-start gap-3.5 pr-7">
+              <span className="w-11 h-11 rounded-2xl border bg-red-50 text-red-600 border-red-200/80 flex items-center justify-center shrink-0">
+                <ShieldCheck size={21} strokeWidth={2.2} />
+              </span>
+              <div className="space-y-1.5 min-w-0">
+                <h2
+                  id={`${baseId}-disable-mfa-title`}
+                  className="font-serif text-xl font-bold text-forest-900 leading-snug"
+                >
+                  Confirma para desactivar 2FA
+                </h2>
+                <p
+                  id={`${baseId}-disable-mfa-desc`}
+                  className="text-sm text-stone-600 leading-relaxed text-justify"
+                >
+                  Por seguridad, ingresa el código de 6 dígitos de tu app autenticadora para desactivar la doble autenticación y revocar los dispositivos confiables.
+                </p>
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleConfirmDisableMfa();
+              }}
+              className="space-y-4"
+            >
+              <div>
+                <label htmlFor={`${baseId}-disable-mfa-code`} className="sr-only">
+                  Código de 6 dígitos de tu app autenticadora
+                </label>
+                <input
+                  id={`${baseId}-disable-mfa-code`}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  required
+                  maxLength={6}
+                  pattern="[0-9]{6}"
+                  value={disableMfaCode}
+                  onChange={(e) => {
+                    setDisableMfaCode(
+                      e.target.value.replace(/[^0-9]/g, '').slice(0, 6)
+                    );
+                    if (disableMfaError) setDisableMfaError(null);
+                  }}
+                  placeholder="000000"
+                  className="w-full min-h-[52px] bg-cream-100 border border-stone-200 px-4 py-2.5 rounded-2xl text-center font-mono text-2xl font-bold tracking-[0.35em] text-forest-900 outline-none focus:border-forest-900 focus:bg-white"
+                />
+              </div>
+
+              {disableMfaError && (
+                <div
+                  role="alert"
+                  className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2"
+                >
+                  <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                  <span>{disableMfaError}</span>
+                </div>
+              )}
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={mfaBusy}
+                  onClick={() => {
+                    setDisableMfaDialog(null);
+                    setDisableMfaCode('');
+                    setDisableMfaError(null);
+                  }}
+                  className="min-h-[44px] px-4 rounded-xl bg-cream-100 hover:bg-cream-200 border border-stone-200 text-stone-700 text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Mantener protegida
+                </button>
+                <button
+                  type="submit"
+                  disabled={mfaBusy || disableMfaCode.length !== 6}
+                  className="min-h-[44px] px-5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                >
+                  {mfaBusy && <Loader2 size={15} className="animate-spin" />}
+                  <span>
+                    {mfaBusy ? 'Verificando...' : 'Verificar y desactivar 2FA'}
+                  </span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : (
+        <AlertDialog
+          open={Boolean(disableMfaDialog)}
+          tone="danger"
+          title="¿Desactivar doble autenticación?"
+          description="Tu cuenta dejará de pedir el código de 6 dígitos al iniciar sesión, se revocarán tus dispositivos confiables y dependerá únicamente de tu contraseña."
+          confirmLabel="Sí, desactivar 2FA"
+          cancelLabel="Mantener protegida"
+          busy={mfaBusy}
+          onConfirm={handleConfirmDisableMfa}
+          onCancel={() => {
+            setDisableMfaDialog(null);
+            setDisableMfaCode('');
+            setDisableMfaError(null);
+          }}
+        />
+      )}
 
       {/* AlertDialog: Revocar dispositivos confiables 2FA */}
       <AlertDialog

@@ -179,6 +179,17 @@ export interface TrustedMfaDevice {
   last_used_at: string;
 }
 
+export interface AdminApprovePaymentResult {
+  order_id: string;
+  order_code: string;
+  payment_status: PaymentStatus;
+  order_status: OrderStatus;
+  already_approved: boolean;
+  ledger_entry_id: string | null;
+  ledger_created: boolean;
+  notified_customer: boolean;
+}
+
 export interface AdminStorageUsage {
   voucher_files: number;
   voucher_bytes: number;

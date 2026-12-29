@@ -1,0 +1,41 @@
+{
+  "version": "1.0",
+  "projectName": "Granja Jara",
+  "stack": "nextjs-supabase",
+  "packageManager": "npm",
+  "stopGate": true,
+  "checks": {
+    "typecheck": {
+      "enabled": true,
+      "command": "npm --prefix frontend run typecheck",
+      "required": true
+    },
+    "lint": {
+      "enabled": true,
+      "command": "npm --prefix frontend run lint",
+      "required": true
+    },
+    "test": {
+      "enabled": false,
+      "command": "",
+      "required": false
+    },
+    "build": {
+      "enabled": true,
+      "command": "npm --prefix frontend run build",
+      "required": true
+    }
+  },
+  "devServer": {
+    "command": "npm --prefix frontend run dev",
+    "url": "http://localhost:3000"
+  },
+  "protectedPaths": [
+    ".env",
+    ".env.local",
+    ".env.production",
+    "frontend/.env",
+    "frontend/.env.local",
+    "frontend/.env.production"
+  ]
+}
