@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import AlertDialog from '@/components/ui/AlertDialog';
 import {
-  adminCreateLedgerEntry,
+  adminApproveOrderPayment,
   adminGetSignedVoucherUrl,
   adminNotifyCustomer,
   adminSendMessage,
@@ -109,6 +109,10 @@ export default function AdminPagosView({
 
   const activeOrder =
     queue.find((o) => o.id === selectedId) ?? paginatedQueue[0] ?? queue[0] ?? null;
+  const hasValidTotal =
+    activeOrder !== null &&
+    activeOrder.total_amount !== null &&
+    Number(activeOrder.total_amount) > 0;
   const activeVoucherPath = activeOrder?.voucher_path ?? null;
   const voucherUrl =
     activeVoucherPath && signedCache?.path === activeVoucherPath ? signedCache.url : null;
@@ -146,46 +150,27 @@ export default function AdminPagosView({
 
   const handleApprove = async () => {
     if (!activeOrder) return;
+    if (!hasValidTotal) {
+      setApproveDialogOpen(false);
+      setErrorMsg(
+        'Define primero un monto total válido mayor a S/ 0.00 en la pestaña Pedidos antes de aprobar el pago.'
+      );
+      return;
+    }
     setBusy(true);
     setFeedback(null);
     setErrorMsg(null);
     try {
-      await adminUpdateOrder(activeOrder.id, {
-        payment_status: 'approved',
-        order_status:
-          activeOrder.order_status === 'new' ? 'to_dispatch' : activeOrder.order_status,
-        observation_reason: null,
-        unread_admin: false,
-      });
-
-      if (activeOrder.total_amount && Number(activeOrder.total_amount) > 0) {
-        await adminCreateLedgerEntry({
-          entry_type: 'venta',
-          concept: `Pedido #${activeOrder.code} · ${activeOrder.client_name}`,
-          payment_method: activeOrder.payment_method,
-          amount: Number(activeOrder.total_amount),
-          order_id: activeOrder.id,
-          notes: activeOrder.operation_number ? `Op. ${activeOrder.operation_number}` : '',
-        }).catch(() => {});
-      }
-
-      await adminSendMessage(
-        activeOrder.id,
-        '¡Pago verificado y aprobado! Ya estamos preparando tu pedido para la entrega.'
-      ).catch(() => {});
-      await adminNotifyCustomer({
-        userId: activeOrder.customer_user_id,
-        orderId: activeOrder.id,
-        orderCode: activeOrder.code,
-        kind: 'payment_approved',
-        title: `Pago aprobado · Pedido #${activeOrder.code}`,
-        body: 'Tu comprobante fue validado por Granja Jara. Estamos preparando tu entrega.',
-      }).catch(() => {});
-
+      const result = await adminApproveOrderPayment(activeOrder.id);
       setApproveDialogOpen(false);
-      setFeedback(`Pago de #${activeOrder.code} aprobado y registrado en Finanzas.`);
+      setFeedback(
+        result.already_approved
+          ? `El pago de #${activeOrder.code} ya figuraba aprobado en Finanzas.`
+          : `Pago de #${activeOrder.code} aprobado y registrado en Finanzas.`
+      );
       await onRefresh();
     } catch (err) {
+      setApproveDialogOpen(false);
       setErrorMsg(
         err instanceof Error
           ? err.message
@@ -518,26 +503,43 @@ export default function AdminPagosView({
                     </div>
 
                     {activeOrder.payment_status !== 'approved' && (
-                      <div className="grid grid-cols-2 gap-3">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => setApproveDialogOpen(true)}
-                          className="min-h-[48px] px-3 bg-forest-900 hover:bg-forest-800 disabled:opacity-60 text-white rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-soft transition-[transform,background-color] duration-150 active:scale-[0.97]"
-                        >
-                          <Check size={17} strokeWidth={2.6} className="text-yolk-500 shrink-0" />
-                          <span>{busy ? 'Guardando...' : 'Aprobar pago'}</span>
-                        </button>
+                      <div className="space-y-2.5">
+                        <div className="grid grid-cols-2 gap-3">
+                          <button
+                            type="button"
+                            disabled={busy || !hasValidTotal}
+                            onClick={() => {
+                              if (hasValidTotal) setApproveDialogOpen(true);
+                            }}
+                            className="min-h-[48px] px-3 bg-forest-900 hover:bg-forest-800 disabled:opacity-55 disabled:cursor-not-allowed text-white rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-soft transition-[transform,background-color] duration-150 active:scale-[0.97]"
+                          >
+                            <Check size={17} strokeWidth={2.6} className="text-yolk-500 shrink-0" />
+                            <span>{busy ? 'Guardando...' : 'Aprobar pago'}</span>
+                          </button>
 
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => setShowObserveForm((v) => !v)}
-                          className="min-h-[48px] px-3 bg-yolk-500 hover:bg-yolk-600 disabled:opacity-60 text-forest-900 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-vibrant transition-[transform,background-color] duration-150 active:scale-[0.97]"
-                        >
-                          <Search size={16} strokeWidth={2.4} className="shrink-0" />
-                          <span>Pedir otra captura</span>
-                        </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setShowObserveForm((v) => !v)}
+                            className="min-h-[48px] px-3 bg-yolk-500 hover:bg-yolk-600 disabled:opacity-60 text-forest-900 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-vibrant transition-[transform,background-color] duration-150 active:scale-[0.97]"
+                          >
+                            <Search size={16} strokeWidth={2.4} className="shrink-0" />
+                            <span>Pedir otra captura</span>
+                          </button>
+                        </div>
+
+                        {!hasValidTotal && (
+                          <p
+                            role="note"
+                            className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900 flex items-start gap-2 leading-relaxed"
+                          >
+                            <AlertCircle size={14} className="shrink-0 mt-0.5 text-amber-700" />
+                            <span>
+                              Define primero un monto total mayor a S/ 0.00 en la pestaña{' '}
+                              <strong className="font-bold">Pedidos</strong> antes de aprobar este pago.
+                            </span>
+                          </p>
+                        )}
                       </div>
                     )}
 

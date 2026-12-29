@@ -1,4 +1,5 @@
 import type {
+  AdminApprovePaymentResult,
   AdminStorageUsage,
   AuthSession,
   BusinessSettings,
@@ -66,6 +67,24 @@ function sanitizeRestError(raw: string | undefined, status: number): string {
   }
   if (lower.includes('order_immutable_field:')) {
     return 'No tienes permiso para modificar esos datos del pedido.';
+  }
+  if (lower.includes('support_message_immutable_field:')) {
+    return 'Solo puedes marcar como leídos los mensajes enviados por Granja Jara.';
+  }
+  if (lower.includes('mfa_aal2_required:')) {
+    return 'Se requiere verificación en dos pasos (2FA) activa para completar esta acción.';
+  }
+  if (lower.includes('admin_only:')) {
+    return 'Solo un administrador con verificación 2FA activa puede realizar esta acción.';
+  }
+  if (lower.includes('order_not_found:')) {
+    return 'El pedido indicado no existe o ya no está disponible.';
+  }
+  if (lower.includes('order_cancelled:')) {
+    return 'No se puede aprobar el pago de un pedido cancelado.';
+  }
+  if (lower.includes('invalid_order_amount:')) {
+    return 'Define primero un monto total válido mayor a S/ 0.00 antes de aprobar el pago.';
   }
   if (status === 401 || lower.includes('jwt expired')) {
     return 'Tu sesión venció. Vuelve a iniciar sesión para continuar.';
@@ -233,46 +252,24 @@ function translateAuthError(raw: string | undefined, fallback: string): string {
   return raw;
 }
 
-export async function signInWithPassword(email: string, password: string): Promise<AuthSession> {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE_KEY,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
-  });
-
-  const data = (await res.json()) as {
-    access_token?: string;
-    refresh_token?: string;
-    expires_in?: number;
-    user?: { id: string; email?: string };
-    error_description?: string;
-    msg?: string;
-  };
-
-  if (!res.ok || !data.access_token || !data.user?.email) {
-    throw new Error(
-      translateAuthError(data.error_description || data.msg, 'Correo o contraseña incorrectos.')
-    );
+export function getJwtAal(accessToken: string): 'aal1' | 'aal2' | null {
+  try {
+    const parts = accessToken.split('.');
+    if (parts.length < 2) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const json =
+      typeof window !== 'undefined' && typeof window.atob === 'function'
+        ? window.atob(padded)
+        : Buffer.from(padded, 'base64').toString('utf8');
+    const payload = JSON.parse(json) as { aal?: unknown };
+    if (payload.aal === 'aal1' || payload.aal === 'aal2') {
+      return payload.aal;
+    }
+    return null;
+  } catch {
+    return null;
   }
-
-  const session: AuthSession = {
-    access_token: data.access_token,
-    refresh_token: data.refresh_token ?? '',
-    expires_at: Date.now() + (data.expires_in ?? 3600) * 1000,
-    user: { id: data.user.id, email: data.user.email },
-  };
-
-  const isAdmin = await verifyIsAdmin(session.access_token);
-  if (!isAdmin) {
-    await signOutSession(session.access_token).catch(() => {});
-    throw new Error('Esta cuenta no está autorizada como administrador de Granja Jara.');
-  }
-
-  saveStoredSession(session);
-  return session;
 }
 
 export async function signUpAdminAccount(
@@ -734,7 +731,6 @@ export async function uploadGuestVoucher(
       payment_method: paymentMethod === 'POR_DEFINIR' ? 'YAPE' : paymentMethod,
       payment_status: 'pending',
       operation_number: operationNumber.trim() || null,
-      observation_reason: null,
       unread_admin: true,
     },
   });
@@ -803,6 +799,17 @@ export async function adminUpdateOrder(
     body: patch,
   });
   return rows[0];
+}
+
+export async function adminApproveOrderPayment(
+  orderId: string
+): Promise<AdminApprovePaymentResult> {
+  const accessToken = await getValidAdminToken();
+  return restFetch<AdminApprovePaymentResult>('rpc/admin_approve_order_payment', {
+    method: 'POST',
+    accessToken,
+    body: { p_order_id: orderId },
+  });
 }
 
 export async function adminSendMessage(
@@ -1048,68 +1055,6 @@ export async function getValidCustomerSession(): Promise<AuthSession> {
     if (!refreshed) throw new Error('Tu sesión venció. Vuelve a iniciar sesión.');
     return refreshed;
   }
-  return session;
-}
-
-export async function customerSignIn(email: string, password: string): Promise<AuthSession> {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE_KEY,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
-  });
-
-  const data = (await res.json()) as {
-    access_token?: string;
-    refresh_token?: string;
-    expires_in?: number;
-    user?: { id: string; email?: string };
-    error_description?: string;
-    msg?: string;
-  };
-
-  if (!res.ok || !data.access_token || !data.user?.email) {
-    throw new Error(
-      translateAuthError(data.error_description || data.msg, 'Correo o contraseña incorrectos.')
-    );
-  }
-
-  const session: AuthSession = {
-    access_token: data.access_token,
-    refresh_token: data.refresh_token ?? '',
-    expires_at: Date.now() + (data.expires_in ?? 3600) * 1000,
-    user: { id: data.user.id, email: data.user.email },
-  };
-  saveStoredCustomerSession(session);
-
-  if (typeof window !== 'undefined') {
-    const pendingRaw = window.localStorage.getItem(PENDING_PROFILE_STORAGE_KEY);
-    if (pendingRaw) {
-      try {
-        const pending = JSON.parse(pendingRaw) as {
-          email?: string;
-          full_name?: string;
-          phone?: string;
-          preferred_delivery?: DeliveryMethod;
-          address?: string;
-        };
-        if (pending.email?.toLowerCase() === session.user.email.toLowerCase()) {
-          await customerUpsertProfile({
-            full_name: pending.full_name ?? '',
-            phone: pending.phone ?? '',
-            preferred_delivery: pending.preferred_delivery ?? 'ESTABLECIMIENTO',
-            address: pending.address ?? '',
-          }).catch(() => {});
-          window.localStorage.removeItem(PENDING_PROFILE_STORAGE_KEY);
-        }
-      } catch {
-        window.localStorage.removeItem(PENDING_PROFILE_STORAGE_KEY);
-      }
-    }
-  }
-
   return session;
 }
 
@@ -1477,7 +1422,11 @@ export async function authListMfaFactors(accessToken: string): Promise<MfaFactor
     },
     cache: 'no-store',
   });
-  if (!res.ok) return [];
+  if (!res.ok) {
+    throw new Error(
+      'No pudimos verificar el estado de seguridad 2FA de tu cuenta. Intenta nuevamente.'
+    );
+  }
   const data = (await res.json()) as { factors?: MfaFactor[] };
   return Array.isArray(data.factors) ? data.factors : [];
 }
@@ -1943,10 +1892,10 @@ export async function customerMarkSupportMessagesRead(): Promise<void> {
 export async function adminFetchSupportMessages(): Promise<SupportMessageRecord[]> {
   const accessToken = await getValidAdminToken();
   const rows = await restFetch<SupportMessageRecord[]>(
-    'support_messages?select=*&order=created_at.asc&limit=500',
+    'support_messages?select=*&order=created_at.desc,id.desc&limit=500',
     { accessToken }
   );
-  return Array.isArray(rows) ? rows : [];
+  return Array.isArray(rows) ? [...rows].reverse() : [];
 }
 
 export async function adminSendSupportReply(input: {

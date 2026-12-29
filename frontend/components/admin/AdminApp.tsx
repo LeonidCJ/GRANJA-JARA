@@ -30,12 +30,15 @@ import {
   adminFetchSiteFeedback,
   adminFetchStorageUsage,
   adminFetchSupportMessages,
+  authListMfaFactors,
   fetchBusinessSettings,
   fetchProducts,
+  getJwtAal,
   getStoredCustomerSession,
   getStoredSession,
   refreshAuthSession,
   saveStoredCustomerSession,
+  saveStoredSession,
   signOutSession,
   verifyIsAdmin,
 } from '@/lib/supabase';
@@ -198,8 +201,30 @@ export default function AdminApp() {
           valid = refreshed;
         }
         const ok = await verifyIsAdmin(valid.access_token);
+        if (!ok) {
+          saveStoredSession(null);
+          if (mounted) setSession(null);
+          return;
+        }
+        if (getJwtAal(valid.access_token) !== 'aal2') {
+          try {
+            const factors = await authListMfaFactors(valid.access_token);
+            const hasVerifiedTotp = factors.some(
+              (f) => f.factor_type === 'totp' && f.status === 'verified'
+            );
+            if (hasVerifiedTotp) {
+              saveStoredSession(null);
+              if (mounted) setSession(null);
+              return;
+            }
+          } catch {
+            saveStoredSession(null);
+            if (mounted) setSession(null);
+            return;
+          }
+        }
         if (mounted) {
-          setSession(ok ? valid : null);
+          setSession(valid);
         }
       } catch {
         if (mounted) setSession(null);

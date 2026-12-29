@@ -9,6 +9,7 @@ import {
   Truck,
   Upload,
   Send,
+  AlertCircle,
   AlertTriangle,
   MessageCircle,
   ArrowLeft,
@@ -51,7 +52,7 @@ export default function PedidoTrackingPage({
   const [agencyReceiptUrl, setAgencyReceiptUrl] = useState<string | null>(null);
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Subida/re-subida de comprobante
   const [payMethod, setPayMethod] = useState<PaymentMethod>('YAPE');
@@ -59,15 +60,17 @@ export default function PedidoTrackingPage({
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   // Chat del pedido
   const [msgBody, setMsgBody] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
 
   const loadOrder = useCallback(
     async (silent = false) => {
       if (!token) {
-        setError('Enlace incompleto: falta el token privado de seguimiento del pedido.');
+        setLoadError('Enlace incompleto: falta el token privado de seguimiento del pedido.');
         setLoading(false);
         return;
       }
@@ -78,17 +81,17 @@ export default function PedidoTrackingPage({
             fetchBusinessSettings().catch(() => null),
           ]);
         if (!found) {
-          setError('No encontramos este pedido o el enlace no es válido.');
+          setLoadError('No encontramos este pedido o el enlace no es válido.');
         } else {
           setOrder(found);
           setVoucherUrl(signed);
           setAgencyReceiptUrl(signedReceipt);
-          setError(null);
+          setLoadError(null);
         }
         if (cfg) setSettings(cfg);
       } catch (err) {
         if (!silent) {
-          setError(err instanceof Error ? err.message : 'Error al cargar tu pedido.');
+          setLoadError(err instanceof Error ? err.message : 'Error al cargar tu pedido.');
         }
       } finally {
         if (!silent) setLoading(false);
@@ -131,6 +134,7 @@ export default function PedidoTrackingPage({
     if (!order || !file) return;
     setUploading(true);
     setUploadSuccess(false);
+    setUploadError(null);
     try {
       await uploadGuestVoucher(order.id, token, file, effectivePayMethod, opNumber);
       setFile(null);
@@ -138,7 +142,9 @@ export default function PedidoTrackingPage({
       setUploadSuccess(true);
       await loadOrder(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo subir el comprobante.');
+      setUploadError(
+        err instanceof Error ? err.message : 'No se pudo subir el comprobante.'
+      );
     } finally {
       setUploading(false);
     }
@@ -160,6 +166,7 @@ export default function PedidoTrackingPage({
     };
 
     setMsgBody('');
+    setChatError(null);
     setSendingMsg(true);
     setOrder((prev) =>
       prev
@@ -182,7 +189,9 @@ export default function PedidoTrackingPage({
           : prev
       );
       setMsgBody(trimmed);
-      setError(err instanceof Error ? err.message : 'No se pudo enviar tu mensaje.');
+      setChatError(
+        err instanceof Error ? err.message : 'No se pudo enviar tu mensaje.'
+      );
     } finally {
       setSendingMsg(false);
     }
@@ -227,13 +236,13 @@ export default function PedidoTrackingPage({
     );
   }
 
-  if (error || !order) {
+  if (loadError || !order) {
     return (
       <div className="min-h-[70vh] bg-cream-100 pt-28 pb-16 px-4 flex items-center justify-center text-center">
         <div className="max-w-md bg-white rounded-3xl border border-stone-200 p-8 shadow-soft space-y-4">
           <AlertTriangle size={34} className="mx-auto text-yolk-700" />
           <h1 className="font-serif text-2xl font-bold text-forest-900">Pedido no encontrado</h1>
-          <p className="text-sm text-stone-600">{error}</p>
+          <p className="text-sm text-stone-600">{loadError}</p>
           <Link
             href="/catalogo"
             className="btn-sheen inline-flex items-center gap-2 bg-forest-900 text-white px-6 py-3 rounded-xl text-sm font-semibold"
@@ -629,10 +638,24 @@ export default function PedidoTrackingPage({
                       type="file"
                       accept="image/*"
                       required
-                      onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                      onChange={(e) => {
+                        setFile(e.target.files?.[0] ?? null);
+                        setUploadError(null);
+                        setUploadSuccess(false);
+                      }}
                       className="sr-only"
                     />
                   </label>
+
+                  {uploadError && (
+                    <div
+                      role="alert"
+                      className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2"
+                    >
+                      <AlertCircle size={15} className="shrink-0 mt-0.5 text-red-700" />
+                      <span>{uploadError}</span>
+                    </div>
+                  )}
 
                   <button
                     type="submit"
@@ -714,31 +737,45 @@ export default function PedidoTrackingPage({
               )}
             </div>
 
-            <form
-              onSubmit={handleSendMessage}
-              className="p-4 bg-white border-t border-stone-200 flex items-center gap-2"
-            >
-              <input
-                type="text"
-                enterKeyHint="send"
-                value={msgBody}
-                onChange={(e) => setMsgBody(e.target.value)}
-                placeholder="Escribe un mensaje sobre tu pedido..."
-                className="flex-1 min-h-[44px] bg-cream-100 border border-stone-200 px-4 py-2 rounded-xl text-sm outline-none focus:border-forest-900"
-              />
-              <button
-                type="submit"
-                disabled={sendingMsg || !msgBody.trim()}
-                aria-label="Enviar mensaje"
-                className="w-11 h-11 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-50 disabled:cursor-not-allowed text-yolk-500 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            <div className="bg-white border-t border-stone-200">
+              {chatError && (
+                <div
+                  role="alert"
+                  className="mx-4 mt-3 rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-800 flex items-start gap-2"
+                >
+                  <AlertCircle size={15} className="shrink-0 mt-0.5 text-red-700" />
+                  <span>{chatError}</span>
+                </div>
+              )}
+              <form
+                onSubmit={handleSendMessage}
+                className="p-4 flex items-center gap-2"
               >
-                {sendingMsg ? (
-                  <Loader2 size={17} className="animate-spin" />
-                ) : (
-                  <Send size={17} />
-                )}
-              </button>
-            </form>
+                <input
+                  type="text"
+                  enterKeyHint="send"
+                  value={msgBody}
+                  onChange={(e) => {
+                    setMsgBody(e.target.value);
+                    if (chatError) setChatError(null);
+                  }}
+                  placeholder="Escribe un mensaje sobre tu pedido..."
+                  className="flex-1 min-h-[44px] bg-cream-100 border border-stone-200 px-4 py-2 rounded-xl text-sm outline-none focus:border-forest-900"
+                />
+                <button
+                  type="submit"
+                  disabled={sendingMsg || !msgBody.trim()}
+                  aria-label="Enviar mensaje"
+                  className="w-11 h-11 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:opacity-50 disabled:cursor-not-allowed text-yolk-500 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                >
+                  {sendingMsg ? (
+                    <Loader2 size={17} className="animate-spin" />
+                  ) : (
+                    <Send size={17} />
+                  )}
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       </div>

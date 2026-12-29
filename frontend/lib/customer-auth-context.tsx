@@ -21,6 +21,7 @@ import {
   customerSignUp,
   customerUpsertProfile,
   flushPendingCustomerProfile,
+  getJwtAal,
   getStoredCustomerSession,
   getStoredSession,
   isCurrentDeviceTrustedForMfa,
@@ -118,19 +119,35 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       const storedAdmin = getStoredSession();
 
       try {
-        let valid: AuthSession | null = storedCustomer;
-        if (valid && Date.now() > valid.expires_at - 60_000) {
-          valid = await customerRefreshSession(valid);
-        }
+        const preferAdminSession =
+          Boolean(storedAdmin) &&
+          (!storedCustomer ||
+            (getJwtAal(storedAdmin!.access_token) === 'aal2' &&
+              getJwtAal(storedCustomer.access_token) !== 'aal2'));
 
-        // Si el dueño ya inició sesión en /admin, reflejar su sesión unificada aquí
-        if (!valid && storedAdmin) {
+        let valid: AuthSession | null = null;
+        if (preferAdminSession && storedAdmin) {
           valid = storedAdmin;
           if (Date.now() > valid.expires_at - 60_000) {
             valid = await refreshAuthSession(valid);
           }
           if (valid) {
             saveStoredCustomerSession(valid);
+          }
+        } else {
+          valid = storedCustomer;
+          if (valid && Date.now() > valid.expires_at - 60_000) {
+            valid = await customerRefreshSession(valid);
+          }
+          // Si el dueño ya inició sesión en /admin, reflejar su sesión unificada aquí
+          if (!valid && storedAdmin) {
+            valid = storedAdmin;
+            if (Date.now() > valid.expires_at - 60_000) {
+              valid = await refreshAuthSession(valid);
+            }
+            if (valid) {
+              saveStoredCustomerSession(valid);
+            }
           }
         }
 
@@ -141,7 +158,29 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
 
         const adminRole = await verifyIsAdmin(valid.access_token).catch(() => false);
         if (adminRole) {
-          saveStoredSession(valid);
+          let canSyncAdmin = getJwtAal(valid.access_token) === 'aal2';
+          if (!canSyncAdmin) {
+            try {
+              const factors = await authListMfaFactors(valid.access_token);
+              const hasVerifiedTotp = factors.some(
+                (f) => f.factor_type === 'totp' && f.status === 'verified'
+              );
+              canSyncAdmin = !hasVerifiedTotp;
+            } catch {
+              canSyncAdmin = false;
+            }
+          }
+          if (canSyncAdmin) {
+            saveStoredSession(valid);
+          } else {
+            const currentAdminStored = getStoredSession();
+            const hasValidAal2Admin =
+              Boolean(currentAdminStored) &&
+              getJwtAal(currentAdminStored!.access_token) === 'aal2';
+            if (!hasValidAal2Admin) {
+              saveStoredSession(null);
+            }
+          }
         }
 
         if (mounted) {
@@ -179,7 +218,23 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       if (Date.now() > current.expires_at - 5 * 60_000) {
         const refreshed = await customerRefreshSession(current).catch(() => null);
         if (refreshed) {
-          if (isAdmin) saveStoredSession(refreshed);
+          if (isAdmin) {
+            let canSyncAdmin = getJwtAal(refreshed.access_token) === 'aal2';
+            if (!canSyncAdmin) {
+              try {
+                const factors = await authListMfaFactors(refreshed.access_token);
+                const hasVerifiedTotp = factors.some(
+                  (f) => f.factor_type === 'totp' && f.status === 'verified'
+                );
+                canSyncAdmin = !hasVerifiedTotp;
+              } catch {
+                canSyncAdmin = false;
+              }
+            }
+            if (canSyncAdmin) {
+              saveStoredSession(refreshed);
+            }
+          }
           setSession(refreshed);
         }
       }
@@ -202,12 +257,18 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   }, [session, isAdmin, loadAccountData]);
 
   const finalizeSession = useCallback(
-    async (next: AuthSession) => {
+    async (next: AuthSession, options?: { hasVerifiedTotp?: boolean }) => {
       saveStoredCustomerSession(next);
       await flushPendingCustomerProfile(next).catch(() => {});
       const adminRole = await verifyIsAdmin(next.access_token).catch(() => false);
       if (adminRole) {
-        saveStoredSession(next);
+        const canSyncAdmin =
+          !options?.hasVerifiedTotp || getJwtAal(next.access_token) === 'aal2';
+        if (canSyncAdmin) {
+          saveStoredSession(next);
+        } else {
+          saveStoredSession(null);
+        }
       }
       setSession(next);
       setIsAdmin(adminRole);
@@ -220,17 +281,31 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     async (email: string, password: string) => {
       const next = await authSignInRaw(email, password);
-      const factors = await authListMfaFactors(next.access_token).catch(() => []);
+      let factors;
+      try {
+        factors = await authListMfaFactors(next.access_token);
+      } catch (err) {
+        await customerSignOut(next.access_token).catch(() => {});
+        throw err;
+      }
       const verifiedTotp = factors.find(
         (f) => f.factor_type === 'totp' && f.status === 'verified'
       );
       if (verifiedTotp) {
-        const trusted = await isCurrentDeviceTrustedForMfa(
-          next.access_token,
-          next.user.id
-        ).catch(() => false);
-        if (trusted) {
-          return finalizeSession(next);
+        let isConfirmedNonAdmin = false;
+        try {
+          isConfirmedNonAdmin = !(await verifyIsAdmin(next.access_token));
+        } catch {
+          isConfirmedNonAdmin = false;
+        }
+        if (isConfirmedNonAdmin) {
+          const trusted = await isCurrentDeviceTrustedForMfa(
+            next.access_token,
+            next.user.id
+          ).catch(() => false);
+          if (trusted) {
+            return finalizeSession(next, { hasVerifiedTotp: true });
+          }
         }
         return {
           session: null,
@@ -238,7 +313,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
           mfaChallenge: { pendingSession: next, factorId: verifiedTotp.id },
         };
       }
-      return finalizeSession(next);
+      return finalizeSession(next, { hasVerifiedTotp: false });
     },
     [finalizeSession]
   );
@@ -251,14 +326,20 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       trustDevice = true
     ) => {
       const upgraded = await authVerifyTotp(pendingSession.access_token, factorId, code);
-      if (trustDevice) {
+      let isConfirmedNonAdmin = false;
+      try {
+        isConfirmedNonAdmin = !(await verifyIsAdmin(upgraded.access_token));
+      } catch {
+        isConfirmedNonAdmin = false;
+      }
+      if (trustDevice && isConfirmedNonAdmin) {
         await trustCurrentDeviceForMfa(
           upgraded.access_token,
           upgraded.user.id,
           TRUSTED_MFA_DAYS
         ).catch(() => {});
       }
-      return finalizeSession(upgraded);
+      return finalizeSession(upgraded, { hasVerifiedTotp: true });
     },
     [finalizeSession]
   );
@@ -266,7 +347,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const updateSession = useCallback(
     (next: AuthSession) => {
       saveStoredCustomerSession(next);
-      if (isAdmin) {
+      if (isAdmin && getJwtAal(next.access_token) === 'aal2') {
         saveStoredSession(next);
       }
       setSession(next);
