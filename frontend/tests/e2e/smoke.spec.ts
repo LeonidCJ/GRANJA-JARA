@@ -9,8 +9,9 @@ test.describe('Granja Jara E2E smoke suite', () => {
       if (msg.type() === 'error') consoleErrors.push(msg.text());
     });
 
-    // Block mutating/external Supabase calls with deterministic empty catalog fallback
-    await page.route('**/rest/v1/products*', (route) =>
+    // Block all external Supabase REST calls (products, business_settings, etc.)
+    // so CI with a non-resolving dummy NEXT_PUBLIC_SUPABASE_URL stays deterministic
+    await page.route('**/rest/v1/**', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
