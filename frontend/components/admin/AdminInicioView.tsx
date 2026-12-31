@@ -95,7 +95,13 @@ export default function AdminInicioView({
 
     for (const o of orders) {
       if (o.order_status === 'new') newCount++;
-      if (o.payment_status === 'pending' && Boolean(o.voucher_path)) pendingPay++;
+      if (
+        o.order_status !== 'cancelled' &&
+        o.payment_status === 'pending' &&
+        Boolean(o.voucher_path)
+      ) {
+        pendingPay++;
+      }
       const msgs = o.order_messages ?? [];
       if (msgs.length > 0 && withMessages.length < 5) withMessages.push(o);
       if (msgs.some((m) => m.sender === 'client' && !m.read_by_admin)) unreadMsgs++;
@@ -280,7 +286,9 @@ export default function AdminInicioView({
                   (m) => m.sender === 'client' && !m.read_by_admin
                 );
                 const needsVoucher =
-                  order.payment_status === 'pending' && Boolean(order.voucher_path);
+                  order.order_status !== 'cancelled' &&
+                  order.payment_status === 'pending' &&
+                  Boolean(order.voucher_path);
 
                 const rowIcon = needsVoucher ? (
                   <CreditCard size={16} />

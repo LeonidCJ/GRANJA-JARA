@@ -23,7 +23,7 @@
 | `frontend/components/ui/` | Primitivas reutilizables (`BrandLogo`, `AlertDialog`, `FeedbackModal`, `Skeleton`, `FarmDecorations`, `FarmIcons`, etc.) | Presentación compartida |
 | `frontend/lib/` | Cliente REST/Auth/Storage/MFA (`supabase.ts`), tipos y fechas Perú (`types.ts`), contextos (`cart-context.tsx`, `customer-auth-context.tsx`, `pwa-install-context.tsx`), validación (`form-validation.ts`), geo (`geo-delivery.ts`) | Capa de datos, sesión y reglas cliente |
 | `frontend/data/` | Datos base del negocio (`site.ts`) y catálogo semilla (`productos.ts`) | Fallback estático y constantes de marca |
-| `supabase/migrations/` | **18 migraciones SQL versionadas** (esquema, RLS, triggers, índices, RPCs, bucket `vouchers`) | Fuente de verdad de la base de datos |
+| `supabase/migrations/` | **21 migraciones SQL versionadas** (esquema, RLS consolidado, triggers, índices, RPCs, bucket `vouchers`) | Fuente de verdad de la base de datos |
 
 ## Supabase Schema Overview (13 tablas `public`, 100 % RLS habilitado)
 
@@ -47,6 +47,7 @@
 - **Bucket privado `vouchers`:** `public = false`, máx. `5 MB`, MIME `image/jpeg`, `image/png`, `image/webp`, `image/heic`. Acceso mediante URLs firmadas temporales; carpeta por `tracking_token` (comprobantes de pago y boletas de agencia).
 - **RPC `public.admin_get_storage_usage()`:** `SECURITY DEFINER` con validación interna `is_admin()`; reporta tamaño de BD y uso del bucket `vouchers` en `/admin → Inicio`.
 - **RPC `public.admin_approve_order_payment(p_order_id uuid)`:** `SECURITY DEFINER` con validación `is_admin()` (`aal2` si el admin tiene TOTP); aprueba pago, inserta ingreso idempotente en `ledger_entries` (índice único `ledger_entries_order_venta_uidx`, fecha `America/Lima`), registra mensaje y notifica al cliente en una sola transacción.
+- **RPC `public.create_customer_order(...)`:** `SECURITY DEFINER` solo para `authenticated`/`service_role`; valida disponibilidad (`<> 'AGOTADO'`), calcula precios e `image_url` desde `public.products`, crea atómicamente `orders` + `order_items` + nota inicial + `customer_notifications`, y soporta pedidos mixtos con `p_pay_now`.
 - **Realtime:** Publicación `supabase_realtime` incluye `public.orders` y `public.order_messages` (la UI actualmente usa polling periódico).
 
 ## Data & Auth Flow

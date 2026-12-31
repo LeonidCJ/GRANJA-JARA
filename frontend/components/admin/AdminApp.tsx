@@ -366,7 +366,10 @@ export default function AdminApp() {
 
   const newOrdersCount = orders.filter((o) => o.order_status === 'new').length;
   const pendingPaymentsCount = orders.filter(
-    (o) => o.payment_status === 'pending' && Boolean(o.voucher_path)
+    (o) =>
+      o.order_status !== 'cancelled' &&
+      o.payment_status === 'pending' &&
+      Boolean(o.voucher_path)
   ).length;
   const unreadOrderMessagesCount = orders.filter((o) =>
     (o.order_messages ?? []).some((m) => m.sender === 'client' && !m.read_by_admin)

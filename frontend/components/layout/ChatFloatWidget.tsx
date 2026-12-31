@@ -313,7 +313,7 @@ export default function ChatFloatWidget() {
                     Chat del pedido #{activeOrder.code}
                   </span>
                   <Link
-                    href={`/pedido/${activeOrder.code}?token=${activeOrder.tracking_token}`}
+                    href={`/pedido/${activeOrder.code}#token=${activeOrder.tracking_token}`}
                     onClick={() => setOpen(false)}
                     className="font-bold text-forest-800 hover:underline inline-flex items-center gap-1 shrink-0"
                   >

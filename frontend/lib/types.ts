@@ -152,12 +152,17 @@ export interface CartItem {
   unitPrice: number | null;
   quantity: number;
   image: string | null;
+  disponibilidad?: EstadoDisponibilidad;
 }
 
-export interface SavedGuestOrderRef {
+export interface CreateCustomerOrderResult {
   code: string;
-  token: string;
-  createdAt: string;
+  trackingToken: string;
+  orderId: string;
+  paymentStatus: PaymentStatus;
+  totalAmount: number | null;
+  voucherUploaded: boolean;
+  voucherError?: string;
 }
 
 export interface AuthSession {

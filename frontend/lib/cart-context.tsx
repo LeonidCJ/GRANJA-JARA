@@ -1,10 +1,10 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import type { CartItem, SavedGuestOrderRef } from '@/lib/types';
+import type { EstadoDisponibilidad } from '@/data/productos';
+import type { CartItem } from '@/lib/types';
 
 const CART_STORAGE_KEY = 'gj_cart_v1';
-const ORDERS_STORAGE_KEY = 'gj_my_orders_v1';
 
 interface AddToCartInput {
   productId: string;
@@ -14,30 +14,35 @@ interface AddToCartInput {
   unitPrice: number | null;
   quantity?: number;
   image: string | null;
+  disponibilidad?: EstadoDisponibilidad;
 }
+
+export type CatalogSyncEntry = {
+  unitPrice: number | null;
+  disponibilidad: EstadoDisponibilidad;
+};
 
 interface CartContextValue {
   items: CartItem[];
   totalItems: number;
   estimatedTotal: number | null;
   hasQuotedItems: boolean;
+  hasUnavailableItems: boolean;
+  hydrated: boolean;
   isOpen: boolean;
-  recentOrders: SavedGuestOrderRef[];
   openCart: () => void;
   closeCart: () => void;
   addItem: (input: AddToCartInput) => void;
   updateQuantity: (key: string, quantity: number) => void;
   removeItem: (key: string) => void;
-  syncPrices: (priceByProductId: Record<string, number | null>) => void;
+  syncCatalog: (catalogById: Record<string, CatalogSyncEntry>) => void;
   clearCart: () => void;
-  saveGuestOrderRef: (ref: SavedGuestOrderRef) => void;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
-  const [recentOrders, setRecentOrders] = useState<SavedGuestOrderRef[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
@@ -48,11 +53,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         if (savedCart) {
           const parsed = JSON.parse(savedCart) as CartItem[];
           if (Array.isArray(parsed)) setItems(parsed);
-        }
-        const savedOrders = window.localStorage.getItem(ORDERS_STORAGE_KEY);
-        if (savedOrders) {
-          const parsedOrders = JSON.parse(savedOrders) as SavedGuestOrderRef[];
-          if (Array.isArray(parsedOrders)) setRecentOrders(parsedOrders);
         }
       } catch {
         // ignore storage errors
@@ -76,6 +76,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const closeCart = useCallback(() => setIsOpen(false), []);
 
   const addItem = useCallback((input: AddToCartInput) => {
+    if (input.disponibilidad === 'AGOTADO') return;
     const variant = input.variantLabel?.trim() ?? '';
     const key = variant ? `${input.productId}::${variant}` : input.productId;
     const qtyToAdd = Math.max(1, input.quantity ?? 1);
@@ -85,7 +86,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (existing) {
         return prev.map((i) =>
           i.key === key
-            ? { ...i, quantity: Math.min(300, i.quantity + qtyToAdd), unitPrice: input.unitPrice }
+            ? {
+                ...i,
+                quantity: Math.min(300, i.quantity + qtyToAdd),
+                unitPrice: input.unitPrice,
+                disponibilidad: input.disponibilidad ?? i.disponibilidad,
+              }
             : i
         );
       }
@@ -100,6 +106,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           unitPrice: input.unitPrice,
           quantity: qtyToAdd,
           image: input.image,
+          disponibilidad: input.disponibilidad,
         },
       ];
     });
@@ -119,15 +126,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setItems((prev) => prev.filter((i) => i.key !== key));
   }, []);
 
-  const syncPrices = useCallback((priceByProductId: Record<string, number | null>) => {
+  const syncCatalog = useCallback((catalogById: Record<string, CatalogSyncEntry>) => {
     setItems((prev) => {
       let changed = false;
       const next = prev.map((item) => {
-        if (!(item.productId in priceByProductId)) return item;
-        const livePrice = priceByProductId[item.productId];
-        if (item.unitPrice === livePrice) return item;
+        if (!(item.productId in catalogById)) return item;
+        const live = catalogById[item.productId];
+        if (
+          item.unitPrice === live.unitPrice &&
+          item.disponibilidad === live.disponibilidad
+        ) {
+          return item;
+        }
         changed = true;
-        return { ...item, unitPrice: livePrice };
+        return {
+          ...item,
+          unitPrice: live.unitPrice,
+          disponibilidad: live.disponibilidad,
+        };
       });
       return changed ? next : prev;
     });
@@ -137,20 +153,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setItems([]);
   }, []);
 
-  const saveGuestOrderRef = useCallback((ref: SavedGuestOrderRef) => {
-    setRecentOrders((prev) => {
-      const next = [ref, ...prev.filter((o) => o.code !== ref.code)].slice(0, 8);
-      try {
-        window.localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
-
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
   const hasQuotedItems = items.some((item) => item.unitPrice === null);
+  const hasUnavailableItems = items.some((item) => item.disponibilidad === 'AGOTADO');
   const estimatedTotal =
     items.length > 0 && !hasQuotedItems
       ? items.reduce((sum, item) => sum + (item.unitPrice ?? 0) * item.quantity, 0)
@@ -163,16 +168,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         totalItems,
         estimatedTotal,
         hasQuotedItems,
+        hasUnavailableItems,
+        hydrated,
         isOpen,
-        recentOrders,
         openCart,
         closeCart,
         addItem,
         updateQuantity,
         removeItem,
-        syncPrices,
+        syncCatalog,
         clearCart,
-        saveGuestOrderRef,
       }}
     >
       {children}

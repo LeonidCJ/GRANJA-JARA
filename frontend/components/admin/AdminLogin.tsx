@@ -11,8 +11,6 @@ import {
   Smartphone,
   ArrowLeft,
   AlertCircle,
-  CheckCircle2,
-  UserPlus,
   ShieldCheck,
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
@@ -23,7 +21,6 @@ import {
   saveStoredCustomerSession,
   saveStoredSession,
   signOutSession,
-  signUpAdminAccount,
   verifyIsAdmin,
 } from '@/lib/supabase';
 import type { AuthSession } from '@/lib/types';
@@ -40,13 +37,11 @@ export default function AdminLogin({
   onInstallPwa,
 }: AdminLoginProps) {
   const baseId = useId();
-  const [mode, setMode] = useState<'login' | 'activate'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
   const [mfaChallenge, setMfaChallenge] = useState<{
     pendingSession: AuthSession;
     factorId: string;
@@ -56,46 +51,33 @@ export default function AdminLogin({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setInfo(null);
     setLoading(true);
     try {
-      if (mode === 'login') {
-        const rawSession = await authSignInRaw(email, password);
-        let factors;
-        try {
-          const isAdmin = await verifyIsAdmin(rawSession.access_token);
-          if (!isAdmin) {
-            throw new Error(
-              'Esta cuenta no está autorizada como administrador de Granja Jara.'
-            );
-          }
-          factors = await authListMfaFactors(rawSession.access_token);
-        } catch (authCheckErr) {
-          await signOutSession(rawSession.access_token).catch(() => {});
-          throw authCheckErr;
-        }
-        const verifiedTotp = factors.find(
-          (f) => f.factor_type === 'totp' && f.status === 'verified'
-        );
-        if (verifiedTotp) {
-          setMfaChallenge({ pendingSession: rawSession, factorId: verifiedTotp.id });
-          setMfaCode('');
-          return;
-        }
-        saveStoredSession(rawSession);
-        saveStoredCustomerSession(rawSession);
-        onSuccess(rawSession);
-      } else {
-        const res = await signUpAdminAccount(email, password);
-        if (res.session) {
-          onSuccess(res.session);
-        } else if (res.needsEmailConfirmation) {
-          setInfo(
-            'Te enviamos un correo de confirmación. Revisa tu bandeja de entrada (o Spam), confirma el enlace y luego inicia sesión aquí.'
+      const rawSession = await authSignInRaw(email, password);
+      let factors;
+      try {
+        const isAdmin = await verifyIsAdmin(rawSession.access_token);
+        if (!isAdmin) {
+          throw new Error(
+            'Esta cuenta no está autorizada como administrador de Granja Jara.'
           );
-          setMode('login');
         }
+        factors = await authListMfaFactors(rawSession.access_token);
+      } catch (authCheckErr) {
+        await signOutSession(rawSession.access_token).catch(() => {});
+        throw authCheckErr;
       }
+      const verifiedTotp = factors.find(
+        (f) => f.factor_type === 'totp' && f.status === 'verified'
+      );
+      if (verifiedTotp) {
+        setMfaChallenge({ pendingSession: rawSession, factorId: verifiedTotp.id });
+        setMfaCode('');
+        return;
+      }
+      saveStoredSession(rawSession);
+      saveStoredCustomerSession(rawSession);
+      onSuccess(rawSession);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo iniciar sesión.');
     } finally {
@@ -236,142 +218,89 @@ export default function AdminLogin({
             </div>
           ) : (
             <>
-              {/* Selector Ingresar / Primera vez */}
-          <div className="grid grid-cols-2 bg-cream-200/80 p-1 rounded-2xl border border-stone-200/80 gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setError(null);
-                setInfo(null);
-              }}
-              className={`py-2 rounded-xl text-xs font-bold transition-[background-color,color,box-shadow] duration-150 cursor-pointer ${
-                mode === 'login'
-                  ? 'bg-forest-900 text-white shadow-2xs'
-                  : 'text-stone-600 hover:text-forest-900'
-              }`}
-            >
-              Ingresar
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('activate');
-                setError(null);
-                setInfo(null);
-              }}
-              className={`py-2 rounded-xl text-xs font-bold transition-[background-color,color,box-shadow] duration-150 cursor-pointer ${
-                mode === 'activate'
-                  ? 'bg-forest-900 text-white shadow-2xs'
-                  : 'text-stone-600 hover:text-forest-900'
-              }`}
-            >
-              Primera vez
-            </button>
-          </div>
+              <div className="text-center space-y-0.5">
+                <h2 className="font-serif text-2xl font-bold text-forest-900">
+                  Bienvenido
+                </h2>
+                <p className="text-xs text-stone-500">
+                  Ingresa con tu cuenta de administrador
+                </p>
+              </div>
 
-          <div className="text-center space-y-0.5">
-            <h2 className="font-serif text-2xl font-bold text-forest-900">
-              {mode === 'login' ? 'Bienvenido' : 'Activar cuenta'}
-            </h2>
-            <p className="text-xs text-stone-500">
-              {mode === 'login'
-                ? 'Ingresa a tu cuenta'
-                : 'Crea tu contraseña con un correo autorizado'}
-            </p>
-          </div>
-
-          {error && (
-            <div
-              role="alert"
-              className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2"
-            >
-              <AlertCircle size={15} className="shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {info && (
-            <div className="rounded-2xl bg-forest-50 border border-forest-200 p-3 text-xs text-forest-900 flex items-start gap-2">
-              <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-forest-800" />
-              <span>{info}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-3.5">
-            <div className="relative">
-              <label htmlFor={`${baseId}-email`} className="sr-only">
-                Correo electrónico
-              </label>
-              <Mail
-                size={17}
-                aria-hidden="true"
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
-              />
-              <input
-                id={`${baseId}-email`}
-                type="email"
-                inputMode="email"
-                enterKeyHint="next"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Usuario o correo"
-                className="w-full min-h-[50px] bg-white sm:bg-cream-100 border border-stone-200/90 pl-11 pr-4 py-3 rounded-2xl text-sm text-stone-800 outline-none focus:border-forest-900 focus:bg-white shadow-2xs"
-              />
-            </div>
-
-            <div className="relative">
-              <label htmlFor={`${baseId}-pass`} className="sr-only">
-                Contraseña
-              </label>
-              <Lock
-                size={17}
-                aria-hidden="true"
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
-              />
-              <input
-                id={`${baseId}-pass`}
-                type={showPass ? 'text' : 'password'}
-                enterKeyHint="done"
-                required
-                minLength={6}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={mode === 'login' ? 'Contraseña' : 'Nueva contraseña (mín. 6)'}
-                className="w-full min-h-[50px] bg-white sm:bg-cream-100 border border-stone-200/90 pl-11 pr-12 py-3 rounded-2xl text-sm text-stone-800 outline-none focus:border-forest-900 focus:bg-white shadow-2xs"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPass((p) => !p)}
-                aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl text-stone-500 hover:text-forest-900 flex items-center justify-center cursor-pointer"
-              >
-                {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-sheen w-full min-h-[52px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-2xl font-bold text-base flex items-center justify-center gap-2 cursor-pointer shadow-soft mt-1"
-            >
-              {mode === 'login' ? (
-                <LogIn size={18} className="text-yolk-500" />
-              ) : (
-                <UserPlus size={18} className="text-yolk-500" />
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex items-start gap-2"
+                >
+                  <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
               )}
-              <span>
-                {loading
-                  ? 'Verificando...'
-                  : mode === 'login'
-                  ? 'Ingresar'
-                  : 'Crear contraseña'}
-              </span>
-            </button>
-          </form>
+
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                <div className="relative">
+                  <label htmlFor={`${baseId}-email`} className="sr-only">
+                    Correo electrónico
+                  </label>
+                  <Mail
+                    size={17}
+                    aria-hidden="true"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
+                  />
+                  <input
+                    id={`${baseId}-email`}
+                    type="email"
+                    inputMode="email"
+                    enterKeyHint="next"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Usuario o correo"
+                    className="w-full min-h-[50px] bg-white sm:bg-cream-100 border border-stone-200/90 pl-11 pr-4 py-3 rounded-2xl text-sm text-stone-800 outline-none focus:border-forest-900 focus:bg-white shadow-2xs"
+                  />
+                </div>
+
+                <div className="relative">
+                  <label htmlFor={`${baseId}-pass`} className="sr-only">
+                    Contraseña
+                  </label>
+                  <Lock
+                    size={17}
+                    aria-hidden="true"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
+                  />
+                  <input
+                    id={`${baseId}-pass`}
+                    type={showPass ? 'text' : 'password'}
+                    enterKeyHint="done"
+                    required
+                    minLength={6}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Contraseña"
+                    className="w-full min-h-[50px] bg-white sm:bg-cream-100 border border-stone-200/90 pl-11 pr-12 py-3 rounded-2xl text-sm text-stone-800 outline-none focus:border-forest-900 focus:bg-white shadow-2xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPass((p) => !p)}
+                    aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl text-stone-500 hover:text-forest-900 flex items-center justify-center cursor-pointer"
+                  >
+                    {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn-sheen w-full min-h-[52px] bg-forest-900 hover:bg-forest-800 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-2xl font-bold text-base flex items-center justify-center gap-2 cursor-pointer shadow-soft mt-1"
+                >
+                  <LogIn size={18} className="text-yolk-500" />
+                  <span>{loading ? 'Verificando...' : 'Ingresar'}</span>
+                </button>
+              </form>
 
           {canInstallPwa && (
             <button

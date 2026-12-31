@@ -113,6 +113,11 @@ export default function AdminPagosView({
     activeOrder !== null &&
     activeOrder.total_amount !== null &&
     Number(activeOrder.total_amount) > 0;
+  const activeFixedSubtotal = (activeOrder?.order_items ?? []).reduce(
+    (sum, item) =>
+      sum + (item.unit_price !== null ? Number(item.unit_price) * item.quantity : 0),
+    0
+  );
   const activeVoucherPath = activeOrder?.voucher_path ?? null;
   const voucherUrl =
     activeVoucherPath && signedCache?.path === activeVoucherPath ? signedCache.url : null;
@@ -488,6 +493,16 @@ export default function AdminPagosView({
                       <p className="font-serif text-3xl sm:text-4xl font-bold text-forest-900 tabular-nums">
                         {formatPEN(activeOrder.total_amount)}
                       </p>
+                      {activeOrder.total_amount === null && activeFixedSubtotal > 0 && (
+                        <p className="text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200/80 rounded-xl px-3 py-1.5 inline-flex items-center gap-1.5">
+                          <span>
+                            Subtotal referencial de ítems con precio fijo:{' '}
+                            <strong className="font-mono tabular-nums">
+                              {formatPEN(activeFixedSubtotal)}
+                            </strong>
+                          </span>
+                        </p>
+                      )}
                       <p className="text-xs text-stone-600 pt-1">
                         N.º de operación:{' '}
                         <span className="font-mono font-bold text-forest-900">
