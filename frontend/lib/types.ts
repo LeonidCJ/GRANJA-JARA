@@ -166,14 +166,12 @@ export interface CreateCustomerOrderResult {
 }
 
 export interface AuthSession {
-  access_token: string;
-  refresh_token: string;
-  expires_at: number;
-  session_created_at?: number;
   user: {
     id: string;
     email: string;
   };
+  aal: 'aal1' | 'aal2' | null;
+  expires_at: number;
 }
 
 export interface TrustedMfaDevice {
@@ -301,6 +299,30 @@ export function getPeruDateIso(date: Date = new Date()): string {
 
 export function getPeruTodayIso(): string {
   return getPeruDateIso(new Date());
+}
+
+export function getPreviousMonthPrefix(todayIso: string): string {
+  const [yStr, mStr] = todayIso.split('-');
+  let year = Number(yStr);
+  let month = Number(mStr) - 1;
+  if (!Number.isFinite(year) || !Number.isFinite(month)) {
+    return todayIso.slice(0, 7);
+  }
+  if (month < 1) {
+    month = 12;
+    year -= 1;
+  }
+  return `${year}-${String(month).padStart(2, '0')}`;
+}
+
+export function toSafeLocalImageUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed.startsWith('/images/')) return null;
+  if (trimmed.includes('..') || trimmed.includes('//') || trimmed.includes('\\')) {
+    return null;
+  }
+  return trimmed;
 }
 
 export function formatRelativeTime(iso: string): string {

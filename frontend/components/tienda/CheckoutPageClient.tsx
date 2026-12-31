@@ -51,11 +51,11 @@ import {
   fetchProducts,
   isSupabaseConfigured,
   TRUSTED_MFA_DAYS,
+  type MfaChallengeInfo,
 } from '@/lib/supabase';
 import {
   DELIVERY_LABELS,
   formatPEN,
-  type AuthSession,
   type BusinessSettings,
   type DeliveryMethod,
   type PaymentMethod,
@@ -89,8 +89,15 @@ export default function CheckoutPageClient() {
     syncCatalog,
     clearCart,
   } = useCart();
-  const { session, profile, signIn, completeMfaSignIn, signUp, refreshCustomerData } =
-    useCustomerAuth();
+  const {
+    session,
+    profile,
+    signIn,
+    completeMfaSignIn,
+    cancelMfaSignIn,
+    signUp,
+    refreshCustomerData,
+  } = useCustomerAuth();
 
   const [settings, setSettings] = useState<BusinessSettings>(DEFAULT_SETTINGS);
   const [formOverrides, setFormOverrides] = useState<{
@@ -125,10 +132,7 @@ export default function CheckoutPageClient() {
   const [authInfo, setAuthInfo] = useState<string | null>(null);
   const [pendingConfirmEmail, setPendingConfirmEmail] = useState<string | null>(null);
   const [resendingConfirm, setResendingConfirm] = useState(false);
-  const [mfaChallenge, setMfaChallenge] = useState<{
-    pendingSession: AuthSession;
-    factorId: string;
-  } | null>(null);
+  const [mfaChallenge, setMfaChallenge] = useState<MfaChallengeInfo | null>(null);
   const [mfaCode, setMfaCode] = useState('');
   const [trustMfaDevice, setTrustMfaDevice] = useState(true);
 
@@ -311,7 +315,6 @@ export default function CheckoutPageClient() {
     setAuthBusy(true);
     try {
       await completeMfaSignIn(
-        mfaChallenge.pendingSession,
         mfaChallenge.factorId,
         mfaCode,
         trustMfaDevice
@@ -606,6 +609,7 @@ export default function CheckoutPageClient() {
                           <button
                             type="button"
                             onClick={() => {
+                              void cancelMfaSignIn();
                               setMfaChallenge(null);
                               setMfaCode('');
                               setAuthError(null);
