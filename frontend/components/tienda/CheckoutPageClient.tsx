@@ -37,7 +37,7 @@ import BrandLogo from '@/components/ui/BrandLogo';
 import CopyButton from '@/components/contacto/CopyButton';
 import { openWebChat } from '@/components/layout/ChatFloatWidget';
 import { detectDeliveryFromBrowser } from '@/lib/geo-delivery';
-import { useCart } from '@/lib/cart-context';
+import { useCart, type CatalogSyncEntry } from '@/lib/cart-context';
 import { useCustomerAuth } from '@/lib/customer-auth-context';
 import {
   validateDeliveryAddress,
@@ -51,11 +51,11 @@ import {
   fetchProducts,
   isSupabaseConfigured,
   TRUSTED_MFA_DAYS,
+  type MfaChallengeInfo,
 } from '@/lib/supabase';
 import {
   DELIVERY_LABELS,
   formatPEN,
-  type AuthSession,
   type BusinessSettings,
   type DeliveryMethod,
   type PaymentMethod,
@@ -82,13 +82,22 @@ export default function CheckoutPageClient() {
     items,
     estimatedTotal,
     hasQuotedItems,
+    hasUnavailableItems,
+    hydrated,
     updateQuantity,
     removeItem,
-    syncPrices,
+    syncCatalog,
     clearCart,
   } = useCart();
-  const { session, profile, signIn, completeMfaSignIn, signUp, refreshCustomerData } =
-    useCustomerAuth();
+  const {
+    session,
+    profile,
+    signIn,
+    completeMfaSignIn,
+    cancelMfaSignIn,
+    signUp,
+    refreshCustomerData,
+  } = useCustomerAuth();
 
   const [settings, setSettings] = useState<BusinessSettings>(DEFAULT_SETTINGS);
   const [formOverrides, setFormOverrides] = useState<{
@@ -123,10 +132,7 @@ export default function CheckoutPageClient() {
   const [authInfo, setAuthInfo] = useState<string | null>(null);
   const [pendingConfirmEmail, setPendingConfirmEmail] = useState<string | null>(null);
   const [resendingConfirm, setResendingConfirm] = useState(false);
-  const [mfaChallenge, setMfaChallenge] = useState<{
-    pendingSession: AuthSession;
-    factorId: string;
-  } | null>(null);
+  const [mfaChallenge, setMfaChallenge] = useState<MfaChallengeInfo | null>(null);
   const [mfaCode, setMfaCode] = useState('');
   const [trustMfaDevice, setTrustMfaDevice] = useState(true);
 
@@ -140,14 +146,17 @@ export default function CheckoutPageClient() {
     fetchProducts()
       .then((rows) => {
         if (rows.length === 0) return;
-        const map: Record<string, number | null> = {};
+        const map: Record<string, CatalogSyncEntry> = {};
         for (const r of rows) {
-          map[r.id] = r.precio_referencial !== null ? Number(r.precio_referencial) : null;
+          map[r.id] = {
+            unitPrice: r.precio_referencial !== null ? Number(r.precio_referencial) : null,
+            disponibilidad: r.disponibilidad,
+          };
         }
-        syncPrices(map);
+        syncCatalog(map);
       })
       .catch(() => {});
-  }, [syncPrices]);
+  }, [syncCatalog]);
 
   useEffect(() => {
     return () => {
@@ -183,6 +192,7 @@ export default function CheckoutPageClient() {
 
   const missingRequirements: string[] = [];
   if (!session) missingRequirements.push('Iniciar sesión arriba');
+  if (hasUnavailableItems) missingRequirements.push('Quitar productos agotados del carrito');
   if (nameError) missingRequirements.push('Tu nombre completo');
   if (phoneError) missingRequirements.push('Celular de 9 dígitos');
   if (addressError) missingRequirements.push('Ciudad y agencia de recojo');
@@ -305,7 +315,6 @@ export default function CheckoutPageClient() {
     setAuthBusy(true);
     try {
       await completeMfaSignIn(
-        mfaChallenge.pendingSession,
         mfaChallenge.factorId,
         mfaCode,
         trustMfaDevice
@@ -335,6 +344,11 @@ export default function CheckoutPageClient() {
       return;
     }
 
+    if (hasUnavailableItems) {
+      setErrorMsg('Quita los productos agotados de tu carrito antes de confirmar tu pedido.');
+      return;
+    }
+
     if (nameError || phoneError || addressError) {
       setErrorMsg('Revisa los campos marcados antes de confirmar tu pedido.');
       return;
@@ -349,6 +363,7 @@ export default function CheckoutPageClient() {
         clientAddress,
         deliveryMethod,
         paymentMethod: effectivePaymentMethod,
+        payNow: effectivePaymentMethod !== 'POR_DEFINIR',
         clientNote,
         items,
         voucherFile: effectivePaymentMethod === 'POR_DEFINIR' ? null : voucherFile,
@@ -357,7 +372,9 @@ export default function CheckoutPageClient() {
 
       await refreshCustomerData().catch(() => {});
       clearCart();
-      router.push(`/pedido/${result.code}?token=${result.trackingToken}`);
+      router.push(
+        `/pedido/${result.code}${result.voucherUploaded ? '' : '?voucher_retry=1'}#token=${result.trackingToken}`
+      );
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -407,7 +424,39 @@ export default function CheckoutPageClient() {
           </p>
         </div>
 
-        {items.length === 0 ? (
+        {!hydrated ? (
+          <div
+            aria-busy="true"
+            aria-label="Cargando carrito y checkout"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+          >
+            <div className="lg:col-span-7 space-y-5">
+              <div className="bg-white rounded-[26px] border border-stone-200/90 p-6 space-y-4">
+                <div className="h-6 w-48 rounded-lg skeleton-shimmer" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="h-11 rounded-xl skeleton-shimmer" />
+                  <div className="h-11 rounded-xl skeleton-shimmer" />
+                </div>
+              </div>
+              <div className="bg-white rounded-[26px] border border-stone-200/90 p-6 space-y-4">
+                <div className="h-6 w-52 rounded-lg skeleton-shimmer" />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="h-24 rounded-2xl skeleton-shimmer" />
+                  <div className="h-24 rounded-2xl skeleton-shimmer" />
+                  <div className="h-24 rounded-2xl skeleton-shimmer" />
+                </div>
+              </div>
+            </div>
+            <div className="lg:col-span-5">
+              <div className="bg-white rounded-[26px] border border-stone-200/90 p-6 space-y-4">
+                <div className="h-6 w-44 rounded-lg skeleton-shimmer" />
+                <div className="h-16 rounded-xl skeleton-shimmer" />
+                <div className="h-16 rounded-xl skeleton-shimmer" />
+                <div className="h-12 rounded-2xl skeleton-shimmer" />
+              </div>
+            </div>
+          </div>
+        ) : items.length === 0 ? (
           <div className="bg-white rounded-[28px] border border-stone-200/90 shadow-soft p-10 text-center space-y-4 max-w-xl mx-auto">
             <span className="w-14 h-14 mx-auto rounded-2xl bg-forest-50 text-forest-900 flex items-center justify-center">
               <ShoppingBag size={26} />
@@ -560,6 +609,7 @@ export default function CheckoutPageClient() {
                           <button
                             type="button"
                             onClick={() => {
+                              void cancelMfaSignIn();
                               setMfaChallenge(null);
                               setMfaCode('');
                               setAuthError(null);
@@ -741,7 +791,10 @@ export default function CheckoutPageClient() {
 
               <form id={`${baseId}-checkout-form`} onSubmit={handleSubmitOrder} className="space-y-5">
                 {errorMsg && (
-                  <div className="rounded-2xl bg-red-50 border border-red-200 p-4 text-xs sm:text-sm text-red-800 flex items-start gap-2.5">
+                  <div
+                    role="alert"
+                    className="rounded-2xl bg-red-50 border border-red-200 p-4 text-xs sm:text-sm text-red-800 flex items-start gap-2.5"
+                  >
                     <AlertCircle size={16} className="shrink-0 mt-0.5" />
                     <span>{errorMsg}</span>
                   </div>
@@ -1336,73 +1389,99 @@ export default function CheckoutPageClient() {
                 </div>
 
                 <ul className="divide-y divide-stone-100 max-h-[340px] overflow-y-auto pr-1">
-                  {items.map((item) => (
-                    <li key={item.key} className="py-3 flex items-start gap-2.5 sm:gap-3">
-                      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0">
-                        {item.image ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={item.image}
-                            alt={item.name}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-forest-900">
-                            <ShoppingBag size={16} />
-                          </div>
-                        )}
-                      </div>
+                  {items.map((item) => {
+                    const isOutOfStock = item.disponibilidad === 'AGOTADO';
+                    return (
+                      <li
+                        key={item.key}
+                        className={`py-3 flex items-start gap-2.5 sm:gap-3 ${
+                          isOutOfStock ? 'bg-red-50/50 -mx-2 px-2 rounded-xl' : ''
+                        }`}
+                      >
+                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0">
+                          {item.image ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={item.image}
+                              alt={item.name}
+                              className={`w-full h-full object-cover ${isOutOfStock ? 'opacity-60 grayscale' : ''}`}
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-forest-900">
+                              <ShoppingBag size={16} />
+                            </div>
+                          )}
+                        </div>
 
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="font-serif text-sm font-bold text-forest-900 leading-snug truncate">
-                              {item.name}
-                            </p>
-                            {item.variantLabel && (
-                              <p className="text-xs text-yolk-700 truncate">{item.variantLabel}</p>
-                            )}
-                          </div>
-                          <span className="font-mono text-xs sm:text-sm font-bold text-forest-900 tabular-nums shrink-0 pt-0.5">
-                            {item.unitPrice !== null
-                              ? formatPEN(item.unitPrice * item.quantity)
-                              : 'A cotizar'}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 mt-2">
-                          <div className="inline-flex items-center gap-1 bg-cream-100 rounded-xl border border-stone-200 p-0.5">
-                            <button
-                              type="button"
-                              aria-label={`Disminuir ${item.name}`}
-                              onClick={() => updateQuantity(item.key, item.quantity - 1)}
-                              className="w-8 h-8 rounded-lg bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center cursor-pointer active:scale-95 transition-[transform,background-color,color]"
-                            >
-                              <Minus size={13} />
-                            </button>
-                            <span className="w-6 text-center text-xs font-bold tabular-nums">
-                              {item.quantity}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <p className="font-serif text-sm font-bold text-forest-900 leading-snug truncate">
+                                  {item.name}
+                                </p>
+                                {isOutOfStock && (
+                                  <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-800 border border-red-200 text-[10px] font-bold shrink-0">
+                                    Agotado
+                                  </span>
+                                )}
+                              </div>
+                              {item.variantLabel && (
+                                <p className="text-xs text-yolk-700 truncate">{item.variantLabel}</p>
+                              )}
+                              {isOutOfStock && (
+                                <p className="text-[11px] font-semibold text-red-700 mt-0.5">
+                                  Sin stock. Quítalo para confirmar tu pedido.
+                                </p>
+                              )}
+                            </div>
+                            <span className="font-mono text-xs sm:text-sm font-bold text-forest-900 tabular-nums shrink-0 pt-0.5">
+                              {item.unitPrice !== null
+                                ? formatPEN(item.unitPrice * item.quantity)
+                                : 'A cotizar'}
                             </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 mt-2">
+                            <div className="inline-flex items-center gap-1 bg-cream-100 rounded-xl border border-stone-200 p-0.5">
+                              <button
+                                type="button"
+                                aria-label={`Disminuir ${item.name}`}
+                                onClick={() => updateQuantity(item.key, item.quantity - 1)}
+                                className="w-8 h-8 rounded-lg bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center cursor-pointer active:scale-95 transition-[transform,background-color,color]"
+                              >
+                                <Minus size={13} />
+                              </button>
+                              <span className="w-6 text-center text-xs font-bold tabular-nums">
+                                {item.quantity}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={isOutOfStock}
+                                aria-label={`Aumentar ${item.name}`}
+                                onClick={() => updateQuantity(item.key, item.quantity + 1)}
+                                className="w-8 h-8 rounded-lg bg-white hover:bg-forest-900 hover:text-white disabled:opacity-45 disabled:cursor-not-allowed text-forest-900 flex items-center justify-center cursor-pointer active:scale-95 transition-[transform,background-color,color]"
+                              >
+                                <Plus size={13} />
+                              </button>
+                            </div>
                             <button
                               type="button"
-                              aria-label={`Aumentar ${item.name}`}
-                              onClick={() => updateQuantity(item.key, item.quantity + 1)}
-                              className="w-8 h-8 rounded-lg bg-white hover:bg-forest-900 hover:text-white text-forest-900 flex items-center justify-center cursor-pointer active:scale-95 transition-[transform,background-color,color]"
+                              aria-label={`Quitar ${item.name}`}
+                              onClick={() => removeItem(item.key)}
+                              className={`h-8 rounded-lg flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                                isOutOfStock
+                                  ? 'px-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold'
+                                  : 'w-8 text-stone-400 hover:text-red-600 hover:bg-red-50'
+                              }`}
                             >
-                              <Plus size={13} />
+                              <Trash2 size={14} />
+                              {isOutOfStock && <span>Quitar</span>}
                             </button>
                           </div>
-                          <button
-                            type="button"
-                            aria-label={`Quitar ${item.name}`}
-                            onClick={() => removeItem(item.key)}
-                            className="w-8 h-8 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer transition-colors"
-                          >
-                            <Trash2 size={15} />
-                          </button>
                         </div>
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                 </ul>
 
                 <div className="space-y-2 pt-3 border-t border-stone-100 text-xs text-stone-600">

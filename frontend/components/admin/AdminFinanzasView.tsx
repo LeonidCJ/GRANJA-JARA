@@ -19,6 +19,7 @@ import {
   formatPEN,
   getPeruDateIso,
   getPeruTodayIso,
+  getPreviousMonthPrefix,
   type LedgerEntryRecord,
   type LedgerType,
 } from '@/lib/types';
@@ -48,17 +49,6 @@ function matchesFinanceTab(e: LedgerEntryRecord, tab: FinanceTab): boolean {
   if (tab === 'ventas') return e.entry_type === 'venta';
   if (tab === 'compras') return isCompraEntry(e);
   return e.entry_type === 'gasto';
-}
-
-function getPreviousMonthPrefix(todayIso: string): string {
-  const [yStr, mStr] = todayIso.split('-');
-  let year = Number(yStr);
-  let month = Number(mStr) - 1;
-  if (month < 1) {
-    month = 12;
-    year -= 1;
-  }
-  return `${year}-${String(month).padStart(2, '0')}`;
 }
 
 export default function AdminFinanzasView({ ledger, onRefresh }: AdminFinanzasViewProps) {
