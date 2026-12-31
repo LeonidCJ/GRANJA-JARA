@@ -4,6 +4,7 @@ import type {
   AuthSession,
   BusinessSettings,
   CartItem,
+  CreateCustomerOrderResult,
   CustomerNotificationKind,
   CustomerNotificationRecord,
   CustomerProfile,
@@ -16,6 +17,7 @@ import type {
   OrderMessageRecord,
   OrderRecord,
   PaymentMethod,
+  PaymentStatus,
   SiteFeedbackKind,
   SiteFeedbackRecord,
   SiteFeedbackStatus,
@@ -42,6 +44,37 @@ function isSessionExpiredByMaxAge(session: AuthSession): boolean {
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_KEY);
+}
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const VOUCHER_PATH_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-z0-9._-]+$/i;
+const HEIC_MAJOR_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1']);
+
+export function isValidUuid(value: string | null | undefined): boolean {
+  return typeof value === 'string' && UUID_REGEX.test(value.trim());
+}
+
+function assertValidUuid(value: string, label: string): string {
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  if (!UUID_REGEX.test(trimmed)) {
+    throw new Error(`Identificador no válido (${label}).`);
+  }
+  return trimmed;
+}
+
+function assertValidVoucherPath(path: string): string {
+  const trimmed = typeof path === 'string' ? path.trim() : '';
+  if (
+    !trimmed ||
+    trimmed.includes('..') ||
+    trimmed.includes('//') ||
+    trimmed.includes('\\') ||
+    !VOUCHER_PATH_REGEX.test(trimmed)
+  ) {
+    throw new Error('Ruta de archivo de comprobante no válida.');
+  }
+  return trimmed;
 }
 
 interface RequestOptions {
@@ -86,6 +119,22 @@ function sanitizeRestError(raw: string | undefined, status: number): string {
   if (lower.includes('invalid_order_amount:')) {
     return 'Define primero un monto total válido mayor a S/ 0.00 antes de aprobar el pago.';
   }
+  if (lower.includes('product_unavailable:')) {
+    const outOfStockMatch = msg.match(/product_unavailable:\s*"([^"]{1,80})"\s+se encuentra agotado/i);
+    if (outOfStockMatch?.[1]) {
+      return `"${outOfStockMatch[1]}" se encuentra agotado en este momento. Quítalo del carrito para continuar.`;
+    }
+    return 'Uno de los productos de tu carrito se encuentra agotado o ya no está disponible. Quítalo del carrito para continuar.';
+  }
+  if (lower.includes('invalid_order_input:')) {
+    return 'Verifica tu nombre, teléfono, dirección y modalidad de entrega/pago e intenta nuevamente.';
+  }
+  if (lower.includes('invalid_order_items:')) {
+    return 'Revisa los productos y cantidades de tu carrito (entre 1 y 300 unidades por producto).';
+  }
+  if (lower.includes('auth_required:')) {
+    return 'Inicia sesión con tu cuenta de cliente para registrar tu pedido.';
+  }
   if (status === 401 || lower.includes('jwt expired')) {
     return 'Tu sesión venció. Vuelve a iniciar sesión para continuar.';
   }
@@ -102,6 +151,9 @@ function sanitizeRestError(raw: string | undefined, status: number): string {
 }
 
 async function validateImageMagicBytes(file: File): Promise<string> {
+  if (file.size <= 0) {
+    throw new Error('El archivo seleccionado está vacío o no es una imagen válida.');
+  }
   if (file.size > 5 * 1024 * 1024) {
     throw new Error('La imagen del comprobante no debe superar los 5 MB.');
   }
@@ -115,13 +167,17 @@ async function validateImageMagicBytes(file: File): Promise<string> {
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
     return 'image/jpeg';
   }
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  // PNG: firma completa de 8 bytes (89 50 4E 47 0D 0A 1A 0A)
   if (
     bytes.length >= 8 &&
     bytes[0] === 0x89 &&
     bytes[1] === 0x50 &&
     bytes[2] === 0x4e &&
-    bytes[3] === 0x47
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
   ) {
     return 'image/png';
   }
@@ -139,15 +195,18 @@ async function validateImageMagicBytes(file: File): Promise<string> {
   ) {
     return 'image/webp';
   }
-  // HEIC / HEIF: ....ftyp
+  // HEIC / HEIF: ....ftyp + major brand exacto (rechaza MP4/MOV/M4A/3GP)
   if (
-    bytes.length >= 8 &&
+    bytes.length >= 12 &&
     bytes[4] === 0x66 &&
     bytes[5] === 0x74 &&
     bytes[6] === 0x79 &&
     bytes[7] === 0x70
   ) {
-    return 'image/heic';
+    const majorBrand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+    if (HEIC_MAJOR_BRANDS.has(majorBrand)) {
+      return 'image/heic';
+    }
   }
 
   throw new Error('Solo se permiten imágenes reales en formato JPG, PNG, WebP o HEIC.');
@@ -243,16 +302,45 @@ function translateAuthError(raw: string | undefined, fallback: string): string {
   if (lower.includes('invalid login credentials')) {
     return 'Correo o contraseña incorrectos. Si acabas de crear la cuenta, confirma primero el enlace enviado a tu correo.';
   }
-  if (lower.includes('user already registered')) {
+  if (lower.includes('user already registered') || lower.includes('already been registered')) {
     return 'Este correo ya fue registrado. Usa la pestaña "Ingresar".';
   }
-  if (lower.includes('rate limit')) {
+  if (
+    lower.includes('rate limit') ||
+    lower.includes('too many requests') ||
+    lower.includes('for security purposes')
+  ) {
     return 'Demasiados intentos en poco tiempo. Espera un minuto y vuelve a intentar.';
   }
-  return raw;
+  if (lower.includes('password should be at least') || lower.includes('weak password')) {
+    return 'La contraseña no cumple el mínimo de seguridad requerido.';
+  }
+  if (
+    lower.includes('same password') ||
+    lower.includes('different from the old password')
+  ) {
+    return 'La nueva contraseña debe ser diferente a tu contraseña actual.';
+  }
+  if (lower.includes('invalid email') || lower.includes('unable to validate email')) {
+    return 'Ingresa un correo electrónico válido.';
+  }
+  if (
+    lower.includes('invalid totp') ||
+    lower.includes('invalid mfa') ||
+    lower.includes('invalid verification code')
+  ) {
+    return 'Código incorrecto o expirado. Verifica los 6 dígitos en tu app autenticadora.';
+  }
+  if (lower.includes('aal2') || lower.includes('mfa')) {
+    return 'Se requiere verificación en dos pasos (2FA) activa para completar esta acción.';
+  }
+  if (lower.includes('jwt expired') || lower.includes('session')) {
+    return 'Tu sesión venció. Vuelve a iniciar sesión para continuar.';
+  }
+  return fallback;
 }
 
-export function getJwtAal(accessToken: string): 'aal1' | 'aal2' | null {
+function decodeJwtPayload(accessToken: string): Record<string, unknown> | null {
   try {
     const parts = accessToken.split('.');
     if (parts.length < 2) return null;
@@ -262,61 +350,27 @@ export function getJwtAal(accessToken: string): 'aal1' | 'aal2' | null {
       typeof window !== 'undefined' && typeof window.atob === 'function'
         ? window.atob(padded)
         : Buffer.from(padded, 'base64').toString('utf8');
-    const payload = JSON.parse(json) as { aal?: unknown };
-    if (payload.aal === 'aal1' || payload.aal === 'aal2') {
-      return payload.aal;
-    }
-    return null;
+    const payload = JSON.parse(json) as unknown;
+    return payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
   } catch {
     return null;
   }
 }
 
-export async function signUpAdminAccount(
-  email: string,
-  password: string
-): Promise<{ session: AuthSession | null; needsEmailConfirmation: boolean }> {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE_KEY,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
-  });
-
-  const data = (await res.json()) as {
-    access_token?: string;
-    refresh_token?: string;
-    expires_in?: number;
-    user?: { id: string; email?: string };
-    error_description?: string;
-    msg?: string;
-  };
-
-  if (!res.ok) {
-    throw new Error(
-      translateAuthError(data.error_description || data.msg, 'No se pudo registrar la cuenta.')
-    );
+function getJwtEmail(accessToken: string): string | null {
+  const payload = decodeJwtPayload(accessToken);
+  if (typeof payload?.email === 'string' && payload.email.trim()) {
+    return payload.email.trim().toLowerCase();
   }
+  return null;
+}
 
-  if (data.access_token && data.user?.email) {
-    const session: AuthSession = {
-      access_token: data.access_token,
-      refresh_token: data.refresh_token ?? '',
-      expires_at: Date.now() + (data.expires_in ?? 3600) * 1000,
-      user: { id: data.user.id, email: data.user.email },
-    };
-    const isAdmin = await verifyIsAdmin(session.access_token);
-    if (!isAdmin) {
-      await signOutSession(session.access_token).catch(() => {});
-      throw new Error('Tu correo no está en la lista de administradores autorizados.');
-    }
-    saveStoredSession(session);
-    return { session, needsEmailConfirmation: false };
+export function getJwtAal(accessToken: string): 'aal1' | 'aal2' | null {
+  const payload = decodeJwtPayload(accessToken);
+  if (payload?.aal === 'aal1' || payload?.aal === 'aal2') {
+    return payload.aal;
   }
-
-  return { session: null, needsEmailConfirmation: true };
+  return null;
 }
 
 export async function refreshAuthSession(current: AuthSession): Promise<AuthSession | null> {
@@ -373,10 +427,15 @@ export async function getValidAdminToken(): Promise<string> {
 }
 
 export async function verifyIsAdmin(accessToken: string): Promise<boolean> {
-  const rows = await restFetch<Array<{ email: string }>>('admin_users?select=email', {
+  const jwtEmail = getJwtEmail(accessToken);
+  if (!jwtEmail) return false;
+  const rows = await restFetch<Array<{ email?: string }>>('admin_users?select=email', {
     accessToken,
   });
-  return Array.isArray(rows) && rows.length > 0;
+  return (
+    Array.isArray(rows) &&
+    rows.some((r) => typeof r.email === 'string' && r.email.trim().toLowerCase() === jwtEmail)
+  );
 }
 
 export async function signOutSession(accessToken?: string): Promise<void> {
@@ -409,93 +468,120 @@ export async function fetchBusinessSettings(): Promise<BusinessSettings | null> 
 // STORAGE PRIVADO DE COMPROBANTES (bucket: vouchers)
 // ============================================================
 
+interface PreparedVoucherUpload {
+  blob: Blob;
+  contentType: string;
+  extension: string;
+}
+
 async function compressVoucherImage(
   file: File,
   detectedMime: string
-): Promise<{ payload: Blob; mime: string }> {
-  // Mantener intactos HEIC (sin soporte canvas universal) o archivos ya livianos (<= 220 KB)
-  if (
-    typeof window === 'undefined' ||
-    detectedMime === 'image/heic' ||
-    file.size <= 220 * 1024
-  ) {
-    return { payload: file, mime: detectedMime };
+): Promise<PreparedVoucherUpload> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    throw new Error('La validación de imágenes solo está disponible desde el navegador.');
   }
 
+  const objectUrl = URL.createObjectURL(file);
   try {
-    const objectUrl = URL.createObjectURL(file);
+    let img: HTMLImageElement;
     try {
-      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      img = await new Promise<HTMLImageElement>((resolve, reject) => {
         const el = new Image();
         el.onload = () => resolve(el);
         el.onerror = () => reject(new Error('decode_failed'));
         el.src = objectUrl;
       });
-
-      const maxEdge = 1400;
-      const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-      const targetW = Math.max(1, Math.round(img.naturalWidth * scale));
-      const targetH = Math.max(1, Math.round(img.naturalHeight * scale));
-
-      const canvas = document.createElement('canvas');
-      canvas.width = targetW;
-      canvas.height = targetH;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return { payload: file, mime: detectedMime };
-
-      // Fondo blanco para evitar fondos negros si el usuario subió un PNG transparente
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, targetW, targetH);
-      ctx.drawImage(img, 0, 0, targetW, targetH);
-
-      const compressedBlob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', 0.82)
-      );
-
-      if (compressedBlob && compressedBlob.size > 0 && compressedBlob.size < file.size) {
-        return { payload: compressedBlob, mime: 'image/jpeg' };
+    } catch {
+      if (detectedMime === 'image/heic') {
+        throw new Error(
+          'Tu navegador no puede procesar fotos HEIC directamente. Toma una captura o guárdala en JPG, PNG o WebP e intenta nuevamente.'
+        );
       }
-      return { payload: file, mime: detectedMime };
-    } finally {
-      URL.revokeObjectURL(objectUrl);
+      throw new Error(
+        'La imagen está dañada o no es válida. Sube una captura real en JPG, PNG o WebP.'
+      );
     }
-  } catch {
-    return { payload: file, mime: detectedMime };
+
+    if (!img.naturalWidth || !img.naturalHeight) {
+      throw new Error(
+        'La imagen está dañada o no es válida. Sube una captura real en JPG, PNG o WebP.'
+      );
+    }
+
+    const maxEdge = 1400;
+    const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth, img.naturalHeight));
+    const targetW = Math.max(1, Math.round(img.naturalWidth * scale));
+    const targetH = Math.max(1, Math.round(img.naturalHeight * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error(
+        'No pudimos procesar la imagen en tu navegador. Intenta nuevamente con una captura JPG o PNG.'
+      );
+    }
+
+    // Fondo blanco para evitar fondos negros si el usuario subió un PNG transparente
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const compressedBlob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.82)
+    );
+
+    if (!compressedBlob || compressedBlob.size <= 0) {
+      throw new Error(
+        'La imagen está dañada o no es válida. Sube una captura real en JPG, PNG o WebP.'
+      );
+    }
+    if (compressedBlob.size > 5 * 1024 * 1024) {
+      throw new Error('La imagen del comprobante no debe superar los 5 MB.');
+    }
+
+    return {
+      blob: compressedBlob,
+      contentType: 'image/jpeg',
+      extension: 'jpg',
+    };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
   }
 }
 
-async function uploadVoucherToStorage(
+async function prepareVoucherUpload(file: File): Promise<PreparedVoucherUpload> {
+  const detectedMime = await validateImageMagicBytes(file);
+  return compressVoucherImage(file, detectedMime);
+}
+
+async function uploadPreparedVoucherToStorage(
   trackingToken: string,
-  file: File,
+  prepared: PreparedVoucherUpload,
   accessToken?: string
 ): Promise<string> {
-  const detectedMime = await validateImageMagicBytes(file);
-  const { payload, mime: finalMime } = await compressVoucherImage(file, detectedMime);
-
-  const extMap: Record<string, string> = {
-    'image/jpeg': 'jpg',
-    'image/png': 'png',
-    'image/webp': 'webp',
-    'image/heic': 'heic',
-  };
-  const ext = extMap[finalMime] ?? 'jpg';
-  const safePath = `${trackingToken}/voucher-${Date.now()}.${ext}`;
+  const safeToken = assertValidUuid(trackingToken, 'trackingToken');
+  const fileName = `voucher-${Date.now()}.${prepared.extension}`;
+  const safePath = `${safeToken}/${fileName}`;
+  const encodedPath = `${encodeURIComponent(safeToken)}/${encodeURIComponent(fileName)}`;
 
   const headers: Record<string, string> = {
     apikey: SUPABASE_KEY,
     Authorization: `Bearer ${accessToken || SUPABASE_KEY}`,
-    'Content-Type': finalMime,
+    'Content-Type': prepared.contentType,
     'x-upsert': 'true',
   };
 
   if (!accessToken) {
-    headers['x-order-token'] = trackingToken;
+    headers['x-order-token'] = safeToken;
   }
 
-  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/vouchers/${safePath}`, {
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/vouchers/${encodedPath}`, {
     method: 'POST',
     headers,
-    body: payload,
+    body: prepared.blob,
   });
 
   if (!res.ok) {
@@ -513,28 +599,23 @@ export async function adminUploadAgencyReceipt(
   trackingToken: string,
   file: File
 ): Promise<string> {
+  const safeToken = assertValidUuid(trackingToken, 'trackingToken');
   const accessToken = await getValidAdminToken();
-  const detectedMime = await validateImageMagicBytes(file);
-  const { payload, mime: finalMime } = await compressVoucherImage(file, detectedMime);
+  const prepared = await prepareVoucherUpload(file);
 
-  const extMap: Record<string, string> = {
-    'image/jpeg': 'jpg',
-    'image/png': 'png',
-    'image/webp': 'webp',
-    'image/heic': 'heic',
-  };
-  const ext = extMap[finalMime] ?? 'jpg';
-  const safePath = `${trackingToken}/boleta-${Date.now()}.${ext}`;
+  const fileName = `boleta-${Date.now()}.${prepared.extension}`;
+  const safePath = `${safeToken}/${fileName}`;
+  const encodedPath = `${encodeURIComponent(safeToken)}/${encodeURIComponent(fileName)}`;
 
-  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/vouchers/${safePath}`, {
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/vouchers/${encodedPath}`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_KEY,
       Authorization: `Bearer ${accessToken}`,
-      'Content-Type': finalMime,
+      'Content-Type': prepared.contentType,
       'x-upsert': 'true',
     },
-    body: payload,
+    body: prepared.blob,
   });
 
   if (!res.ok) {
@@ -553,32 +634,51 @@ export async function getSignedVoucherUrl(
   opts: { accessToken?: string; orderToken?: string }
 ): Promise<string | null> {
   if (!voucherPath) return null;
+  let safePath: string;
+  try {
+    safePath = assertValidVoucherPath(voucherPath);
+  } catch {
+    return null;
+  }
+
   const headers: Record<string, string> = {
     apikey: SUPABASE_KEY,
     Authorization: `Bearer ${opts.accessToken || SUPABASE_KEY}`,
     'Content-Type': 'application/json',
   };
   if (opts.orderToken) {
-    headers['x-order-token'] = opts.orderToken;
+    if (!isValidUuid(opts.orderToken)) return null;
+    headers['x-order-token'] = opts.orderToken.trim();
   }
 
-  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/vouchers/${voucherPath}`, {
+  const encodedPath = safePath
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/vouchers/${encodedPath}`, {
     method: 'POST',
     headers,
     body: JSON.stringify({ expiresIn: 3600 }),
   });
 
   if (!res.ok) return null;
-  const data = (await res.json()) as { signedURL?: string };
-  if (!data.signedURL) return null;
+  const data = (await res.json()) as { signedURL?: unknown };
+  if (
+    typeof data.signedURL !== 'string' ||
+    !data.signedURL.startsWith('/') ||
+    data.signedURL.startsWith('//')
+  ) {
+    return null;
+  }
   return `${SUPABASE_URL}/storage/v1${data.signedURL}`;
 }
 
 // ============================================================
-// FLUJO DEL CLIENTE (sin contraseña, protegido por x-order-token)
+// SEGUIMIENTO DE PEDIDO (acotado por x-order-token)
 // ============================================================
 
-export interface CreateGuestOrderInput {
+export interface CreateCustomerOrderInput {
   clientName: string;
   clientPhone: string;
   clientAddress: string;
@@ -588,95 +688,7 @@ export interface CreateGuestOrderInput {
   items: CartItem[];
   voucherFile?: File | null;
   operationNumber?: string;
-}
-
-export async function createGuestOrder(
-  input: CreateGuestOrderInput
-): Promise<{ code: string; trackingToken: string; orderId: string }> {
-  const trackingToken = crypto.randomUUID();
-  const allPriced = input.items.length > 0 && input.items.every((item) => item.unitPrice !== null);
-  const computedTotal = allPriced
-    ? input.items.reduce((sum, item) => sum + (item.unitPrice ?? 0) * item.quantity, 0)
-    : null;
-
-  const hasVoucher = Boolean(input.voucherFile);
-  const paymentStatus = hasVoucher ? 'pending' : computedTotal === null || input.paymentMethod === 'POR_DEFINIR' ? 'quote_requested' : 'pending';
-
-  const createdRows = await restFetch<OrderRecord[]>('orders', {
-    method: 'POST',
-    orderToken: trackingToken,
-    prefer: 'return=representation',
-    body: {
-      tracking_token: trackingToken,
-      client_name: input.clientName.trim(),
-      client_phone: input.clientPhone.trim(),
-      client_address: input.clientAddress.trim(),
-      delivery_method: input.deliveryMethod,
-      payment_method: input.paymentMethod,
-      payment_status: paymentStatus,
-      order_status: 'new',
-      total_amount: computedTotal,
-      operation_number: input.operationNumber?.trim() || null,
-      client_note: input.clientNote.trim(),
-      unread_admin: true,
-    },
-  });
-
-  const order = createdRows[0];
-  if (!order) {
-    throw new Error('No se pudo registrar el pedido.');
-  }
-
-  // Insertar ítems del pedido
-  await restFetch('order_items', {
-    method: 'POST',
-    orderToken: trackingToken,
-    body: input.items.map((item) => ({
-      order_id: order.id,
-      product_id: item.productId,
-      product_name: item.name,
-      variant_label: item.variantLabel,
-      quantity: item.quantity,
-      unit_label: item.unitLabel,
-      unit_price: item.unitPrice,
-      image_url: item.image,
-    })),
-  });
-
-  // Si hay nota del cliente, registrarla como primer mensaje del hilo
-  if (input.clientNote.trim()) {
-    await restFetch('order_messages', {
-      method: 'POST',
-      orderToken: trackingToken,
-      body: {
-        order_id: order.id,
-        sender: 'client',
-        body: input.clientNote.trim(),
-        read_by_admin: false,
-      },
-    });
-  }
-
-  // Si adjuntó comprobante de Yape/transferencia, subir al bucket privado
-  if (input.voucherFile) {
-    const voucherPath = await uploadVoucherToStorage(trackingToken, input.voucherFile);
-    await restFetch(`orders?id=eq.${order.id}`, {
-      method: 'PATCH',
-      orderToken: trackingToken,
-      body: {
-        voucher_path: voucherPath,
-        payment_status: 'pending',
-        payment_method: input.paymentMethod === 'POR_DEFINIR' ? 'YAPE' : input.paymentMethod,
-        operation_number: input.operationNumber?.trim() || null,
-      },
-    });
-  }
-
-  return {
-    code: order.code,
-    trackingToken,
-    orderId: order.id,
-  };
+  payNow?: boolean;
 }
 
 export async function fetchGuestOrder(
@@ -687,10 +699,11 @@ export async function fetchGuestOrder(
   voucherUrl: string | null;
   agencyReceiptUrl: string | null;
 }> {
+  const safeToken = assertValidUuid(trackingToken, 'trackingToken');
   const encodedCode = encodeURIComponent(code.trim().toUpperCase());
   const rows = await restFetch<OrderRecord[]>(
     `orders?select=*,order_items(*),order_messages(*)&code=eq.${encodedCode}&order=created_at.asc.nullslast&order_messages.order=created_at.asc`,
-    { orderToken: trackingToken }
+    { orderToken: safeToken }
   );
 
   const order = rows[0] ?? null;
@@ -705,10 +718,10 @@ export async function fetchGuestOrder(
 
   const [voucherUrl, agencyReceiptUrl] = await Promise.all([
     order.voucher_path
-      ? getSignedVoucherUrl(order.voucher_path, { orderToken: trackingToken })
+      ? getSignedVoucherUrl(order.voucher_path, { orderToken: safeToken })
       : Promise.resolve(null),
     order.agency_receipt_path
-      ? getSignedVoucherUrl(order.agency_receipt_path, { orderToken: trackingToken })
+      ? getSignedVoucherUrl(order.agency_receipt_path, { orderToken: safeToken })
       : Promise.resolve(null),
   ]);
 
@@ -722,10 +735,13 @@ export async function uploadGuestVoucher(
   paymentMethod: PaymentMethod,
   operationNumber: string
 ): Promise<string> {
-  const voucherPath = await uploadVoucherToStorage(trackingToken, file);
-  await restFetch(`orders?id=eq.${orderId}`, {
+  const safeOrderId = assertValidUuid(orderId, 'orderId');
+  const safeToken = assertValidUuid(trackingToken, 'trackingToken');
+  const prepared = await prepareVoucherUpload(file);
+  const voucherPath = await uploadPreparedVoucherToStorage(safeToken, prepared);
+  await restFetch(`orders?id=eq.${encodeURIComponent(safeOrderId)}`, {
     method: 'PATCH',
-    orderToken: trackingToken,
+    orderToken: safeToken,
     body: {
       voucher_path: voucherPath,
       payment_method: paymentMethod === 'POR_DEFINIR' ? 'YAPE' : paymentMethod,
@@ -742,12 +758,14 @@ export async function sendGuestMessage(
   trackingToken: string,
   body: string
 ): Promise<OrderMessageRecord> {
+  const safeOrderId = assertValidUuid(orderId, 'orderId');
+  const safeToken = assertValidUuid(trackingToken, 'trackingToken');
   const rows = await restFetch<OrderMessageRecord[]>('order_messages', {
     method: 'POST',
-    orderToken: trackingToken,
+    orderToken: safeToken,
     prefer: 'return=representation',
     body: {
-      order_id: orderId,
+      order_id: safeOrderId,
       sender: 'client',
       body: body.trim(),
       read_by_admin: false,
@@ -791,8 +809,9 @@ export async function adminUpdateOrder(
     >
   >
 ): Promise<OrderRecord> {
+  const safeOrderId = assertValidUuid(orderId, 'orderId');
   const accessToken = await getValidAdminToken();
-  const rows = await restFetch<OrderRecord[]>(`orders?id=eq.${orderId}`, {
+  const rows = await restFetch<OrderRecord[]>(`orders?id=eq.${encodeURIComponent(safeOrderId)}`, {
     method: 'PATCH',
     accessToken,
     prefer: 'return=representation',
@@ -804,11 +823,12 @@ export async function adminUpdateOrder(
 export async function adminApproveOrderPayment(
   orderId: string
 ): Promise<AdminApprovePaymentResult> {
+  const safeOrderId = assertValidUuid(orderId, 'orderId');
   const accessToken = await getValidAdminToken();
   return restFetch<AdminApprovePaymentResult>('rpc/admin_approve_order_payment', {
     method: 'POST',
     accessToken,
-    body: { p_order_id: orderId },
+    body: { p_order_id: safeOrderId },
   });
 }
 
@@ -816,30 +836,35 @@ export async function adminSendMessage(
   orderId: string,
   body: string
 ): Promise<OrderMessageRecord> {
+  const safeOrderId = assertValidUuid(orderId, 'orderId');
   const accessToken = await getValidAdminToken();
   const rows = await restFetch<OrderMessageRecord[]>('order_messages', {
     method: 'POST',
     accessToken,
     prefer: 'return=representation',
     body: {
-      order_id: orderId,
+      order_id: safeOrderId,
       sender: 'admin',
       body: body.trim(),
       read_by_admin: true,
     },
   });
-  await adminUpdateOrder(orderId, { unread_admin: false }).catch(() => {});
+  await adminUpdateOrder(safeOrderId, { unread_admin: false }).catch(() => {});
   return rows[0];
 }
 
 export async function adminMarkMessagesRead(orderId: string): Promise<void> {
+  const safeOrderId = assertValidUuid(orderId, 'orderId');
   const accessToken = await getValidAdminToken();
-  await restFetch(`order_messages?order_id=eq.${orderId}&read_by_admin=eq.false`, {
-    method: 'PATCH',
-    accessToken,
-    body: { read_by_admin: true },
-  });
-  await adminUpdateOrder(orderId, { unread_admin: false }).catch(() => {});
+  await restFetch(
+    `order_messages?order_id=eq.${encodeURIComponent(safeOrderId)}&read_by_admin=eq.false`,
+    {
+      method: 'PATCH',
+      accessToken,
+      body: { read_by_admin: true },
+    }
+  );
+  await adminUpdateOrder(safeOrderId, { unread_admin: false }).catch(() => {});
 }
 
 export async function adminGetSignedVoucherUrl(voucherPath: string): Promise<string | null> {
@@ -851,13 +876,20 @@ export async function adminUpdateProduct(
   productId: string,
   patch: Partial<Pick<DbProduct, 'precio_referencial' | 'disponibilidad' | 'stock_cantidad'>>
 ): Promise<DbProduct> {
+  const safeProductId = productId.trim();
+  if (!safeProductId) {
+    throw new Error('Identificador de producto no válido.');
+  }
   const accessToken = await getValidAdminToken();
-  const rows = await restFetch<DbProduct[]>(`products?id=eq.${encodeURIComponent(productId)}`, {
-    method: 'PATCH',
-    accessToken,
-    prefer: 'return=representation',
-    body: patch,
-  });
+  const rows = await restFetch<DbProduct[]>(
+    `products?id=eq.${encodeURIComponent(safeProductId)}`,
+    {
+      method: 'PATCH',
+      accessToken,
+      prefer: 'return=representation',
+      body: patch,
+    }
+  );
   return rows[0];
 }
 
@@ -918,6 +950,7 @@ export async function adminCreateLedgerEntry(input: {
   order_id?: string | null;
   notes?: string;
 }): Promise<LedgerEntryRecord> {
+  const safeOrderId = input.order_id ? assertValidUuid(input.order_id, 'orderId') : null;
   const accessToken = await getValidAdminToken();
   const rows = await restFetch<LedgerEntryRecord[]>('ledger_entries', {
     method: 'POST',
@@ -929,7 +962,7 @@ export async function adminCreateLedgerEntry(input: {
       payment_method: input.payment_method,
       amount: input.amount,
       entry_date: input.entry_date ?? getPeruTodayIso(),
-      order_id: input.order_id ?? null,
+      order_id: safeOrderId,
       notes: input.notes?.trim() ?? '',
     },
   });
@@ -937,8 +970,9 @@ export async function adminCreateLedgerEntry(input: {
 }
 
 export async function adminDeleteLedgerEntry(entryId: string): Promise<void> {
+  const safeEntryId = assertValidUuid(entryId, 'entryId');
   const accessToken = await getValidAdminToken();
-  await restFetch(`ledger_entries?id=eq.${entryId}`, {
+  await restFetch(`ledger_entries?id=eq.${encodeURIComponent(safeEntryId)}`, {
     method: 'DELETE',
     accessToken,
   });
@@ -953,13 +987,15 @@ export async function adminNotifyCustomer(input: {
   body: string;
 }): Promise<void> {
   if (!input.userId) return;
+  const safeUserId = assertValidUuid(input.userId, 'userId');
+  const safeOrderId = assertValidUuid(input.orderId, 'orderId');
   const accessToken = await getValidAdminToken();
   await restFetch('customer_notifications', {
     method: 'POST',
     accessToken,
     body: {
-      user_id: input.userId,
-      order_id: input.orderId,
+      user_id: safeUserId,
+      order_id: safeOrderId,
       order_code: input.orderCode,
       kind: input.kind,
       title: input.title,
@@ -1202,8 +1238,9 @@ export async function customerSignOut(accessToken?: string): Promise<void> {
 
 export async function customerFetchProfile(): Promise<CustomerProfile | null> {
   const session = await getValidCustomerSession();
+  const safeUserId = assertValidUuid(session.user.id, 'userId');
   const rows = await restFetch<CustomerProfile[]>(
-    `customer_profiles?select=*&user_id=eq.${session.user.id}`,
+    `customer_profiles?select=*&user_id=eq.${encodeURIComponent(safeUserId)}`,
     { accessToken: session.access_token }
   );
   return rows[0] ?? null;
@@ -1217,8 +1254,9 @@ export async function customerUpsertProfile(input: {
   address: string;
 }): Promise<CustomerProfile> {
   const session = await getValidCustomerSession();
+  const safeUserId = assertValidUuid(session.user.id, 'userId');
   const payload: Record<string, unknown> = {
-    user_id: session.user.id,
+    user_id: safeUserId,
     full_name: input.full_name.trim(),
     phone: input.phone.trim(),
     preferred_delivery: input.preferred_delivery,
@@ -1237,127 +1275,115 @@ export async function customerUpsertProfile(input: {
   return rows[0];
 }
 
+interface CreateCustomerOrderRpcRow {
+  order_id: string;
+  code: string;
+  tracking_token: string;
+  payment_status: PaymentStatus;
+  total_amount: number | string | null;
+}
+
 export async function customerCreateOrder(
-  input: CreateGuestOrderInput
-): Promise<{ code: string; trackingToken: string; orderId: string }> {
+  input: CreateCustomerOrderInput
+): Promise<CreateCustomerOrderResult> {
   const session = await getValidCustomerSession();
-  const trackingToken = crypto.randomUUID();
-  const allPriced = input.items.length > 0 && input.items.every((item) => item.unitPrice !== null);
-  const computedTotal = allPriced
-    ? input.items.reduce((sum, item) => sum + (item.unitPrice ?? 0) * item.quantity, 0)
+
+  // 1. Pre-validar y recodificar comprobante ANTES de crear el pedido (cero pedidos huérfanos por imagen inválida)
+  const shouldUploadVoucher = Boolean(input.voucherFile && input.paymentMethod !== 'POR_DEFINIR');
+  const preparedVoucher = shouldUploadVoucher && input.voucherFile
+    ? await prepareVoucherUpload(input.voucherFile)
     : null;
 
-  const hasVoucher = Boolean(input.voucherFile);
-  const paymentStatus = hasVoucher
-    ? 'pending'
-    : computedTotal === null || input.paymentMethod === 'POR_DEFINIR'
-    ? 'quote_requested'
-    : 'pending';
+  const effectivePayNow = Boolean(input.payNow ?? input.paymentMethod !== 'POR_DEFINIR');
 
-  const createdRows = await restFetch<OrderRecord[]>('orders', {
+  // 2. Creación transaccional atómica en PostgreSQL (orders + order_items + order_messages + customer_notifications)
+  const rpcResult = await restFetch<CreateCustomerOrderRpcRow>('rpc/create_customer_order', {
     method: 'POST',
     accessToken: session.access_token,
-    prefer: 'return=representation',
     body: {
-      tracking_token: trackingToken,
-      customer_user_id: session.user.id,
-      client_name: input.clientName.trim(),
-      client_phone: input.clientPhone.trim(),
-      client_address: input.clientAddress.trim(),
-      delivery_method: input.deliveryMethod,
-      payment_method: input.paymentMethod,
-      payment_status: paymentStatus,
-      order_status: 'new',
-      total_amount: computedTotal,
-      operation_number: input.operationNumber?.trim() || null,
-      client_note: input.clientNote.trim(),
-      unread_admin: true,
+      p_client_name: input.clientName.trim(),
+      p_client_phone: input.clientPhone.trim(),
+      p_client_address: input.clientAddress.trim(),
+      p_delivery_method: input.deliveryMethod,
+      p_payment_method: input.paymentMethod,
+      p_client_note: input.clientNote.trim(),
+      p_operation_number: input.operationNumber?.trim() || null,
+      p_pay_now: effectivePayNow,
+      p_items: input.items.map((item) => ({
+        product_id: item.productId,
+        variant_label: item.variantLabel || '',
+        quantity: item.quantity,
+      })),
     },
   });
 
-  const order = createdRows[0];
-  if (!order) throw new Error('No se pudo crear el pedido.');
-
-  if (input.voucherFile) {
-    const voucherPath = await uploadVoucherToStorage(
-      trackingToken,
-      input.voucherFile,
-      session.access_token
-    );
-    await restFetch(`orders?id=eq.${order.id}`, {
-      method: 'PATCH',
-      accessToken: session.access_token,
-      body: {
-        voucher_path: voucherPath,
-        payment_status: 'pending',
-        operation_number: input.operationNumber?.trim() || null,
-      },
-    });
+  if (!rpcResult?.order_id || !rpcResult?.code || !rpcResult?.tracking_token) {
+    throw new Error('No se pudo crear el pedido.');
   }
 
-  await restFetch('order_items', {
-    method: 'POST',
-    accessToken: session.access_token,
-    body: input.items.map((item) => ({
-      order_id: order.id,
-      product_id: item.productId || null,
-      product_name: item.name,
-      variant_label: item.variantLabel || '',
-      quantity: item.quantity,
-      unit_label: item.unitLabel || 'unidad',
-      unit_price: item.unitPrice,
-      image_url: item.image,
-    })),
-  });
+  const safeOrderId = assertValidUuid(rpcResult.order_id, 'orderId');
+  const safeTrackingToken = assertValidUuid(rpcResult.tracking_token, 'trackingToken');
 
-  if (input.clientNote.trim()) {
-    await restFetch('order_messages', {
-      method: 'POST',
-      accessToken: session.access_token,
-      body: {
-        order_id: order.id,
-        sender: 'client',
-        body: input.clientNote.trim(),
-        read_by_admin: false,
-      },
-    });
+  // 3. Subir comprobante pre-validado a Storage + PATCH orders (recuperable si falla la red sin duplicar pedido)
+  let voucherUploaded = true;
+  let voucherError: string | undefined;
+
+  if (preparedVoucher) {
+    try {
+      const voucherPath = await uploadPreparedVoucherToStorage(
+        safeTrackingToken,
+        preparedVoucher,
+        session.access_token
+      );
+      await restFetch(`orders?id=eq.${encodeURIComponent(safeOrderId)}`, {
+        method: 'PATCH',
+        accessToken: session.access_token,
+        body: {
+          voucher_path: voucherPath,
+          payment_status: 'pending',
+          payment_method: input.paymentMethod === 'POR_DEFINIR' ? 'YAPE' : input.paymentMethod,
+          operation_number: input.operationNumber?.trim() || null,
+          unread_admin: true,
+        },
+      });
+    } catch (err) {
+      voucherUploaded = false;
+      voucherError =
+        err instanceof Error
+          ? err.message
+          : 'Tu pedido fue registrado, pero no pudimos subir tu comprobante. Puedes adjuntarlo ahora en la página de seguimiento.';
+    }
   }
 
-  await Promise.all([
-    customerUpsertProfile({
-      full_name: input.clientName.trim(),
-      phone: input.clientPhone.trim(),
-      preferred_delivery: input.deliveryMethod,
-      address: input.clientAddress.trim(),
-    }).catch(() => {}),
-    restFetch('customer_notifications', {
-      method: 'POST',
-      accessToken: session.access_token,
-      body: {
-        user_id: session.user.id,
-        order_id: order.id,
-        order_code: order.code,
-        kind: 'order_created',
-        title: `Pedido #${order.code} registrado`,
-        body: hasVoucher
-          ? 'Recibimos tu comprobante. Te avisaremos apenas el dueño valide tu pago.'
-          : 'Tu pedido fue recibido por Granja Jara. Revisa aquí los avisos y mensajes.',
-        is_read: false,
-      },
-    }).catch(() => {}),
-  ]);
+  // 4. Guardar perfil del cliente en best-effort
+  await customerUpsertProfile({
+    full_name: input.clientName.trim(),
+    phone: input.clientPhone.trim(),
+    preferred_delivery: input.deliveryMethod,
+    address: input.clientAddress.trim(),
+  }).catch(() => {});
 
   return {
-    code: order.code,
-    trackingToken: order.tracking_token,
-    orderId: order.id,
+    code: rpcResult.code,
+    trackingToken: safeTrackingToken,
+    orderId: safeOrderId,
+    paymentStatus: rpcResult.payment_status,
+    totalAmount:
+      rpcResult.total_amount === null || rpcResult.total_amount === undefined
+        ? null
+        : Number(rpcResult.total_amount),
+    voucherUploaded,
+    ...(voucherError ? { voucherError } : {}),
   };
 }
 
 export async function customerFetchOrders(): Promise<OrderRecord[]> {
   const session = await getValidCustomerSession();
+  const safeUserId = assertValidUuid(session.user.id, 'userId');
   return restFetch<OrderRecord[]>(
-    `orders?select=*,order_items(*),order_messages(*)&customer_user_id=eq.${session.user.id}&order=created_at.desc`,
+    `orders?select=*,order_items(*),order_messages(*)&customer_user_id=eq.${encodeURIComponent(
+      safeUserId
+    )}&order=created_at.desc`,
     { accessToken: session.access_token }
   );
 }
@@ -1366,13 +1392,14 @@ export async function customerSendMessage(
   orderId: string,
   body: string
 ): Promise<OrderMessageRecord> {
+  const safeOrderId = assertValidUuid(orderId, 'orderId');
   const session = await getValidCustomerSession();
   const rows = await restFetch<OrderMessageRecord[]>('order_messages', {
     method: 'POST',
     accessToken: session.access_token,
     prefer: 'return=representation',
     body: {
-      order_id: orderId,
+      order_id: safeOrderId,
       sender: 'client',
       body: body.trim(),
       read_by_admin: false,
@@ -1383,15 +1410,19 @@ export async function customerSendMessage(
 
 export async function customerFetchNotifications(): Promise<CustomerNotificationRecord[]> {
   const session = await getValidCustomerSession();
+  const safeUserId = assertValidUuid(session.user.id, 'userId');
   return restFetch<CustomerNotificationRecord[]>(
-    `customer_notifications?select=*&user_id=eq.${session.user.id}&order=created_at.desc&limit=50`,
+    `customer_notifications?select=*&user_id=eq.${encodeURIComponent(
+      safeUserId
+    )}&order=created_at.desc&limit=50`,
     { accessToken: session.access_token }
   );
 }
 
 export async function customerMarkNotificationRead(id: string): Promise<void> {
+  const safeId = assertValidUuid(id, 'notificationId');
   const session = await getValidCustomerSession();
-  await restFetch(`customer_notifications?id=eq.${id}`, {
+  await restFetch(`customer_notifications?id=eq.${encodeURIComponent(safeId)}`, {
     method: 'PATCH',
     accessToken: session.access_token,
     body: { is_read: true },
@@ -1400,8 +1431,9 @@ export async function customerMarkNotificationRead(id: string): Promise<void> {
 
 export async function customerMarkAllNotificationsRead(): Promise<void> {
   const session = await getValidCustomerSession();
+  const safeUserId = assertValidUuid(session.user.id, 'userId');
   await restFetch(
-    `customer_notifications?user_id=eq.${session.user.id}&is_read=eq.false`,
+    `customer_notifications?user_id=eq.${encodeURIComponent(safeUserId)}&is_read=eq.false`,
     {
       method: 'PATCH',
       accessToken: session.access_token,
@@ -1448,7 +1480,7 @@ export async function authEnrollTotp(
       issuer: 'Granja Jara',
     }),
   });
-  const data = (await res.json()) as {
+  const data = (await res.json().catch(() => ({}))) as {
     id?: string;
     totp?: { qr_code?: string; secret?: string; uri?: string };
     msg?: string;
@@ -1457,10 +1489,10 @@ export async function authEnrollTotp(
   };
   if (!res.ok || !data.id || !data.totp?.qr_code || !data.totp?.secret) {
     throw new Error(
-      data.error_description ||
-        data.msg ||
-        data.message ||
+      translateAuthError(
+        data.error_description || data.msg || data.message,
         'No se pudo iniciar la configuración de doble autenticación.'
+      )
     );
   }
   return {
@@ -1476,8 +1508,10 @@ export async function authVerifyTotp(
   factorId: string,
   code: string
 ): Promise<AuthSession> {
+  const safeFactorId = assertValidUuid(factorId, 'factorId');
+  const encodedFactorId = encodeURIComponent(safeFactorId);
   const cleanCode = code.replace(/\s+/g, '');
-  const chRes = await fetch(`${SUPABASE_URL}/auth/v1/factors/${factorId}/challenge`, {
+  const chRes = await fetch(`${SUPABASE_URL}/auth/v1/factors/${encodedFactorId}/challenge`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_KEY,
@@ -1486,12 +1520,22 @@ export async function authVerifyTotp(
     },
     body: JSON.stringify({}),
   });
-  const chData = (await chRes.json()) as { id?: string; msg?: string; message?: string };
+  const chData = (await chRes.json().catch(() => ({}))) as {
+    id?: string;
+    msg?: string;
+    message?: string;
+    error_description?: string;
+  };
   if (!chRes.ok || !chData.id) {
-    throw new Error(chData.msg || chData.message || 'No se pudo iniciar la verificación 2FA.');
+    throw new Error(
+      translateAuthError(
+        chData.error_description || chData.msg || chData.message,
+        'No se pudo iniciar la verificación 2FA.'
+      )
+    );
   }
 
-  const verRes = await fetch(`${SUPABASE_URL}/auth/v1/factors/${factorId}/verify`, {
+  const verRes = await fetch(`${SUPABASE_URL}/auth/v1/factors/${encodedFactorId}/verify`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_KEY,
@@ -1503,7 +1547,7 @@ export async function authVerifyTotp(
       code: cleanCode,
     }),
   });
-  const verData = (await verRes.json()) as {
+  const verData = (await verRes.json().catch(() => ({}))) as {
     access_token?: string;
     refresh_token?: string;
     expires_in?: number;
@@ -1514,7 +1558,12 @@ export async function authVerifyTotp(
   };
 
   if (!verRes.ok || !verData.access_token || !verData.user?.email) {
-    throw new Error('Código incorrecto o expirado. Verifica los 6 dígitos en tu app autenticadora.');
+    throw new Error(
+      translateAuthError(
+        verData.error_description || verData.msg || verData.message,
+        'Código incorrecto o expirado. Verifica los 6 dígitos en tu app autenticadora.'
+      )
+    );
   }
 
   return {
@@ -1526,15 +1575,29 @@ export async function authVerifyTotp(
 }
 
 export async function authUnenrollFactor(accessToken: string, factorId: string): Promise<void> {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/factors/${factorId}`, {
-    method: 'DELETE',
-    headers: {
-      apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
+  const safeFactorId = assertValidUuid(factorId, 'factorId');
+  const res = await fetch(
+    `${SUPABASE_URL}/auth/v1/factors/${encodeURIComponent(safeFactorId)}`,
+    {
+      method: 'DELETE',
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
   if (!res.ok) {
-    throw new Error('No se pudo desactivar la doble autenticación. Vuelve a iniciar sesión e intenta.');
+    const data = (await res.json().catch(() => ({}))) as {
+      msg?: string;
+      message?: string;
+      error_description?: string;
+    };
+    throw new Error(
+      translateAuthError(
+        data.error_description || data.msg || data.message,
+        'No se pudo desactivar la doble autenticación. Vuelve a iniciar sesión e intenta.'
+      )
+    );
   }
 }
 
@@ -1674,6 +1737,7 @@ export async function trustCurrentDeviceForMfa(
   userId: string,
   days = TRUSTED_MFA_DAYS
 ): Promise<void> {
+  const safeUserId = assertValidUuid(userId, 'userId');
   const rawToken = getOrCreateLocalMfaDeviceToken();
   if (!rawToken) return;
   const tokenHash = await sha256Hex(rawToken);
@@ -1687,7 +1751,7 @@ export async function trustCurrentDeviceForMfa(
     accessToken,
     prefer: 'resolution=merge-duplicates,return=minimal',
     body: {
-      user_id: userId,
+      user_id: safeUserId,
       token_hash: tokenHash,
       device_label: detectDeviceLabel(),
       expires_at: expiresAt,
@@ -1701,6 +1765,8 @@ export async function isCurrentDeviceTrustedForMfa(
   userId: string
 ): Promise<boolean> {
   if (typeof window === 'undefined') return false;
+  if (!isValidUuid(userId)) return false;
+  const safeUserId = userId.trim();
   const rawToken = window.localStorage.getItem(TRUSTED_MFA_DEVICE_KEY);
   if (!rawToken) return false;
   const tokenHash = await sha256Hex(rawToken);
@@ -1709,18 +1775,18 @@ export async function isCurrentDeviceTrustedForMfa(
   const nowIso = new Date().toISOString();
   const rows = await restFetch<Array<{ id: string }>>(
     `trusted_mfa_devices?select=id&user_id=eq.${encodeURIComponent(
-      userId
+      safeUserId
     )}&token_hash=eq.${encodeURIComponent(tokenHash)}&expires_at=gt.${encodeURIComponent(
       nowIso
     )}&limit=1`,
     { accessToken }
   ).catch(() => []);
 
-  if (!Array.isArray(rows) || rows.length === 0) {
+  if (!Array.isArray(rows) || rows.length === 0 || !isValidUuid(rows[0].id)) {
     return false;
   }
 
-  void restFetch(`trusted_mfa_devices?id=eq.${encodeURIComponent(rows[0].id)}`, {
+  void restFetch(`trusted_mfa_devices?id=eq.${encodeURIComponent(rows[0].id.trim())}`, {
     method: 'PATCH',
     accessToken,
     prefer: 'return=minimal',
@@ -1745,7 +1811,8 @@ export async function revokeAllTrustedMfaDevices(
   accessToken: string,
   userId: string
 ): Promise<void> {
-  await restFetch(`trusted_mfa_devices?user_id=eq.${encodeURIComponent(userId)}`, {
+  const safeUserId = assertValidUuid(userId, 'userId');
+  await restFetch(`trusted_mfa_devices?user_id=eq.${encodeURIComponent(safeUserId)}`, {
     method: 'DELETE',
     accessToken,
     prefer: 'return=minimal',
@@ -1804,8 +1871,9 @@ export async function adminUpdateSiteFeedbackStatus(
   id: string,
   status: SiteFeedbackStatus
 ): Promise<void> {
+  const safeId = assertValidUuid(id, 'feedbackId');
   const accessToken = await getValidAdminToken();
-  await restFetch(`site_feedback?id=eq.${encodeURIComponent(id)}`, {
+  await restFetch(`site_feedback?id=eq.${encodeURIComponent(safeId)}`, {
     method: 'PATCH',
     accessToken,
     prefer: 'return=minimal',
@@ -1814,8 +1882,9 @@ export async function adminUpdateSiteFeedbackStatus(
 }
 
 export async function adminDeleteSiteFeedback(id: string): Promise<void> {
+  const safeId = assertValidUuid(id, 'feedbackId');
   const accessToken = await getValidAdminToken();
-  await restFetch(`site_feedback?id=eq.${encodeURIComponent(id)}`, {
+  await restFetch(`site_feedback?id=eq.${encodeURIComponent(safeId)}`, {
     method: 'DELETE',
     accessToken,
     prefer: 'return=minimal',
@@ -1826,8 +1895,9 @@ export async function adminUpdateOrderItemPrice(
   itemId: string,
   unitPrice: number
 ): Promise<void> {
+  const safeItemId = assertValidUuid(itemId, 'itemId');
   const accessToken = await getValidAdminToken();
-  await restFetch(`order_items?id=eq.${encodeURIComponent(itemId)}`, {
+  await restFetch(`order_items?id=eq.${encodeURIComponent(safeItemId)}`, {
     method: 'PATCH',
     accessToken,
     prefer: 'return=minimal',
@@ -1841,9 +1911,10 @@ export async function adminUpdateOrderItemPrice(
 
 export async function customerFetchSupportMessages(): Promise<SupportMessageRecord[]> {
   const session = await getValidCustomerSession();
+  const safeUserId = assertValidUuid(session.user.id, 'userId');
   const rows = await restFetch<SupportMessageRecord[]>(
     `support_messages?select=*&customer_user_id=eq.${encodeURIComponent(
-      session.user.id
+      safeUserId
     )}&order=created_at.asc`,
     { accessToken: session.access_token }
   );
@@ -1855,6 +1926,7 @@ export async function customerSendSupportMessage(input: {
   customerName?: string;
 }): Promise<SupportMessageRecord> {
   const session = await getValidCustomerSession();
+  const safeUserId = assertValidUuid(session.user.id, 'userId');
   const cleanBody = input.body.trim().slice(0, 1500);
   if (!cleanBody) throw new Error('Escribe un mensaje antes de enviar.');
   const rows = await restFetch<SupportMessageRecord[]>('support_messages', {
@@ -1862,7 +1934,7 @@ export async function customerSendSupportMessage(input: {
     accessToken: session.access_token,
     prefer: 'return=representation',
     body: {
-      customer_user_id: session.user.id,
+      customer_user_id: safeUserId,
       customer_name: (input.customerName ?? '').trim().slice(0, 120),
       customer_email: session.user.email,
       sender: 'client',
@@ -1876,9 +1948,10 @@ export async function customerSendSupportMessage(input: {
 
 export async function customerMarkSupportMessagesRead(): Promise<void> {
   const session = await getValidCustomerSession();
+  const safeUserId = assertValidUuid(session.user.id, 'userId');
   await restFetch(
     `support_messages?customer_user_id=eq.${encodeURIComponent(
-      session.user.id
+      safeUserId
     )}&sender=eq.admin&read_by_client=eq.false`,
     {
       method: 'PATCH',
@@ -1904,6 +1977,7 @@ export async function adminSendSupportReply(input: {
   customerEmail: string;
   body: string;
 }): Promise<SupportMessageRecord> {
+  const safeCustomerUserId = assertValidUuid(input.customerUserId, 'customerUserId');
   const accessToken = await getValidAdminToken();
   const cleanBody = input.body.trim().slice(0, 1500);
   if (!cleanBody) throw new Error('Escribe una respuesta antes de enviar.');
@@ -1912,7 +1986,7 @@ export async function adminSendSupportReply(input: {
     accessToken,
     prefer: 'return=representation',
     body: {
-      customer_user_id: input.customerUserId,
+      customer_user_id: safeCustomerUserId,
       customer_name: input.customerName,
       customer_email: input.customerEmail,
       sender: 'admin',
@@ -1925,10 +1999,11 @@ export async function adminSendSupportReply(input: {
 }
 
 export async function adminMarkSupportRead(customerUserId: string): Promise<void> {
+  const safeCustomerUserId = assertValidUuid(customerUserId, 'customerUserId');
   const accessToken = await getValidAdminToken();
   await restFetch(
     `support_messages?customer_user_id=eq.${encodeURIComponent(
-      customerUserId
+      safeCustomerUserId
     )}&sender=eq.client&read_by_admin=eq.false`,
     {
       method: 'PATCH',

@@ -631,7 +631,7 @@ export default function AdminPedidosView({
         </div>
 
         <a
-          href={`/pedido/${activeOrder.code}?token=${activeOrder.tracking_token}`}
+          href={`/pedido/${activeOrder.code}#token=${activeOrder.tracking_token}`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 text-xs font-semibold text-yolk-700 hover:underline shrink-0"

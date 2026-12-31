@@ -58,11 +58,6 @@ export default function manifest(): MetadataRoute.Manifest {
         short_name: 'Mi cuenta',
         url: '/cuenta',
       },
-      {
-        name: 'Panel administrativo',
-        short_name: 'Admin',
-        url: '/admin',
-      },
     ],
   };
 }

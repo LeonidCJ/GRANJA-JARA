@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, use } from 'react';
+import { useEffect, useState, useCallback, useRef, use } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -23,6 +23,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import {
   fetchBusinessSettings,
   fetchGuestOrder,
+  isValidUuid,
   sendGuestMessage,
   uploadGuestVoucher,
 } from '@/lib/supabase';
@@ -38,6 +39,14 @@ import {
 } from '@/lib/types';
 import { getWhatsAppUrl } from '@/data/site';
 
+function readTokenFromHash(): string {
+  if (typeof window === 'undefined') return '';
+  const rawHash = window.location.hash.replace(/^#/, '');
+  if (!rawHash) return '';
+  const hashParams = new URLSearchParams(rawHash);
+  return (hashParams.get('token') ?? '').trim();
+}
+
 export default function PedidoTrackingPage({
   params,
 }: {
@@ -45,7 +54,8 @@ export default function PedidoTrackingPage({
 }) {
   const { code } = use(params);
   const searchParams = useSearchParams();
-  const token = searchParams.get('token') ?? '';
+  const voucherRetry = searchParams.get('voucher_retry') === '1';
+  const tokenRef = useRef<{ code: string; token: string } | null>(null);
 
   const [order, setOrder] = useState<OrderRecord | null>(null);
   const [voucherUrl, setVoucherUrl] = useState<string | null>(null);
@@ -67,17 +77,46 @@ export default function PedidoTrackingPage({
   const [sendingMsg, setSendingMsg] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
 
+  const getCachedTokenForCode = useCallback(
+    () => (tokenRef.current?.code === code ? tokenRef.current.token : ''),
+    [code]
+  );
+
+  const readTokenFromQuery = () => {
+    if (typeof window === 'undefined') return '';
+    return (new URLSearchParams(window.location.search).get('token') ?? '').trim();
+  };
+
   const loadOrder = useCallback(
     async (silent = false) => {
-      if (!token) {
-        setLoadError('Enlace incompleto: falta el token privado de seguimiento del pedido.');
-        setLoading(false);
+      const hashToken = readTokenFromHash();
+      const queryToken = readTokenFromQuery();
+      const resolvedToken = hashToken || getCachedTokenForCode() || queryToken;
+
+      if (!hashToken && queryToken && isValidUuid(queryToken) && typeof window !== 'undefined') {
+        const cleanParams = new URLSearchParams(window.location.search);
+        cleanParams.delete('token');
+        const qs = cleanParams.toString();
+        const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}#token=${encodeURIComponent(queryToken)}`;
+        window.history.replaceState(null, '', cleanUrl);
+      }
+
+      if (!resolvedToken || !isValidUuid(resolvedToken)) {
+        if (!silent) {
+          setLoadError(
+            'Enlace incompleto o inválido: falta un token privado válido de seguimiento.'
+          );
+          setLoading(false);
+        }
         return;
       }
+
+      tokenRef.current = { code, token: resolvedToken };
+
       try {
         const [{ order: found, voucherUrl: signed, agencyReceiptUrl: signedReceipt }, cfg] =
           await Promise.all([
-            fetchGuestOrder(code, token),
+            fetchGuestOrder(code, resolvedToken),
             fetchBusinessSettings().catch(() => null),
           ]);
         if (!found) {
@@ -97,7 +136,7 @@ export default function PedidoTrackingPage({
         if (!silent) setLoading(false);
       }
     },
-    [code, token]
+    [code, getCachedTokenForCode]
   );
 
   useEffect(() => {
@@ -114,14 +153,16 @@ export default function PedidoTrackingPage({
 
   // Refresco automático en vivo cada 10s solo si la pestaña está visible
   useEffect(() => {
-    if (!token) return;
     const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        loadOrder(true);
+      if (
+        document.visibilityState === 'visible' &&
+        (readTokenFromHash() || getCachedTokenForCode() || readTokenFromQuery())
+      ) {
+        void loadOrder(true);
       }
     }, 10000);
     return () => window.clearInterval(interval);
-  }, [loadOrder, token]);
+  }, [loadOrder, getCachedTokenForCode]);
 
   const hasBankTransfer = Boolean(
     settings?.bank_account?.trim() || settings?.bank_cci?.trim()
@@ -131,12 +172,14 @@ export default function PedidoTrackingPage({
 
   const handleVoucherUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!order || !file) return;
+    const activeToken =
+      readTokenFromHash() || getCachedTokenForCode() || readTokenFromQuery();
+    if (!order || !file || !isValidUuid(activeToken)) return;
     setUploading(true);
     setUploadSuccess(false);
     setUploadError(null);
     try {
-      await uploadGuestVoucher(order.id, token, file, effectivePayMethod, opNumber);
+      await uploadGuestVoucher(order.id, activeToken, file, effectivePayMethod, opNumber);
       setFile(null);
       setOpNumber('');
       setUploadSuccess(true);
@@ -153,7 +196,9 @@ export default function PedidoTrackingPage({
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = msgBody.trim();
-    if (!order || !trimmed) return;
+    const activeToken =
+      readTokenFromHash() || getCachedTokenForCode() || readTokenFromQuery();
+    if (!order || !trimmed || !isValidUuid(activeToken)) return;
 
     const optimisticId = `optimistic-${Date.now()}`;
     const optimisticMsg = {
@@ -175,7 +220,7 @@ export default function PedidoTrackingPage({
     );
 
     try {
-      await sendGuestMessage(order.id, token, trimmed);
+      await sendGuestMessage(order.id, activeToken, trimmed);
       await loadOrder(true);
     } catch (err) {
       setOrder((prev) =>
@@ -257,7 +302,15 @@ export default function PedidoTrackingPage({
 
   const isQuotePending =
     order.order_status !== 'cancelled' &&
-    (order.payment_status === 'quote_requested' || order.total_amount === null);
+    order.payment_status === 'quote_requested' &&
+    !order.voucher_path;
+
+  const isMixedVoucherPendingReview =
+    order.order_status !== 'cancelled' &&
+    Boolean(order.voucher_path) &&
+    order.total_amount === null &&
+    order.payment_status !== 'approved' &&
+    order.payment_status !== 'observed';
 
   const canUploadVoucher =
     order.order_status !== 'cancelled' &&
@@ -274,7 +327,9 @@ export default function PedidoTrackingPage({
   const orderBadge = ORDER_STATUS_META[order.order_status];
 
   const shareUrl =
-    typeof window !== 'undefined' ? window.location.href : '';
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/pedido/${encodeURIComponent(order.code)}#token=${encodeURIComponent(order.tracking_token)}`
+      : '';
 
   const whatsappHelp = getWhatsAppUrl(
     `Hola Granja Jara, escribo sobre mi pedido #${order.code}.`
@@ -445,6 +500,27 @@ export default function PedidoTrackingPage({
           )}
         </div>
 
+        {/* Aviso recuperable si falló el upload del comprobante por red tras crear el pedido */}
+        {voucherRetry &&
+          !order.voucher_path &&
+          order.order_status !== 'cancelled' &&
+          order.payment_status !== 'approved' && (
+            <div
+              role="alert"
+              className="rounded-2xl bg-amber-50 border-2 border-amber-300 p-5 flex items-start gap-3 text-amber-950"
+            >
+              <AlertTriangle size={22} className="text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-bold text-sm">
+                  Tu pedido fue registrado, pero faltó subir el comprobante
+                </p>
+                <p className="text-sm text-justify leading-relaxed">
+                  Hubo un corte temporal al enviar tu captura. No necesitas volver a registrar el pedido: súbela ahora en el formulario de abajo para que podamos validarlo.
+                </p>
+              </div>
+            </div>
+          )}
+
         {/* Alerta de observación si el dueño pidió nueva captura */}
         {order.payment_status === 'observed' && (
           <div className="rounded-2xl bg-amber-50 border-2 border-amber-300 p-5 flex items-start gap-3 text-amber-950">
@@ -564,6 +640,22 @@ export default function PedidoTrackingPage({
                 </div>
               )}
 
+              {isMixedVoucherPendingReview && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="rounded-2xl bg-amber-50 border border-amber-200 p-4 space-y-1.5 text-xs sm:text-sm text-amber-950"
+                >
+                  <p className="font-bold flex items-center gap-2">
+                    <Clock size={16} className="text-amber-700 shrink-0" />
+                    <span>Comprobante recibido · En validación</span>
+                  </p>
+                  <p className="text-amber-900 leading-relaxed text-justify">
+                    Recibimos tu captura correctamente. Estamos verificando el monto final de tu pedido junto con tu comprobante y te avisaremos por aquí apenas sea validado.
+                  </p>
+                </div>
+              )}
+
               {voucherUrl && (
                 <div className="space-y-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -639,7 +731,21 @@ export default function PedidoTrackingPage({
                       accept="image/*"
                       required
                       onChange={(e) => {
-                        setFile(e.target.files?.[0] ?? null);
+                        const selected = e.target.files?.[0] ?? null;
+                        if (!selected) {
+                          setFile(null);
+                          return;
+                        }
+                        if (selected.size > 5 * 1024 * 1024) {
+                          setUploadError(
+                            'La imagen supera el límite de 5 MB. Toma una captura más ligera e intenta nuevamente.'
+                          );
+                          setFile(null);
+                          setUploadSuccess(false);
+                          e.target.value = '';
+                          return;
+                        }
+                        setFile(selected);
                         setUploadError(null);
                         setUploadSuccess(false);
                       }}

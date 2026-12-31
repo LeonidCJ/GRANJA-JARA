@@ -104,6 +104,16 @@ function toSafeQrImageSrc(qrCode: string): string {
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(trimmed)}`;
 }
 
+function toSafeLocalImageUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed.startsWith('/images/')) return null;
+  if (trimmed.includes('..') || trimmed.includes('//') || trimmed.includes('\\')) {
+    return null;
+  }
+  return trimmed;
+}
+
 function OrderProgressSteps({ order }: { order: OrderRecord }) {
   const isLocal = order.delivery_method === 'ESTABLECIMIENTO';
   const isObserved = order.payment_status === 'observed';
@@ -1696,42 +1706,45 @@ export default function CuentaPortal() {
                             <OrderProgressSteps order={order} />
 
                             <ul className="space-y-2 border-y border-stone-100 py-3">
-                              {(order.order_items ?? []).map((item) => (
-                                <li
-                                  key={item.id}
-                                  className="flex items-center justify-between gap-3"
-                                >
-                                  <div className="flex items-center gap-2.5 min-w-0">
-                                    <div className="w-10 h-10 rounded-xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0 flex items-center justify-center">
-                                      {item.image_url ? (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img
-                                          src={item.image_url}
-                                          alt={item.product_name}
-                                          className="w-full h-full object-cover"
-                                        />
-                                      ) : (
-                                        <ShoppingBag size={14} className="text-stone-400" />
-                                      )}
-                                    </div>
-                                    <div className="min-w-0">
-                                      <p className="text-xs font-bold text-forest-900 truncate">
-                                        {item.quantity} × {item.product_name}
-                                      </p>
-                                      {item.variant_label && (
-                                        <p className="text-[11px] text-yolk-700 truncate">
-                                          {item.variant_label}
+                              {(order.order_items ?? []).map((item) => {
+                                const safeImageUrl = toSafeLocalImageUrl(item.image_url);
+                                return (
+                                  <li
+                                    key={item.id}
+                                    className="flex items-center justify-between gap-3"
+                                  >
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <div className="w-10 h-10 rounded-xl overflow-hidden bg-cream-100 border border-stone-200 shrink-0 flex items-center justify-center">
+                                        {safeImageUrl ? (
+                                          // eslint-disable-next-line @next/next/no-img-element
+                                          <img
+                                            src={safeImageUrl}
+                                            alt={item.product_name}
+                                            className="w-full h-full object-cover"
+                                          />
+                                        ) : (
+                                          <ShoppingBag size={14} className="text-stone-400" />
+                                        )}
+                                      </div>
+                                      <div className="min-w-0">
+                                        <p className="text-xs font-bold text-forest-900 truncate">
+                                          {item.quantity} × {item.product_name}
                                         </p>
-                                      )}
+                                        {item.variant_label && (
+                                          <p className="text-[11px] text-yolk-700 truncate">
+                                            {item.variant_label}
+                                          </p>
+                                        )}
+                                      </div>
                                     </div>
-                                  </div>
-                                  <span className="font-mono text-xs font-bold text-stone-600 shrink-0 tabular-nums">
-                                    {item.unit_price !== null
-                                      ? formatPEN(Number(item.unit_price) * item.quantity)
-                                      : 'A cotizar'}
-                                  </span>
-                                </li>
-                              ))}
+                                    <span className="font-mono text-xs font-bold text-stone-600 shrink-0 tabular-nums">
+                                      {item.unit_price !== null
+                                        ? formatPEN(Number(item.unit_price) * item.quantity)
+                                        : 'A cotizar'}
+                                    </span>
+                                  </li>
+                                );
+                              })}
                             </ul>
 
                             {order.agency_guide && (
@@ -1757,7 +1770,7 @@ export default function CuentaPortal() {
                                 Chat ({order.order_messages?.length ?? 0})
                               </button>
                               <Link
-                                href={`/pedido/${order.code}?token=${order.tracking_token}`}
+                                href={`/pedido/${order.code}#token=${order.tracking_token}`}
                                 className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors"
                               >
                                 <span>Ver pedido</span>
@@ -1841,7 +1854,7 @@ export default function CuentaPortal() {
 
                           {relatedOrder && (
                             <Link
-                              href={`/pedido/${relatedOrder.code}?token=${relatedOrder.tracking_token}`}
+                              href={`/pedido/${relatedOrder.code}#token=${relatedOrder.tracking_token}`}
                               onClick={() => {
                                 if (!n.is_read) void markNotificationRead(n.id);
                               }}
