@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
   Home,
@@ -23,24 +24,18 @@ import {
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import AlertDialog from '@/components/ui/AlertDialog';
-import AdminLogin from '@/components/admin/AdminLogin';
 import {
   adminFetchLedger,
   adminFetchOrders,
   adminFetchSiteFeedback,
   adminFetchStorageUsage,
   adminFetchSupportMessages,
-  authListMfaFactors,
+  authSignOut,
+  BffHttpError,
+  fetchAuthSession,
   fetchBusinessSettings,
   fetchProducts,
-  getJwtAal,
-  getStoredCustomerSession,
-  getStoredSession,
-  refreshAuthSession,
-  saveStoredCustomerSession,
-  saveStoredSession,
-  signOutSession,
-  verifyIsAdmin,
+  purgeLegacyAuthStorage,
 } from '@/lib/supabase';
 import type {
   AdminStorageUsage,
@@ -134,6 +129,7 @@ const MOBILE_BOTTOM_NAV: NavItemConfig[] = SIDEBAR_NAV_ITEMS.filter(
 );
 
 export default function AdminApp() {
+  const router = useRouter();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [activeTab, setActiveTab] = useState<AdminTab>('inicio');
@@ -184,73 +180,51 @@ export default function AdminApp() {
 
   useEffect(() => {
     let mounted = true;
+    purgeLegacyAuthStorage();
     const bootstrapAuth = async () => {
-      const stored = getStoredSession();
-      if (!stored) {
-        if (mounted) setCheckingAuth(false);
-        return;
-      }
       try {
-        let valid = stored;
-        if (Date.now() > stored.expires_at - 60_000) {
-          const refreshed = await refreshAuthSession(stored);
-          if (!refreshed) {
-            if (mounted) setCheckingAuth(false);
-            return;
-          }
-          valid = refreshed;
-        }
-        const ok = await verifyIsAdmin(valid.access_token);
-        if (!ok) {
-          saveStoredSession(null);
-          if (mounted) setSession(null);
+        const res = await fetchAuthSession('admin');
+        if (!mounted) return;
+        if (!res.session || !res.isAdmin) {
+          setSession(null);
+          router.replace('/admin/login');
           return;
         }
-        if (getJwtAal(valid.access_token) !== 'aal2') {
-          try {
-            const factors = await authListMfaFactors(valid.access_token);
-            const hasVerifiedTotp = factors.some(
-              (f) => f.factor_type === 'totp' && f.status === 'verified'
-            );
-            if (hasVerifiedTotp) {
-              saveStoredSession(null);
-              if (mounted) setSession(null);
-              return;
-            }
-          } catch {
-            saveStoredSession(null);
-            if (mounted) setSession(null);
-            return;
-          }
-        }
-        if (mounted) {
-          setSession(valid);
-        }
+        setSession(res.session);
+        setCheckingAuth(false);
       } catch {
-        if (mounted) setSession(null);
-      } finally {
-        if (mounted) setCheckingAuth(false);
+        if (!mounted) return;
+        setSession(null);
+        router.replace('/admin/login');
       }
     };
     void bootstrapAuth();
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [router]);
 
   const refreshAll = useCallback(
     async (showSpinner = true) => {
       if (!session) return;
       if (showSpinner) setRefreshing(true);
+      const fallbackUnlessUnauthorized =
+        <T,>(fallback: T) =>
+        (err: unknown): T => {
+          if (err instanceof BffHttpError && err.status === 401) {
+            throw err;
+          }
+          return fallback;
+        };
       try {
         const [ord, prods, led, cfg, usage, fb, sup] = await Promise.all([
           adminFetchOrders(),
           fetchProducts(),
           adminFetchLedger(),
           fetchBusinessSettings(),
-          adminFetchStorageUsage().catch(() => null),
-          adminFetchSiteFeedback().catch(() => []),
-          adminFetchSupportMessages().catch(() => []),
+          adminFetchStorageUsage().catch(fallbackUnlessUnauthorized(null)),
+          adminFetchSiteFeedback().catch(fallbackUnlessUnauthorized([])),
+          adminFetchSupportMessages().catch(fallbackUnlessUnauthorized([])),
         ]);
         setOrders(ord);
         setProducts(prods);
@@ -268,6 +242,11 @@ export default function AdminApp() {
           })
         );
       } catch (err) {
+        if (err instanceof BffHttpError && err.status === 401) {
+          setSession(null);
+          router.replace('/admin/login');
+          return;
+        }
         if (showSpinner) {
           setSyncError(
             err instanceof Error
@@ -279,7 +258,7 @@ export default function AdminApp() {
         if (showSpinner) setRefreshing(false);
       }
     },
-    [session]
+    [session, router]
   );
 
   useEffect(() => {
@@ -291,13 +270,15 @@ export default function AdminApp() {
     };
     void loadSilent();
     const ensureFreshAdminSession = async () => {
-      const current = getStoredSession() ?? session;
-      if (Date.now() > current.expires_at - 5 * 60_000) {
-        const refreshed = await refreshAuthSession(current).catch(() => null);
-        if (refreshed) {
-          saveStoredCustomerSession(refreshed);
-          setSession(refreshed);
+      if (Date.now() > session.expires_at - 5 * 60_000) {
+        const res = await fetchAuthSession('admin').catch(() => null);
+        if (!mounted) return;
+        if (!res || !res.session || !res.isAdmin) {
+          setSession(null);
+          router.replace('/admin/login');
+          return;
         }
+        setSession(res.session);
       }
     };
     const timer = window.setInterval(() => {
@@ -319,31 +300,24 @@ export default function AdminApp() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [session, refreshAll]);
+  }, [session, refreshAll, router]);
 
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
-      const customerStored = getStoredCustomerSession();
-      if (
-        customerStored &&
-        session?.user.email &&
-        customerStored.user.email.toLowerCase() === session.user.email.toLowerCase()
-      ) {
-        saveStoredCustomerSession(null);
-      }
-      await signOutSession(session?.access_token);
+      await authSignOut('admin');
       setSession(null);
       setOrders([]);
       setLedger([]);
       setLogoutDialogOpen(false);
       setMobileMenuOpen(false);
+      router.replace('/admin/login');
     } finally {
       setLoggingOut(false);
     }
   };
 
-  if (checkingAuth) {
+  if (checkingAuth || !session) {
     return (
       <div className="min-h-screen bg-forest-900 flex flex-col items-center justify-center gap-3 text-white">
         <BrandLogo size={74} priority alt="" className="drop-shadow-md" />
@@ -351,16 +325,6 @@ export default function AdminApp() {
           Cargando panel...
         </p>
       </div>
-    );
-  }
-
-  if (!session) {
-    return (
-      <AdminLogin
-        onSuccess={(s) => setSession(s)}
-        canInstallPwa={Boolean(installPrompt)}
-        onInstallPwa={handleInstallPwa}
-      />
     );
   }
 

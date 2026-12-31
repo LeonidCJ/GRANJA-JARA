@@ -9,29 +9,21 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  authListMfaFactors,
-  authSignInRaw,
-  authVerifyTotp,
+  authCancelMfaLogin,
+  authSignIn,
+  authSignOut,
+  authVerifyMfaLogin,
   customerFetchNotifications,
   customerFetchProfile,
   customerMarkAllNotificationsRead,
   customerMarkNotificationRead,
-  customerRefreshSession,
-  customerSignOut,
   customerSignUp,
   customerUpsertProfile,
+  fetchAuthSession,
   flushPendingCustomerProfile,
-  getJwtAal,
-  getStoredCustomerSession,
-  getStoredSession,
-  isCurrentDeviceTrustedForMfa,
   isSupabaseConfigured,
-  refreshAuthSession,
-  saveStoredCustomerSession,
-  saveStoredSession,
-  TRUSTED_MFA_DAYS,
-  trustCurrentDeviceForMfa,
-  verifyIsAdmin,
+  purgeLegacyAuthStorage,
+  type MfaChallengeInfo,
 } from '@/lib/supabase';
 import type {
   AuthSession,
@@ -40,7 +32,7 @@ import type {
   DeliveryMethod,
 } from '@/lib/types';
 
-interface CustomerAuthContextValue {
+export interface CustomerAuthContextValue {
   session: AuthSession | null;
   isAdmin: boolean;
   profile: CustomerProfile | null;
@@ -53,14 +45,14 @@ interface CustomerAuthContextValue {
   ) => Promise<{
     session: AuthSession | null;
     isAdmin: boolean;
-    mfaChallenge?: { pendingSession: AuthSession; factorId: string };
+    mfaChallenge?: MfaChallengeInfo;
   }>;
   completeMfaSignIn: (
-    pendingSession: AuthSession,
     factorId: string,
     code: string,
     trustDevice?: boolean
   ) => Promise<{ session: AuthSession; isAdmin: boolean }>;
+  cancelMfaSignIn: () => Promise<void>;
   signUp: (input: {
     email: string;
     password: string;
@@ -68,8 +60,13 @@ interface CustomerAuthContextValue {
     phone: string;
     preferredDelivery?: DeliveryMethod;
     address?: string;
-  }) => Promise<{ session: AuthSession | null; isAdmin: boolean; needsEmailConfirmation: boolean }>;
+  }) => Promise<{
+    session: AuthSession | null;
+    isAdmin: boolean;
+    needsEmailConfirmation: boolean;
+  }>;
   signOut: () => Promise<void>;
+  refreshSession: () => Promise<AuthSession | null>;
   refreshCustomerData: () => Promise<void>;
   updateSession: (next: AuthSession) => void;
   saveProfile: (input: {
@@ -106,95 +103,49 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Restaurar sesión unificada al montar (cliente o dueño autenticado en /admin)
+  const refreshSession = useCallback(async (): Promise<AuthSession | null> => {
+    if (!isSupabaseConfigured()) return null;
+    try {
+      const res = await fetchAuthSession('customer');
+      setSession(res.session);
+      setIsAdmin(res.isAdmin);
+      if (!res.session) {
+        setProfile(null);
+        setNotifications([]);
+      }
+      return res.session;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  // Bootstrap vía BFF HttpOnly y limpieza de claves legadas en localStorage
   useEffect(() => {
     let mounted = true;
+    purgeLegacyAuthStorage();
+
     const bootstrap = async () => {
       if (!isSupabaseConfigured()) {
         if (mounted) setLoading(false);
         return;
       }
 
-      const storedCustomer = getStoredCustomerSession();
-      const storedAdmin = getStoredSession();
-
       try {
-        const preferAdminSession =
-          Boolean(storedAdmin) &&
-          (!storedCustomer ||
-            (getJwtAal(storedAdmin!.access_token) === 'aal2' &&
-              getJwtAal(storedCustomer.access_token) !== 'aal2'));
+        const res = await fetchAuthSession('customer');
+        if (!mounted) return;
+        setSession(res.session);
+        setIsAdmin(res.isAdmin);
 
-        let valid: AuthSession | null = null;
-        if (preferAdminSession && storedAdmin) {
-          valid = storedAdmin;
-          if (Date.now() > valid.expires_at - 60_000) {
-            valid = await refreshAuthSession(valid);
+        if (res.session) {
+          await flushPendingCustomerProfile(res.session).catch(() => {});
+          const [prof, notifs] = await Promise.all([
+            customerFetchProfile().catch(() => null),
+            customerFetchNotifications().catch(() => []),
+          ]);
+          if (mounted) {
+            setProfile(prof);
+            setNotifications(notifs);
           }
-          if (valid) {
-            saveStoredCustomerSession(valid);
-          }
-        } else {
-          valid = storedCustomer;
-          if (valid && Date.now() > valid.expires_at - 60_000) {
-            valid = await customerRefreshSession(valid);
-          }
-          // Si el dueño ya inició sesión en /admin, reflejar su sesión unificada aquí
-          if (!valid && storedAdmin) {
-            valid = storedAdmin;
-            if (Date.now() > valid.expires_at - 60_000) {
-              valid = await refreshAuthSession(valid);
-            }
-            if (valid) {
-              saveStoredCustomerSession(valid);
-            }
-          }
-        }
-
-        if (!valid) {
-          if (mounted) setLoading(false);
-          return;
-        }
-
-        const adminRole = await verifyIsAdmin(valid.access_token).catch(() => false);
-        if (adminRole) {
-          let canSyncAdmin = getJwtAal(valid.access_token) === 'aal2';
-          if (!canSyncAdmin) {
-            try {
-              const factors = await authListMfaFactors(valid.access_token);
-              const hasVerifiedTotp = factors.some(
-                (f) => f.factor_type === 'totp' && f.status === 'verified'
-              );
-              canSyncAdmin = !hasVerifiedTotp;
-            } catch {
-              canSyncAdmin = false;
-            }
-          }
-          if (canSyncAdmin) {
-            saveStoredSession(valid);
-          } else {
-            const currentAdminStored = getStoredSession();
-            const hasValidAal2Admin =
-              Boolean(currentAdminStored) &&
-              getJwtAal(currentAdminStored!.access_token) === 'aal2';
-            if (!hasValidAal2Admin) {
-              saveStoredSession(null);
-            }
-          }
-        }
-
-        if (mounted) {
-          setSession(valid);
-          setIsAdmin(adminRole);
-        }
-
-        const [prof, notifs] = await Promise.all([
-          customerFetchProfile().catch(() => null),
-          customerFetchNotifications().catch(() => []),
-        ]);
-        if (mounted) {
-          setProfile(prof);
-          setNotifications(notifs);
         }
       } catch {
         if (mounted) {
@@ -205,155 +156,84 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
         if (mounted) setLoading(false);
       }
     };
+
     void bootstrap();
     return () => {
       mounted = false;
     };
   }, []);
 
+  // Refresco proactivo de sesión (server-side) y notificaciones mientras la pestaña está visible
   useEffect(() => {
     if (!session) return;
+
     const ensureFreshSession = async () => {
-      const current = getStoredCustomerSession() ?? session;
-      if (Date.now() > current.expires_at - 5 * 60_000) {
-        const refreshed = await customerRefreshSession(current).catch(() => null);
-        if (refreshed) {
-          if (isAdmin) {
-            let canSyncAdmin = getJwtAal(refreshed.access_token) === 'aal2';
-            if (!canSyncAdmin) {
-              try {
-                const factors = await authListMfaFactors(refreshed.access_token);
-                const hasVerifiedTotp = factors.some(
-                  (f) => f.factor_type === 'totp' && f.status === 'verified'
-                );
-                canSyncAdmin = !hasVerifiedTotp;
-              } catch {
-                canSyncAdmin = false;
-              }
-            }
-            if (canSyncAdmin) {
-              saveStoredSession(refreshed);
-            }
-          }
-          setSession(refreshed);
-        }
+      if (Date.now() > session.expires_at - 5 * 60_000) {
+        await refreshSession();
       }
     };
+
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void ensureFreshSession().then(() => loadAccountData());
       }
     }, 15000);
+
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         void ensureFreshSession();
       }
     };
+
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [session, isAdmin, loadAccountData]);
+  }, [session, refreshSession, loadAccountData]);
 
-  const finalizeSession = useCallback(
-    async (next: AuthSession, options?: { hasVerifiedTotp?: boolean }) => {
-      saveStoredCustomerSession(next);
-      await flushPendingCustomerProfile(next).catch(() => {});
-      const adminRole = await verifyIsAdmin(next.access_token).catch(() => false);
-      if (adminRole) {
-        const canSyncAdmin =
-          !options?.hasVerifiedTotp || getJwtAal(next.access_token) === 'aal2';
-        if (canSyncAdmin) {
-          saveStoredSession(next);
-        } else {
-          saveStoredSession(null);
-        }
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const res = await authSignIn(email, password, 'customer');
+      if (res.status === 'mfa_required') {
+        return {
+          session: null,
+          isAdmin: false,
+          mfaChallenge: res.mfaChallenge,
+        };
       }
-      setSession(next);
-      setIsAdmin(adminRole);
+
+      await flushPendingCustomerProfile(res.session).catch(() => {});
+      setSession(res.session);
+      setIsAdmin(res.isAdmin);
       await loadAccountData();
-      return { session: next, isAdmin: adminRole };
+      return {
+        session: res.session,
+        isAdmin: res.isAdmin,
+      };
     },
     [loadAccountData]
   );
 
-  const signIn = useCallback(
-    async (email: string, password: string) => {
-      const next = await authSignInRaw(email, password);
-      let factors;
-      try {
-        factors = await authListMfaFactors(next.access_token);
-      } catch (err) {
-        await customerSignOut(next.access_token).catch(() => {});
-        throw err;
-      }
-      const verifiedTotp = factors.find(
-        (f) => f.factor_type === 'totp' && f.status === 'verified'
-      );
-      if (verifiedTotp) {
-        let isConfirmedNonAdmin = false;
-        try {
-          isConfirmedNonAdmin = !(await verifyIsAdmin(next.access_token));
-        } catch {
-          isConfirmedNonAdmin = false;
-        }
-        if (isConfirmedNonAdmin) {
-          const trusted = await isCurrentDeviceTrustedForMfa(
-            next.access_token,
-            next.user.id
-          ).catch(() => false);
-          if (trusted) {
-            return finalizeSession(next, { hasVerifiedTotp: true });
-          }
-        }
-        return {
-          session: null,
-          isAdmin: false,
-          mfaChallenge: { pendingSession: next, factorId: verifiedTotp.id },
-        };
-      }
-      return finalizeSession(next, { hasVerifiedTotp: false });
-    },
-    [finalizeSession]
-  );
-
   const completeMfaSignIn = useCallback(
-    async (
-      pendingSession: AuthSession,
-      factorId: string,
-      code: string,
-      trustDevice = true
-    ) => {
-      const upgraded = await authVerifyTotp(pendingSession.access_token, factorId, code);
-      let isConfirmedNonAdmin = false;
-      try {
-        isConfirmedNonAdmin = !(await verifyIsAdmin(upgraded.access_token));
-      } catch {
-        isConfirmedNonAdmin = false;
-      }
-      if (trustDevice && isConfirmedNonAdmin) {
-        await trustCurrentDeviceForMfa(
-          upgraded.access_token,
-          upgraded.user.id,
-          TRUSTED_MFA_DAYS
-        ).catch(() => {});
-      }
-      return finalizeSession(upgraded, { hasVerifiedTotp: true });
+    async (factorId: string, code: string, trustDevice = true) => {
+      const res = await authVerifyMfaLogin(factorId, code, trustDevice);
+      await flushPendingCustomerProfile(res.session).catch(() => {});
+      setSession(res.session);
+      setIsAdmin(res.isAdmin);
+      await loadAccountData();
+      return res;
     },
-    [finalizeSession]
+    [loadAccountData]
   );
 
-  const updateSession = useCallback(
-    (next: AuthSession) => {
-      saveStoredCustomerSession(next);
-      if (isAdmin && getJwtAal(next.access_token) === 'aal2') {
-        saveStoredSession(next);
-      }
-      setSession(next);
-    },
-    [isAdmin]
-  );
+  const cancelMfaSignIn = useCallback(async () => {
+    await authCancelMfaLogin();
+  }, []);
+
+  const updateSession = useCallback((next: AuthSession) => {
+    setSession(next);
+  }, []);
 
   const signUp = useCallback(
     async (input: {
@@ -366,30 +246,22 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     }) => {
       const res = await customerSignUp(input);
       if (res.session) {
-        const adminRole = await verifyIsAdmin(res.session.access_token).catch(() => false);
-        if (adminRole) {
-          saveStoredSession(res.session);
-        }
         setSession(res.session);
-        setIsAdmin(adminRole);
+        setIsAdmin(res.isAdmin);
         await loadAccountData();
-        return { ...res, isAdmin: adminRole };
       }
-      return { ...res, isAdmin: false };
+      return res;
     },
     [loadAccountData]
   );
 
   const signOut = useCallback(async () => {
-    await customerSignOut(session?.access_token);
-    if (isAdmin) {
-      saveStoredSession(null);
-    }
+    await authSignOut('customer');
     setSession(null);
     setIsAdmin(false);
     setProfile(null);
     setNotifications([]);
-  }, [session?.access_token, isAdmin]);
+  }, []);
 
   const saveProfile = useCallback(
     async (input: {
@@ -431,8 +303,10 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
         loading,
         signIn,
         completeMfaSignIn,
+        cancelMfaSignIn,
         signUp,
         signOut,
+        refreshSession,
         refreshCustomerData: loadAccountData,
         updateSession,
         saveProfile,

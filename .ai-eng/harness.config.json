@@ -16,9 +16,9 @@
       "required": true
     },
     "test": {
-      "enabled": false,
-      "command": "",
-      "required": false
+      "enabled": true,
+      "command": "npm --prefix frontend run test",
+      "required": true
     },
     "build": {
       "enabled": true,

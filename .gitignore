@@ -16,6 +16,8 @@ build/
 .idea/
 .vscode/
 .artifacts/
+playwright-report/
+test-results/
 frontend/AGENTS.md
 frontend/CLAUDE.md
 *.log

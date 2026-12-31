@@ -60,18 +60,18 @@ import WaveDivider from '@/components/ui/WaveDivider';
 import { useCart } from '@/lib/cart-context';
 import { useCustomerAuth } from '@/lib/customer-auth-context';
 import {
+  authChangeEmail,
+  authChangePassword,
   authEnrollTotp,
-  authListMfaFactors,
+  authGetMfaOverview,
   authResendSignupConfirmation,
-  authUnenrollFactor,
-  authUpdateEmail,
-  authUpdatePassword,
-  authVerifyTotp,
+  authUnenrollTotp,
+  authVerifyMfaEnroll,
+  authVerifyMfaStepUp,
   customerFetchOrders,
-  getJwtAal,
-  listTrustedMfaDevices,
   revokeAllTrustedMfaDevices,
   TRUSTED_MFA_DAYS,
+  type MfaChallengeInfo,
 } from '@/lib/supabase';
 import {
   DELIVERY_LABELS,
@@ -80,6 +80,7 @@ import {
   formatPEN,
   formatRelativeTime,
   getShortDisplayName,
+  toSafeLocalImageUrl,
   type AuthSession,
   type DeliveryMethod,
   type MfaEnrollResult,
@@ -102,16 +103,6 @@ function toSafeQrImageSrc(qrCode: string): string {
   const trimmed = qrCode.trim();
   if (trimmed.startsWith('data:image/')) return trimmed;
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(trimmed)}`;
-}
-
-function toSafeLocalImageUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  const trimmed = url.trim();
-  if (!trimmed.startsWith('/images/')) return null;
-  if (trimmed.includes('..') || trimmed.includes('//') || trimmed.includes('\\')) {
-    return null;
-  }
-  return trimmed;
 }
 
 function OrderProgressSteps({ order }: { order: OrderRecord }) {
@@ -259,6 +250,7 @@ export default function CuentaPortal() {
     loading,
     signIn,
     completeMfaSignIn,
+    cancelMfaSignIn,
     signUp,
     signOut,
     refreshCustomerData,
@@ -280,10 +272,7 @@ export default function CuentaPortal() {
   const [authInfo, setAuthInfo] = useState<string | null>(null);
   const [pendingConfirmEmail, setPendingConfirmEmail] = useState<string | null>(null);
   const [resendingConfirm, setResendingConfirm] = useState(false);
-  const [mfaChallenge, setMfaChallenge] = useState<{
-    pendingSession: AuthSession;
-    factorId: string;
-  } | null>(null);
+  const [mfaChallenge, setMfaChallenge] = useState<MfaChallengeInfo | null>(null);
   const [mfaLoginCode, setMfaLoginCode] = useState('');
   const [trustMfaDevice, setTrustMfaDevice] = useState(true);
 
@@ -376,10 +365,7 @@ export default function CuentaPortal() {
     if (!session) return;
     setLoadingMfa(true);
     try {
-      const [factors, devices] = await Promise.all([
-        authListMfaFactors(session.access_token),
-        listTrustedMfaDevices(session.access_token),
-      ]);
+      const { factors, trustedDevices: devices } = await authGetMfaOverview();
       setMfaFactors(factors);
       setTrustedDevices(devices);
       setMfaLoadError(null);
@@ -419,7 +405,7 @@ export default function CuentaPortal() {
   );
 
   const disableMfaNeedsStepUp = Boolean(
-    session && disableMfaDialog && getJwtAal(session.access_token) !== 'aal2'
+    session && disableMfaDialog && session.aal !== 'aal2'
   );
 
   useEffect(() => {
@@ -557,7 +543,6 @@ export default function CuentaPortal() {
     setAuthBusy(true);
     try {
       const res = await completeMfaSignIn(
-        mfaChallenge.pendingSession,
         mfaChallenge.factorId,
         mfaLoginCode,
         trustMfaDevice
@@ -662,9 +647,9 @@ export default function CuentaPortal() {
         (f) => f.factor_type === 'totp' && f.status !== 'verified'
       );
       for (const stale of unverified) {
-        await authUnenrollFactor(session.access_token, stale.id).catch(() => {});
+        await authUnenrollTotp(stale.id).catch(() => {});
       }
-      const enrolled = await authEnrollTotp(session.access_token, 'App autenticadora');
+      const enrolled = await authEnrollTotp('App autenticadora');
       setEnrollingTotp(enrolled);
       setTotpVerifyCode('');
     } catch (err) {
@@ -682,8 +667,7 @@ export default function CuentaPortal() {
     setMfaBusy(true);
     setMfaError(null);
     try {
-      const upgraded = await authVerifyTotp(
-        session.access_token,
+      const { session: upgraded } = await authVerifyMfaEnroll(
         enrollingTotp.id,
         totpVerifyCode
       );
@@ -692,8 +676,10 @@ export default function CuentaPortal() {
       setTotpVerifyCode('');
       setMfaSuccess('¡Doble autenticación activada! Tu cuenta ahora solicita un código de 6 dígitos al ingresar.');
       try {
-        const nextFactors = await authListMfaFactors(upgraded.access_token);
+        const { factors: nextFactors, trustedDevices: nextDevices } =
+          await authGetMfaOverview();
         setMfaFactors(nextFactors);
+        setTrustedDevices(nextDevices);
         setMfaLoadError(null);
       } catch (refreshErr) {
         setMfaLoadError(
@@ -713,7 +699,7 @@ export default function CuentaPortal() {
 
   const handleConfirmDisableMfa = async () => {
     if (!session || !disableMfaDialog) return;
-    const needsStepUp = getJwtAal(session.access_token) !== 'aal2';
+    const needsStepUp = session.aal !== 'aal2';
     if (needsStepUp && disableMfaCode.length !== 6) {
       setDisableMfaError('Ingresa los 6 dígitos de tu app autenticadora.');
       return;
@@ -726,22 +712,16 @@ export default function CuentaPortal() {
     let steppedUp = !needsStepUp;
     let upgradedSession: AuthSession | null = null;
     try {
-      let activeSession = session;
       if (needsStepUp) {
-        const upgraded = await authVerifyTotp(
-          session.access_token,
+        const { session: upgraded } = await authVerifyMfaStepUp(
           disableMfaDialog.id,
           disableMfaCode
         );
         upgradedSession = upgraded;
-        activeSession = upgraded;
         steppedUp = true;
       }
-      await authUnenrollFactor(activeSession.access_token, disableMfaDialog.id);
-      await revokeAllTrustedMfaDevices(
-        activeSession.access_token,
-        activeSession.user.id
-      ).catch(() => {});
+      await authUnenrollTotp(disableMfaDialog.id);
+      await revokeAllTrustedMfaDevices().catch(() => {});
       setDisableMfaDialog(null);
       setDisableMfaCode('');
       setDisableMfaError(null);
@@ -753,8 +733,10 @@ export default function CuentaPortal() {
         updateSession(upgradedSession);
       }
       try {
-        const nextFactors = await authListMfaFactors(activeSession.access_token);
+        const { factors: nextFactors, trustedDevices: nextDevices } =
+          await authGetMfaOverview();
         setMfaFactors(nextFactors);
+        setTrustedDevices(nextDevices);
         setMfaLoadError(null);
       } catch (refreshErr) {
         setMfaLoadError(
@@ -803,7 +785,7 @@ export default function CuentaPortal() {
     setEmailBusy(true);
     setEmailError(null);
     try {
-      await authUpdateEmail(session.access_token, newEmailInput);
+      await authChangeEmail(newEmailInput);
       setEmailDialogOpen(false);
       setEmailSuccess(
         `Enviamos un enlace de confirmación a ${newEmailInput.trim().toLowerCase()}. Revisa tu correo (y tu correo actual) para completar el cambio.`
@@ -840,12 +822,7 @@ export default function CuentaPortal() {
 
     setPassBusy(true);
     try {
-      await authUpdatePassword(
-        session.access_token,
-        session.user.email,
-        currentPassword,
-        newPassword
-      );
+      await authChangePassword(currentPassword, newPassword);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmNewPassword('');
@@ -912,7 +889,7 @@ export default function CuentaPortal() {
                     <p className="text-xs text-stone-600 leading-relaxed text-justify">
                       Abre tu app autenticadora (Google Authenticator, Authy o similar) y escribe el código para{' '}
                       <strong className="text-forest-900 break-all">
-                        {mfaChallenge.pendingSession.user.email}
+                        {mfaChallenge.email}
                       </strong>
                       .
                     </p>
@@ -976,6 +953,7 @@ export default function CuentaPortal() {
                   <button
                     type="button"
                     onClick={() => {
+                      void cancelMfaSignIn();
                       setMfaChallenge(null);
                       setMfaLoginCode('');
                       setAuthError(null);
@@ -2507,10 +2485,7 @@ export default function CuentaPortal() {
                                 setTotpVerifyCode('');
                                 setMfaError(null);
                                 if (factorToCleanup && session) {
-                                  void authUnenrollFactor(
-                                    session.access_token,
-                                    factorToCleanup
-                                  ).catch(() => {});
+                                  void authUnenrollTotp(factorToCleanup).catch(() => {});
                                 }
                               }}
                               className="min-h-[42px] px-4 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-stone-600 text-xs font-bold cursor-pointer"
@@ -3052,7 +3027,7 @@ export default function CuentaPortal() {
           setRevokingDevices(true);
           setMfaError(null);
           try {
-            await revokeAllTrustedMfaDevices(session.access_token, session.user.id);
+            await revokeAllTrustedMfaDevices();
             setTrustedDevices([]);
             setMfaSuccess('Dispositivos confiables revocados. Se volverá a pedir el código 2FA al ingresar.');
             setRevokeDevicesDialogOpen(false);

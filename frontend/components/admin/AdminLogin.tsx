@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import {
   Mail,
@@ -15,13 +15,11 @@ import {
 } from 'lucide-react';
 import BrandLogo from '@/components/ui/BrandLogo';
 import {
-  authListMfaFactors,
-  authSignInRaw,
-  authVerifyTotp,
-  saveStoredCustomerSession,
-  saveStoredSession,
-  signOutSession,
-  verifyIsAdmin,
+  adminAuthSignIn,
+  authCancelMfaLogin,
+  authVerifyMfaLogin,
+  purgeLegacyAuthStorage,
+  type MfaChallengeInfo,
 } from '@/lib/supabase';
 import type { AuthSession } from '@/lib/types';
 
@@ -42,42 +40,25 @@ export default function AdminLogin({
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mfaChallenge, setMfaChallenge] = useState<{
-    pendingSession: AuthSession;
-    factorId: string;
-  } | null>(null);
+  const [mfaChallenge, setMfaChallenge] = useState<MfaChallengeInfo | null>(null);
   const [mfaCode, setMfaCode] = useState('');
+
+  useEffect(() => {
+    purgeLegacyAuthStorage();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
     try {
-      const rawSession = await authSignInRaw(email, password);
-      let factors;
-      try {
-        const isAdmin = await verifyIsAdmin(rawSession.access_token);
-        if (!isAdmin) {
-          throw new Error(
-            'Esta cuenta no está autorizada como administrador de Granja Jara.'
-          );
-        }
-        factors = await authListMfaFactors(rawSession.access_token);
-      } catch (authCheckErr) {
-        await signOutSession(rawSession.access_token).catch(() => {});
-        throw authCheckErr;
-      }
-      const verifiedTotp = factors.find(
-        (f) => f.factor_type === 'totp' && f.status === 'verified'
-      );
-      if (verifiedTotp) {
-        setMfaChallenge({ pendingSession: rawSession, factorId: verifiedTotp.id });
+      const res = await adminAuthSignIn(email, password);
+      if (res.status === 'mfa_required') {
+        setMfaChallenge(res.mfaChallenge);
         setMfaCode('');
         return;
       }
-      saveStoredSession(rawSession);
-      saveStoredCustomerSession(rawSession);
-      onSuccess(rawSession);
+      onSuccess(res.session);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo iniciar sesión.');
     } finally {
@@ -91,16 +72,10 @@ export default function AdminLogin({
     setError(null);
     setLoading(true);
     try {
-      const upgraded = await authVerifyTotp(
-        mfaChallenge.pendingSession.access_token,
-        mfaChallenge.factorId,
-        mfaCode
-      );
-      saveStoredSession(upgraded);
-      saveStoredCustomerSession(upgraded);
+      const res = await authVerifyMfaLogin(mfaChallenge.factorId, mfaCode, false);
       setMfaChallenge(null);
       setMfaCode('');
-      onSuccess(upgraded);
+      onSuccess(res.session);
     } catch (err) {
       setError(
         err instanceof Error
@@ -150,7 +125,7 @@ export default function AdminLogin({
                   <p className="text-xs text-stone-600 leading-relaxed text-justify">
                     Escribe los 6 dígitos para confirmar el acceso administrativo de{' '}
                     <strong className="text-forest-900 break-all">
-                      {mfaChallenge.pendingSession.user.email}
+                      {mfaChallenge.email}
                     </strong>
                     .
                   </p>
@@ -203,8 +178,7 @@ export default function AdminLogin({
                 <button
                   type="button"
                   onClick={() => {
-                    const pendingToken = mfaChallenge.pendingSession.access_token;
-                    void signOutSession(pendingToken).catch(() => {});
+                    void authCancelMfaLogin();
                     setMfaChallenge(null);
                     setMfaCode('');
                     setError(null);
